@@ -13,6 +13,8 @@ pipelines:
           caches:
             - node
           script:
+            - mkdir -p ~/.ssh
+            - echo "172.31.67.6 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJC3YQqsm300mKl6YjT5mFcvmQeZRxvoFgXt5PYztHCG" >> ~/.ssh/known_hosts
             - npm install
             - npm run build
             - rsync -avz --delete .next/ meddbadmin@172.31.67.6:/c/apps/nextjs-app/.next/
