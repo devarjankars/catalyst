@@ -9,15 +9,15 @@ pipelines:
   branches:
     main:
       - step:
-          name: Build & Deploy Next.js
+          name: Build & Deploy
           caches:
             - node
           script:
             - mkdir -p ~/.ssh
-            - echo "172.31.67.6 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJC3YQqsm300mKl6YjT5mFcvmQeZRxvoFgXt5PYztHCG" >> ~/.ssh/known_hosts
+            - echo "172.31.67.6 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..." >> ~/.ssh/known_hosts
             - npm install
             - npm run build
-            - rsync -avz --delete .next/ meddbadmin@172.31.67.6:/c/apps/nextjs-app/.next/
-            - rsync -avz package.json next.config.js meddbadmin@172.31.67.6:/c/apps/nextjs-app/
-            - ssh meddbadmin@172.31.67.6 "cd /c/apps/nextjs-app && npm install --production && pm2 restart next                js || pm2 start npm --name nextjs -- start"
+            - rsync -avz .next/ meddbadmin@172.31.67.6:/c/apps/nextjs-app/.next/
+            - ssh meddbadmin@172.31.67.6 "pm2 restart nextjs || pm2 start npm --name nextjs -- start"
+
 
