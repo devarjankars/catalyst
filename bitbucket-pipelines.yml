@@ -9,7 +9,7 @@ pipelines:
   branches:
     main:
       - step:
-          name: Test Self Hosted Runner
+          name: email-builder
           runs-on:
             - self.hosted
             - windows
