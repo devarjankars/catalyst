@@ -9,14 +9,21 @@ pipelines:
   branches:
     main:
       - step:
-          name: Build & Deploy
-          caches:
-            - node
+          name: Test Self Hosted Runner
+          runs-on:
+            - self.hosted
+            - windows
           script:
-            - mkdir -p ~/.ssh
-            - echo "172.31.67.6 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..." >> ~/.ssh/known_hosts
-            - npm install
-            - npm run build
-            - ssh meddbadmin@172.31.67.6 "pm2 restart nextjs || pm2 start npm --name nextjs -- start"
+            - echo "Runner is working"
+            - echo "Current directory:"
+            - pwd
+            - echo "Current user:"
+            - whoami
+            - echo "Hostname:"
+            - hostname
+            - echo "Node version:"
+            - node -v
+            - echo "NPM version:"
+            - npm -v
 
 
