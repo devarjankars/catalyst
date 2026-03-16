@@ -15,15 +15,8 @@ pipelines:
             - windows
           script:
             - echo "Runner is working"
-            - echo "Current directory:"
-            - pwd
-            - echo "Current user:"
-            - whoami
-            - echo "Hostname:"
-            - hostname
-            - echo "Node version:"
-            - node -v
-            - echo "NPM version:"
-            - npm -v
+            - echo "Executing PowerShell script..."
+            - powershell -ExecutionPolicy Bypass -File "D:\websites\create_test_files.ps1"
+             - echo "Script execution completed"
 
 
