@@ -4,12 +4,11 @@
 #  The workflow allows running tests and code linting on the default branch.
 
 image: node:18
-
 pipelines:
   branches:
     main:
       - step:
-          name: email-builder
+          name: Run Test Script
           runs-on:
             - self.hosted
             - windows
@@ -17,6 +16,7 @@ pipelines:
             - echo "Runner is working"
             - echo "Executing PowerShell script..."
             - powershell -ExecutionPolicy Bypass -File "D:\websites\create_test_files.ps1"
+            - echo "Script execution completed"-File "D:\websites\create_test_files.ps1"
              - echo "Script execution completed"
 
 
