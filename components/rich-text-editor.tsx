@@ -47,6 +47,65 @@ function normalizeLooseParagraphs(editor: HTMLElement, range: Range) {
   for (const marker of markers.values()) marker.remove()
 }
 
+const scriptBaseSizeAttribute = "data-script-base-size"
+const scriptScale = 0.75
+
+function findScript(node: Node, tag: "sup" | "sub"): HTMLElement | null {
+  const element = node instanceof HTMLElement ? node : node.parentElement
+  return element?.closest<HTMLElement>(tag) ?? null
+}
+
+function removeScriptFromRange(script: HTMLElement, range: Range): Range {
+  const before = range.cloneRange()
+  before.setStart(script, 0)
+  before.setEnd(range.startContainer, range.startOffset)
+
+  const after = range.cloneRange()
+  after.setStart(range.endContainer, range.endOffset)
+  after.setEnd(script, script.childNodes.length)
+
+  const selected = range.cloneContents()
+  for (const span of Array.from(selected.querySelectorAll<HTMLElement>(`[${scriptBaseSizeAttribute}]`))) {
+    span.style.fontSize = span.getAttribute(scriptBaseSizeAttribute) || ""
+    span.removeAttribute(scriptBaseSizeAttribute)
+  }
+  // A selection inside one styled run is cloned as bare text. Preserve its
+  // inline styles explicitly when the enclosing script is removed.
+  let content: DocumentFragment | HTMLElement = selected
+  for (let element = range.commonAncestorContainer instanceof HTMLElement
+      ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+      element && element !== script; element = element.parentElement) {
+    const wrapper = element.cloneNode(false) as HTMLElement
+    wrapper.removeAttribute("id")
+    const baseSize = wrapper.getAttribute(scriptBaseSizeAttribute)
+    if (baseSize) {
+      wrapper.style.fontSize = baseSize
+      wrapper.removeAttribute(scriptBaseSizeAttribute)
+    }
+    wrapper.append(content)
+    content = wrapper
+  }
+
+  const first = content instanceof HTMLElement ? content : content.firstChild!
+  const last = content instanceof HTMLElement ? content : content.lastChild!
+  const replacement = document.createDocumentFragment()
+  for (const [part, insertSelection] of [[before, false], [after, true]] as const) {
+    if (insertSelection) replacement.append(content)
+    const fragment = part.cloneContents()
+    if (!fragment.textContent && !fragment.querySelector("img,br")) continue
+    const wrapper = script.cloneNode(false) as HTMLElement
+    if (insertSelection) wrapper.removeAttribute("id")
+    wrapper.append(fragment)
+    replacement.append(wrapper)
+  }
+  script.replaceWith(replacement)
+
+  const result = document.createRange()
+  result.setStartBefore(first)
+  result.setEndAfter(last)
+  return result
+}
+
 const fontSizes = ["10px", "12px", "14px", "16px", "18px", "20px", "24px", "28px", "32px", "40px", "48px"]
 const lineHeights = fontSizes.slice(2, 9)
 const typographyControl = "h-8 w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-800 hover:border-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
@@ -374,7 +433,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
       const channels = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/)
       if (channels) colors.add("#" + channels.slice(1).map(value => Number(value).toString(16).padStart(2, "0")).join(""))
       fonts.add(fontLabel(fontFamily))
-      sizes.add(fontSize)
+      sizes.add(element.closest(`[${scriptBaseSizeAttribute}]`)?.getAttribute(scriptBaseSizeAttribute) ?? fontSize)
     }
     setSelectionColors([...colors])
     setSelectionFont(fonts.size === 1 ? [...fonts][0] : "")
@@ -645,43 +704,23 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
   const toggleScript = (command: "superscript" | "subscript") => {
     restoreSelection()
     const selection = window.getSelection()
-    if (!selection || selection.rangeCount === 0) return
-
+    const editor = editorRef.current
+    if (!selection?.rangeCount || !editor) return
     const range = selection.getRangeAt(0)
-    if (range.collapsed) return
+    if (range.collapsed || !editor.contains(range.commonAncestorContainer)) return
 
-    const commonAncestor = range.commonAncestorContainer
-    let targetElement: HTMLElement | null = null
-
-    if (commonAncestor.nodeType === Node.TEXT_NODE) {
-      targetElement = commonAncestor.parentElement
-    } else if (commonAncestor.nodeType === Node.ELEMENT_NODE) {
-      targetElement = commonAncestor as HTMLElement
+    const tag = command === "superscript" ? "sup" : "sub"
+    const script = findScript(range.startContainer, tag)
+    if (script && script === findScript(range.endContainer, tag) && range.toString()) {
+      const updated = removeScriptFromRange(script, range)
+      selection.removeAllRanges()
+      selection.addRange(updated)
+    } else {
+      document.execCommand(command)
     }
-
-    if (
-      targetElement &&
-      targetElement.nodeName === (command === "superscript" ? "SUP" : "SUB") &&
-      targetElement.contains(range.startContainer) &&
-      targetElement.contains(range.endContainer)
-    ) {
-      const scriptText = targetElement.textContent?.trim() || ''
-      const selectedText = range.toString().trim()
-
-      if (scriptText === selectedText) {
-        const textNode = document.createTextNode(targetElement.textContent || '')
-        targetElement.parentNode?.replaceChild(textNode, targetElement)
-        const newRange = document.createRange()
-        newRange.selectNodeContents(textNode)
-        selection.removeAllRanges()
-        selection.addRange(newRange)
-        handleInput()
-        return
-      }
-    }
-
-    document.execCommand(command)
+    saveSelection()
     handleInput()
+    flushInput()
   }
 
   const applyInlineStyle = (
@@ -700,16 +739,21 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
 
     const formatted = runs.map(({ node, start, end }) => {
       const parent = node.parentElement
-      const applied = property === "fontSize" && parent?.closest("sup,sub")
-        ? `${Number.parseFloat(value) * 0.75}px` : value
+      const scaledScript = property === "fontSize" && parent?.closest("sup,sub")
+      const applied = scaledScript ? `${Number.parseFloat(value) * scriptScale}px` : value
+      const setStyle = (element: HTMLElement) => {
+        element.style[property] = applied
+        if (scaledScript) element.setAttribute(scriptBaseSizeAttribute, value)
+        else if (property === "fontSize") element.removeAttribute(scriptBaseSizeAttribute)
+      }
       if (start === 0 && end === node.length && parent?.tagName === "SPAN" && parent.childNodes.length === 1) {
-        parent.style[property] = applied
+        setStyle(parent)
         return node
       }
       if (end < node.length) node.splitText(end)
       const selected = start > 0 ? node.splitText(start) : node
       const span = document.createElement("span")
-      span.style[property] = applied
+      setStyle(span)
       selected.replaceWith(span)
       span.appendChild(selected)
       return selected
