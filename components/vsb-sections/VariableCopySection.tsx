@@ -418,13 +418,10 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
       )}
 
       {/* Add section */}
-      <div className="flex justify-center gap-2 mt-6">
+      <div className="flex justify-center mt-6">
         <Button variant="outline" onClick={addSection}>
           <PlusCircle className="mr-1" size={18} /> Add section
         </Button>
-        <Button variant="outline" onClick={() =>
-          onChange([...variableCopy, { heading: '[Variable Title]', options: ['', ''], structure: 'normal', listText: 'Title' }])
-        }>Add Variable Title</Button>
       </div>
     </div>
   );
