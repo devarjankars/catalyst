@@ -17,7 +17,7 @@ import { BuilderToolbarContext } from "./builder-toolbar-context";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "./image-upload";
 import React, { useContext, useEffect, useState, useCallback } from "react";
-import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE, TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
+import { ELZONRIS_TEXT_COLOR_PRESETS, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE, TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
 import { TEXT_FONT_FAMILIES } from "@/lib/email-fonts";
 import { useClient } from "@/lib/use-client";
 import { Checkbox } from "./ui/checkbox";
@@ -936,13 +936,17 @@ function ColorInput({ value, onChange, textColor = false, showBrandSwatches = tr
   );
 }
 
-function TextColorPresets({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+function TextColorPresets({ value, onChange, presets = TEXT_COLOR_PRESETS }: {
+  value: string;
+  onChange: (color: string) => void;
+  presets?: readonly { name: string; hex: string }[];
+}) {
   return (
     <div role="group" aria-label="Text color presets" className="space-y-1.5">
       <p className="text-xs font-medium text-slate-600">Color presets</p>
       <div className="grid grid-cols-2 gap-1">
-        {TEXT_COLOR_PRESETS.map(({ name, hex }) => (
-          <button key={hex} type="button" title={`${name} (${hex.toUpperCase()})`}
+        {presets.map(({ name, hex }) => (
+          <button key={name} type="button" title={`${name} (${hex.toUpperCase()})`}
             aria-pressed={value.toLowerCase() === hex}
             className="flex min-w-0 items-center gap-1.5 rounded-md border border-slate-200 px-1.5 py-1 text-left text-xs text-slate-700 hover:bg-slate-50 aria-pressed:border-slate-500 aria-pressed:bg-slate-100"
             onMouseDown={event => event.preventDefault()}
@@ -1206,7 +1210,7 @@ export function PropertiesPanel({
   onSaveAsCustom,
   onSaveHtmlBlock,
 }: PropertiesPanelProps) {
-  const { applySelectionColor, selectionColor } = useContext(BuilderToolbarContext);
+  const { applySelectionColor, selectionColor, brand } = useContext(BuilderToolbarContext);
   const [Links, setLinks] = useState<{ href: string; text: string; color: string }[]>([]);
   const [isHtmlEditorOpen, setIsHtmlEditorOpen] = useState(false);
   const [isRawHtmlEditorOpen, setIsRawHtmlEditorOpen] = useState(false);
@@ -1580,9 +1584,12 @@ export function PropertiesPanel({
                 <Label>Block color</Label>
                 <ColorInput textColor showBrandSwatches={false} value={component.color || "#000000"} onChange={color => onUpdateComponent({ color })} />
               </div>
-              <TextColorPresets value={selectionColor?.componentId === component.id ? selectionColor.color : component.color || "#000000"} onChange={hex => {
-                if (!applySelectionColor?.current?.(hex)) onUpdateComponent({ color: hex });
-              }} />
+              <TextColorPresets
+                presets={brand === "elzonris" ? ELZONRIS_TEXT_COLOR_PRESETS : TEXT_COLOR_PRESETS}
+                value={selectionColor?.componentId === component.id ? selectionColor.color : component.color || "#000000"}
+                onChange={hex => {
+                  if (!applySelectionColor?.current?.(hex)) onUpdateComponent({ color: hex });
+                }} />
               <div ref={formattingRef} data-formatting-placement="text-section" className="border-t border-slate-200 pt-2 empty:hidden" />
             </section>
             <section aria-label="Background" className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">

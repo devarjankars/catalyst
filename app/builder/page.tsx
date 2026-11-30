@@ -856,7 +856,7 @@ if (activeSelectedId) {
   const needsTemplateSave = hasUnsavedTemplate || isWorkingCopy;
 
   return (
-    <BuilderToolbarContext.Provider value={{ sidebarFormatting: true, formatting: formattingHost, actions: actionsHost, applySelectionColor, selectionColor, setSelectionColor }}>
+    <BuilderToolbarContext.Provider value={{ brand: currentTemplate?.brand ?? workingCopySource?.brand ?? selectedBrand, sidebarFormatting: true, formatting: formattingHost, actions: actionsHost, applySelectionColor, selectionColor, setSelectionColor }}>
       <div className="h-full flex flex-col bg-gray-50">
         {/* Auto-save restore banner */}
         {/* Header - sticky */}

@@ -13,6 +13,15 @@ export const TEXT_COLOR_PRESETS = [
   { name: "Blue", hex: "#183559" },
 ] as const;
 
+export const ELZONRIS_TEXT_COLOR_PRESETS = [
+  { name: "Primary Green", hex: "#009877" },
+  { name: "Primary Orange", hex: "#f15623" },
+  { name: "Primary Grey", hex: "#f15623" },
+  { name: "Secondary Grey", hex: "#787878" },
+  { name: "Black", hex: "#000000" },
+  { name: "Magenta", hex: DEFAULT_CUSTOM_TEXT_COLOR },
+] as const;
+
 export function getOrserduFooterLinkColor(color?: string): string {
   const normalized = color?.trim().toLowerCase();
   return !normalized || normalized === "#0463c1" || normalized === "#007bff"
