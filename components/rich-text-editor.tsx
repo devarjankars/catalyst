@@ -190,6 +190,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
   const [hasTextSelection, setHasTextSelection] = useState(false)
   const [selectionHexDraft, setSelectionHexDraft] = useState<string | null>(null)
   const [selectionHexError, setSelectionHexError] = useState(false)
+  const [boldActive, setBoldActive] = useState(false)
   const [selectionColors, setSelectionColors] = useState<string[]>([])
   const [selectionFont, setSelectionFont] = useState("")
   const [selectionSize, setSelectionSize] = useState("")
@@ -356,10 +357,16 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
 
   const readSelectionStyle = (range: Range) => {
     setHasTextSelection(!range.collapsed)
+    const selectedNodes = selectedTextNodes(range)
+    const bold = (node: Node) => {
+      const element = node instanceof HTMLElement ? node : node.parentElement
+      return !!element && Number.parseInt(window.getComputedStyle(element).fontWeight, 10) >= 600
+    }
+    setBoldActive(range.collapsed ? bold(range.startContainer) : selectedNodes.length > 0 && selectedNodes.every(bold))
     const colors = new Set<string>()
     const fonts = new Set<string>()
     const sizes = new Set<string>()
-    const nodes = range.collapsed ? [range.startContainer] : selectedTextNodes(range)
+    const nodes = range.collapsed ? [range.startContainer] : selectedNodes
     for (const node of nodes) {
       const element = node instanceof HTMLElement ? node : node.parentElement
       if (!element) continue
@@ -693,14 +700,16 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
 
     const formatted = runs.map(({ node, start, end }) => {
       const parent = node.parentElement
+      const applied = property === "fontSize" && parent?.closest("sup,sub")
+        ? `${Number.parseFloat(value) * 0.75}px` : value
       if (start === 0 && end === node.length && parent?.tagName === "SPAN" && parent.childNodes.length === 1) {
-        parent.style[property] = value
+        parent.style[property] = applied
         return node
       }
       if (end < node.length) node.splitText(end)
       const selected = start > 0 ? node.splitText(start) : node
       const span = document.createElement("span")
-      span.style[property] = value
+      span.style[property] = applied
       selected.replaceWith(span)
       span.appendChild(selected)
       return selected
@@ -833,6 +842,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
     restoreSelection()
     document.execCommand(command)
     handleInput()
+    saveSelection()
   }
 
   const getSelectedParagraphs = (): HTMLElement[] => {
@@ -1165,8 +1175,8 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
               { label: "Superscript", Icon: Superscript, action: () => toggleScript("superscript") },
               { label: "Subscript", Icon: Subscript, action: () => toggleScript("subscript") },
             ].map(({ label, Icon, action }) => (
-              <button key={label} type="button" title={label} aria-label={label}
-                className="grid h-7 w-7 place-items-center rounded text-slate-700 hover:bg-white hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+              <button key={label} type="button" title={label} aria-label={label} aria-pressed={label === "Bold" ? boldActive : undefined}
+                className="grid h-7 w-7 place-items-center rounded text-slate-700 hover:bg-white hover:text-slate-950 aria-pressed:bg-blue-100 aria-pressed:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
                 onClick={action}>
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -221,7 +221,6 @@ export function ComponentPalette({ onAddComponent, customComponents, disabled = 
                 {items.length ? <div className="grid grid-cols-2 gap-1.5 px-1 pb-1">{items.map((component, index) => (
                   <DraggableComponent key={`${component.type}-${"id" in component ? component.id : index}`}
                     componentType={component} onAddComponent={onAddComponent}
-                    defaults={selectedBrand === "orserdu" && component.type === "text" && id === "basic" ? { fontSize: "14px", lineHeight: "20px" } : undefined}
                     isCustom={id === "saved"} isTemplate={id === "sections"} disabled={disabled} />
                 ))}</div> : <p className="px-2 py-2 text-xs text-slate-500">{id === "saved" ? "No saved blocks yet." : "No components available."}</p>}
               </AccordionContent>

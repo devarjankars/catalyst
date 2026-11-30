@@ -68,6 +68,7 @@ interface EmailComponentRendererProps {
   ) => void;
   onDeleteChild?: (sectionId: string, childId: string) => void;
   onSelectChild?: (childId: string) => void;
+  batchSelection?: readonly string[];
   selectedComponent?: string | null;
   previewMode: boolean;
   totalComponents?: number;
@@ -91,6 +92,7 @@ export function EmailComponentRenderer({
   onUpdateChild,
   onDeleteChild,
   onSelectChild,
+  batchSelection,
   selectedComponent,
   previewMode,
   totalComponents = 0,
@@ -273,6 +275,7 @@ export function EmailComponentRenderer({
           onDeleteChild={onDeleteChild}
           onSelectChild={onSelectChild}
           selectedComponent={selectedComponent}
+          batchSelection={batchSelection}
           previewMode={previewMode}
           totalComponents={component.children?.find(column => column.id === sectionId)?.children?.length ?? component.children?.length ?? 0}
           parentId={sectionId} // Pass sectionId as parentId for children
@@ -1405,7 +1408,7 @@ export function EmailComponentRenderer({
           const imagePosition = component.imageTextImagePosition || "left";
           const imageTextGap = component.imageTextGap ?? 16;
           return (
-            <div style={{ padding: component.padding || "0 20px 10px 20px", backgroundColor: "#ffffff" }}>
+            <div style={{ padding: component.padding || "0 20px 10px 20px", backgroundColor: component.backgroundColor || "#ffffff" }}>
               <div
                 style={{
                   display: "flex",
@@ -2055,6 +2058,7 @@ export function EmailComponentRenderer({
       ref={ref}
       data-handler-id={handlerId}
       data-component-id={component.id}
+      data-batch-selected={batchSelection?.includes(component.id) || undefined}
       className={`
         relative group ${!previewMode ? "cursor-pointer" : ""}
         ${

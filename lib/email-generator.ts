@@ -2504,6 +2504,10 @@ return `
         : display === "desktop-only"
           ? "desk-show-table"
           : "mobile-table darkmode";
+      const background = component.backgroundColor || "#ffffff";
+      const backgroundStyle = component.backgroundColor
+        ? ` style="background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;"`
+        : "";
       const imageSrc = component.imageTextImageSrc || "";
       const imageAlt = component.imageTextImageAlt || "";
       const configuredImageWidth = Number(component.imageTextImageWidth);
@@ -2538,7 +2542,7 @@ return `
           ? `${textCell}${gapCell}${imageCell}`
           : `${imageCell}${gapCell}${textCell}`;
       return `
-      <table class="${visibilityClass}" valign="top" width="100%" align="center" bgcolor="#FFFFFF" border="0" cellspacing="0" cellpadding="0">
+      <table class="${visibilityClass}" valign="top" width="100%" align="center" bgcolor="${background}"${backgroundStyle} border="0" cellspacing="0" cellpadding="0">
         <tbody><tr>
           <td width="20" height="1" valign="top" style="font-size:0;line-height:1px;mso-line-height-rule:exactly;"></td>
           <td valign="top" width="100%" style="padding:${outerStyle};">

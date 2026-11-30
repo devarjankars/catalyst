@@ -127,6 +127,7 @@ interface EmailBuilderState {
   updateComponent: (id: string, updates: Partial<EmailComponent>, parentId?: string | null) => void
   deleteComponent: (id: string) => void
   moveComponent: (dragIndex: number, hoverIndex: number) => void
+  editComponentSelection: (ids: string[], action: "up" | "down" | "delete") => void
   duplicateComponent: (id: string) => void
 
   // UI actions
@@ -649,6 +650,47 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
           }
 
           get().checkForChanges();
+        },
+
+        editComponentSelection: (ids, action) => {
+          const { activeOption, optionMode, optionSubMode } = get()
+          const synced = optionMode !== "single" && optionSubMode === "header-only"
+          if (synced && activeOption !== 1) return
+          const selected = new Set(ids)
+          const original = get().getActiveComponents()
+          const editSiblings = (items: EmailComponent[]): EmailComponent[] => {
+            if (ids.every(id => items.some(item => item.id === id))) {
+              if (action === "delete") return items.filter(item => !selected.has(item.id))
+              const result = [...items]
+              const step = action === "up" ? 1 : -1
+              for (let i = step > 0 ? 1 : result.length - 2; i >= 0 && i < result.length; i += step) {
+                const neighbor = i - step
+                if (selected.has(result[i].id) && !selected.has(result[neighbor].id)) {
+                  [result[i], result[neighbor]] = [result[neighbor], result[i]]
+                }
+              }
+              return result.some((item, index) => item !== items[index]) ? result : items
+            }
+            let changed = false
+            const result = items.map(item => {
+              if (!item.children?.length) return item
+              const children = editSiblings(item.children)
+              if (children === item.children) return item
+              changed = true
+              return { ...item, children }
+            })
+            return changed ? result : items
+          }
+
+          if (!ids.length) return
+          const edited = editSiblings(original)
+          if (edited === original) return
+          get().pushHistory()
+          if (activeOption === 1) set({ components: edited })
+          else if (activeOption === 2) set({ option2Components: edited })
+          else set({ option3Components: edited })
+          if (synced) get().syncBodyFromOption1()
+          get().checkForChanges()
         },
 
         moveComponent: (dragIndex, hoverIndex) => {

@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight } from "lucide-react";
+import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
 import { firebaseService } from "@/services/firebase-service";
@@ -130,6 +130,27 @@ export default function EmailBuilder() {
     past,
     future,
   } = useEmailBuilderStore();
+
+  const [canvasZoom, setCanvasZoom] = useState(100);
+  const [batchSelection, setBatchSelection] = useState<string[]>([]);
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setBatchSelection([]), [activeOption, templateId, previewMode]);
+  useEffect(() => {
+    const viewport = canvasViewportRef.current;
+    if (!viewport) return;
+    const zoom = (event: WheelEvent) => {
+      if ((!event.ctrlKey && !event.metaKey) || !(event.target instanceof Element) || !event.target.closest("[data-builder-zoom-area]")) return;
+      event.preventDefault();
+      setCanvasZoom(value => Math.max(50, Math.min(200, value + (event.deltaY < 0 ? 10 : -10))));
+    };
+    viewport.addEventListener("wheel", zoom, { passive: false });
+    return () => viewport.removeEventListener("wheel", zoom);
+  }, [loading]);
+
+  const editBatch = (action: "up" | "down" | "delete") => {
+    useEmailBuilderStore.getState().editComponentSelection(batchSelection, action);
+    if (action === "delete") setBatchSelection([]);
+  };
 
   const addComponentToOption = useEmailBuilderStore((s) => s.addComponentToOption);
   const renameTemplate = useEmailBuilderStore((s) => s.renameTemplate);
@@ -1003,11 +1024,30 @@ if (activeSelectedId) {
 
           {/* Canvas */}
           <div
+            ref={canvasViewportRef}
             className={`flex-1 overflow-auto bg-[#f0f2f5] ${optionMode === "three" ? "pt-0" : ""} p-8 flex flex-col items-center`}
             onClick={(e) => {
               e.stopPropagation()
               setSelectedComponent(null)
+              setBatchSelection([])
             }}>
+            <div className="mb-3 flex w-full max-w-[600px] shrink-0 flex-wrap justify-end gap-2" onClick={event => event.stopPropagation()}>
+              {batchSelection.length > 0 && (
+                <div role="group" aria-label="Selected components" className="flex items-center gap-1 rounded-md border bg-white px-2 text-xs">
+                  <span>{batchSelection.length} selected</span>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection up" onClick={() => editBatch("up")}><ArrowUp className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection down" onClick={() => editBatch("down")}><ArrowDown className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              )}
+              <label className="flex items-center gap-2 rounded-md border bg-white px-2 py-1 text-xs">
+                Canvas zoom
+                <select aria-label="Canvas zoom" value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
+                  {[...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b)
+                    .map(value => <option key={value} value={value}>{value}%</option>)}
+                </select>
+              </label>
+            </div>
 
             {currentTemplate && (
               <div className="w-full max-w-[600px] mb-3 flex items-center justify-between rounded-lg px-4 py-2 text-sm bg-white border border-gray-200">
@@ -1060,40 +1100,59 @@ if (activeSelectedId) {
               </div>
             )}
 
-            <div className="w-full flex justify-center">
-              <EmailCanvas
-                ref={canvasRef}
-                components={getActiveComponents()}
-                selectedComponent={selectedComponent}
-                onSelectComponent={(id) => {
-                  if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
-                     // Check if it's a header-image component
-                     const comp = findComponentWithParentById(getActiveComponents(), id || "");
-                     if (comp && comp.component.type !== "header-image") {
-                        return; // Block selection of non-header elements in Option 2/3 header-only mode
-                     }
+            <div className="flex min-w-full w-max justify-center" data-builder-zoom-area
+              onClickCapture={event => {
+                if (!event.shiftKey || previewMode || isHeaderOnlyLocked || !(event.target instanceof Element)) return;
+                const root = event.target.closest<HTMLElement>("[data-component-id][data-handler-id]");
+                const id = root?.dataset.componentId;
+                if (!id || (id === selectedComponent && event.target.closest("[contenteditable=true]"))) return;
+                const tree = getActiveComponents();
+                const item = findComponentWithParentById(tree, id);
+                if (!item) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const ids = batchSelection.length ? batchSelection : selectedComponent ? [selectedComponent] : [];
+                const siblings = ids.filter(key => findComponentWithParentById(tree, key)?.parentId === item.parentId);
+                setBatchSelection(siblings.includes(id) ? siblings.filter(key => key !== id) : [...siblings, id]);
+                setSelectedComponent(null);
+              }}>
+              <div className="w-[600px] shrink-0" style={{ zoom: canvasZoom / 100 }}>
+                <EmailCanvas
+                  ref={canvasRef}
+                  components={getActiveComponents()}
+                  selectedComponent={selectedComponent}
+                  batchSelection={batchSelection}
+                  onSelectComponent={(id) => {
+                    if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
+                       // Check if it's a header-image component
+                       const comp = findComponentWithParentById(getActiveComponents(), id || "");
+                       if (comp && comp.component.type !== "header-image") {
+                          return; // Block selection of non-header elements in Option 2/3 header-only mode
+                       }
+                    }
+                    setBatchSelection([])
+                    setSelectedComponent(id)
+                  }}
+                  onUpdateComponent={updateComponent}
+                  onDeleteComponent={deleteComponent}
+                  onMoveComponent={moveComponent}
+                  previewMode={previewMode}
+                  duplicateComponent={duplicateComponent}
+                  addComponent={addComponent}
+                  isLockedMode={isHeaderOnlyLocked}
+                  showCopyToOption={
+                    (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && !!selectedComponent
                   }
-                  setSelectedComponent(id)
-                }}
-                onUpdateComponent={updateComponent}
-                onDeleteComponent={deleteComponent}
-                onMoveComponent={moveComponent}
-                previewMode={previewMode}
-                duplicateComponent={duplicateComponent}
-                addComponent={addComponent}
-                isLockedMode={isHeaderOnlyLocked}
-                showCopyToOption={
-                  (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && !!selectedComponent
-                }
-                onCopyToOptions={
-                  (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && selectedComponent
-                    ? () => {
-                        setCopyToTargets([]);
-                        setCopyToDialogOpen(true);
-                      }
-                    : undefined
-                }
-              />
+                  onCopyToOptions={
+                    (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && selectedComponent
+                      ? () => {
+                          setCopyToTargets([]);
+                          setCopyToDialogOpen(true);
+                        }
+                      : undefined
+                  }
+                />
+              </div>
             </div>
           </div>
 

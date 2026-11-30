@@ -8,6 +8,7 @@ import type { EmailComponent } from "@/types/email-builder"
 interface EmailCanvasProps {
   components: EmailComponent[]
   selectedComponent: string | null
+  batchSelection?: readonly string[]
   onSelectComponent: (id: string | null) => void
   onUpdateComponent: (id: string, updates: Partial<EmailComponent>) => void
   onDeleteComponent: (id: string) => void
@@ -26,6 +27,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     {
       components,
       selectedComponent,
+      batchSelection,
       onSelectComponent,
       onUpdateComponent,
       onDeleteComponent,
@@ -239,6 +241,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
                   onDeleteChild={handleDeleteChild}
                   onSelectChild={onSelectComponent}
                   selectedComponent={selectedComponent}
+                  batchSelection={batchSelection}
                   previewMode={previewMode}
                   totalComponents={components.length}
                   onDuplicate={() => duplicateComponent(component.id)}

@@ -26,6 +26,7 @@ export interface VSBData {
   variableCopy: VariableCopy[];
   variableCopyHeadingColor?: string;
   projectTitleColor?: string;
+  variableCopyTitle?: string;
   altNamePage: { images: AltnamePage[], headingColor?: string };
   headerDetails?: HeaderDetail[];
   desktopView?: any[];

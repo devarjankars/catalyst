@@ -44,6 +44,8 @@ interface Props {
   color?: string;
   onColorChange?: (color: string) => void;
   projectTitleColor?: string;
+  displayTitle?: string;
+  onDisplayTitleChange?: (title: string) => void;
   onProjectTitleColorChange?: (color: string) => void;
   onChange: (data: Section[]) => void;
 }
@@ -319,7 +321,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
 };
 
 // ─── Main component ────────────────────────────────────────────────────────────
-const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, projectTitleColor, onProjectTitleColorChange, onChange }) => {
+const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
   const variableCopy: Section[] = Array.isArray(data) ? data : [];
 
   const addSection = () =>
@@ -393,6 +395,12 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
         </div>
       </div>
 
+      <label className="mb-4 block text-sm font-medium text-gray-700">
+        Variable Copy heading
+        <Input className="mt-1" value={displayTitle ?? ""} placeholder="Use the emailer name"
+          onChange={event => onDisplayTitleChange?.(event.currentTarget.value)} />
+      </label>
+
       {/* Sections */}
       {variableCopy.length === 0 ? (
         <p className="text-gray-400 mb-4 text-sm">No variable copy added yet.</p>
@@ -410,10 +418,13 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
       )}
 
       {/* Add section */}
-      <div className="flex justify-center mt-6">
+      <div className="flex justify-center gap-2 mt-6">
         <Button variant="outline" onClick={addSection}>
           <PlusCircle className="mr-1" size={18} /> Add section
         </Button>
+        <Button variant="outline" onClick={() =>
+          onChange([...variableCopy, { heading: '[Variable Title]', options: ['', ''], structure: 'normal', listText: 'Title' }])
+        }>Add Variable Title</Button>
       </div>
     </div>
   );

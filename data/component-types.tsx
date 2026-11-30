@@ -47,11 +47,11 @@ export const componentTypes = [
     category : "basic",
     defaultProps: {
       content: "Your text here",
-      fontSize: "12px",
+      fontSize: "14px",
       color: "#000000",
       textAlign: "left",
       fontWeight: "normal",
-      lineHeight: "14px",
+      lineHeight: "16px",
       fontFamily: "Arial, sans-serif",
       paragraphSpacingPx: 0,
       padding: "15px 20px 15px 20px",

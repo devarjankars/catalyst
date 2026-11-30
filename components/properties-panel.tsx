@@ -1147,6 +1147,11 @@ function ImageTextBlockProperties({
         </div>
       )}
       <div>
+        <Label>Background color</Label>
+        <ColorInput value={component.backgroundColor || "#ffffff"}
+          onChange={backgroundColor => onUpdateComponent({ backgroundColor })} />
+      </div>
+      <div>
         <Label>Text Align</Label>
         <Select
           value={component.textAlign || "left"}
