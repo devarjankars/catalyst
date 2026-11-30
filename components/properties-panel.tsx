@@ -39,7 +39,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
 import { getOrserduIsiOuterPadding, getOrserduIsiPadding } from "@/lib/orserdu-isi-padding";
 import {
   GERON_MEDICATION_GUIDE_URL,
@@ -1180,8 +1180,15 @@ function ImageTextBlockProperties({
           </SelectContent>
         </Select>
       </div>
+      {isOrserdu && (
+        <fieldset className="rounded-lg border border-slate-200 bg-white p-2">
+          <legend className="px-1 text-xs font-semibold text-slate-700">Outer spacing</legend>
+          <PaddingInput value={component.outerPadding || DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING}
+            onChange={outerPadding => onUpdateComponent({ outerPadding })} />
+        </fieldset>
+      )}
       <div>
-        <Label>Padding</Label>
+        <Label>{isOrserdu ? "Inner padding" : "Padding"}</Label>
         <PaddingInput
           value={component.padding || "0px 20px 10px 20px"}
           onChange={(padding) => onUpdateComponent({ padding })}
@@ -1250,6 +1257,7 @@ export function PropertiesPanel({
   const hasDedicatedPaddingControl = new Set<EmailComponent["type"]>([
     "isi",
     "orserdu-isi-animated",
+    "orserdu-image-text-block",
     "orserdu-references",
     "orserdu-abbreviations",
     "geron-references",

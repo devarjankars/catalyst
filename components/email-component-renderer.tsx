@@ -23,7 +23,7 @@ import { toast } from "sonner";
 import { DEFAULT_ORSERDU_FOOTER_LOGO } from "@/lib/asset-url";
 import { generateComponentHTML, generateEmailHTML } from "@/lib/email-generator";
 import { applyTextParagraphSpacing, removeTextParagraphSpacing } from "@/lib/text-paragraph-spacing";
-import { getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "@/lib/orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
@@ -1420,7 +1420,7 @@ export function EmailComponentRenderer({
             : 167;
           const imagePosition = component.imageTextImagePosition || "left";
           const imageTextGap = component.imageTextGap ?? 16;
-          return (
+          const block = (
             <div style={{ padding: component.padding || "0 20px 10px 20px", backgroundColor: component.backgroundColor || "#ffffff" }}>
               <div
                 style={{
@@ -1473,6 +1473,7 @@ export function EmailComponentRenderer({
               </div>
             </div>
           );
+          return isOrserdu ? <div style={{ padding: component.outerPadding || DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING }}>{block}</div> : block;
         }
 
         case "elzonris-isi":
