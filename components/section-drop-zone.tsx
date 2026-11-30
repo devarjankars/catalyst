@@ -9,6 +9,7 @@ interface SectionDropZoneProps {
   sectionId: string
   children: EmailComponent[]
   onAddToSection?: (sectionId: string, component: EmailComponent, index?: number) => void
+  onDropSelection?: (ids: string[], index: number) => void
   onSelect?: (id: string) => void
   renderSectionChild: (child: EmailComponent, childIndex: number, sectionId: string) => React.ReactNode
   isSelected?: boolean
@@ -23,6 +24,7 @@ export function SectionDropZone({
   sectionId,
   children,
   onAddToSection,
+  onDropSelection,
   renderSectionChild,
   previewMode,
   isColumn = false,
@@ -45,29 +47,35 @@ export function SectionDropZone({
     return children.length;
   };
 
+  const accepts = (item: { fromPalette?: boolean; type?: string; parentId?: string }) =>
+    item.fromPalette
+      ? item.type !== "section" && !!onAddToSection
+      : item.parentId === sectionId && !!onDropSelection
+
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "component",
-    canDrop: (item: { fromPalette?: boolean; type?: string }) => !!item.fromPalette && item.type !== "section" && !!onAddToSection,
+    canDrop: accepts,
     drop: (item: any, monitor) => {
       if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
-
-      if (item.fromPalette && typeof onAddToSection === "function" && item.type !== "section") {
-        const pointer = monitor.getClientOffset()
-        const idx = pointer ? computeDropIndex(pointer.y) : lastDropIndex.current ?? children.length
-        onAddToSection(sectionId, item, idx)
-        setDropIndex(null)
-        lastDropIndex.current = null
-        return { handled: true, dropZone: "section" }
-      }
+      const pointer = monitor.getClientOffset()
+      const index = pointer ? computeDropIndex(pointer.y) : lastDropIndex.current ?? children.length
+      if (item.fromPalette) onAddToSection?.(sectionId, item, index)
+      else onDropSelection?.(item.groupIds ?? [item.id], index)
+      setDropIndex(null)
+      lastDropIndex.current = null
+      return { handled: true, dropZone: "section" }
     },
     hover: (item: any, monitor) => {
-      if (!item.fromPalette || item.type === "section" || !dropRef.current) return
+      if (!accepts(item) || !dropRef.current) return
 
-      const clientOffset = monitor.getClientOffset()
-      if (!clientOffset) return
+      const pointer = monitor.getClientOffset()
+      if (!pointer || document.elementFromPoint(pointer.x, pointer.y)?.closest("[data-section-drop-zone]") !== dropRef.current) {
+        lastDropIndex.current = null
+        setDropIndex(null)
+        return
+      }
 
-      const newIndex = computeDropIndex(clientOffset.y);
-      // Only update state when the value actually changes
+      const newIndex = computeDropIndex(pointer.y)
       if (lastDropIndex.current !== newIndex) {
         lastDropIndex.current = newIndex
         setDropIndex(newIndex)

@@ -70,7 +70,7 @@ interface EmailComponentRendererProps {
   onDeleteChild?: (sectionId: string, childId: string) => void;
   onSelectChild?: (childId: string) => void;
   batchSelection?: readonly string[];
-  onMoveBatch?: (ids: string[], targetId: string) => void;
+  onDropSelection?: (ids: string[], index: number) => void;
   selectedComponent?: string | null;
   previewMode: boolean;
   totalComponents?: number;
@@ -95,7 +95,7 @@ export function EmailComponentRenderer({
   onDeleteChild,
   onSelectChild,
   batchSelection,
-  onMoveBatch,
+  onDropSelection,
   selectedComponent,
   previewMode,
   totalComponents = 0,
@@ -192,18 +192,14 @@ export function EmailComponentRenderer({
 
   const [{ handlerId }, drop] = useDrop({
     accept: "component",
+    canDrop: () => false,
     collect(monitor) {
       return {
         handlerId: monitor.getHandlerId(),
       };
     },
-    drop(item: { groupIds?: string[]; parentId?: string | null }, monitor) {
-      if (isLockedMode || monitor.didDrop() || !item.groupIds || item.parentId !== parentId) return;
-      onMoveBatch?.(item.groupIds, component.id);
-      return { handled: true };
-    },
     hover(item: any, monitor) {
-      if (!ref.current || isLockedMode) return;
+      if (!ref.current || isLockedMode || onDropSelection) return;
       if (item.fromPalette || item.groupIds) return;
 
       const dragIndex = item.index;
@@ -288,7 +284,7 @@ export function EmailComponentRenderer({
           onSelectChild={onSelectChild}
           selectedComponent={selectedComponent}
           batchSelection={batchSelection}
-          onMoveBatch={onMoveBatch}
+          onDropSelection={onDropSelection}
           previewMode={previewMode}
           totalComponents={component.children?.find(column => column.id === sectionId)?.children?.length ?? component.children?.length ?? 0}
           parentId={sectionId} // Pass sectionId as parentId for children
@@ -314,6 +310,7 @@ export function EmailComponentRenderer({
       case "section":
         return <ColumnSection component={component} selectedComponent={selectedComponent}
           onSelectSection={onSelectChild} onAddToSection={isLockedMode ? undefined : onAddToSection}
+          onDropSelection={isLockedMode ? undefined : onDropSelection}
           renderSectionChild={renderSectionChild} previewMode={previewMode} />;
 
       case "text": {

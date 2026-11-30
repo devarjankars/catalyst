@@ -1105,7 +1105,7 @@ if (activeSelectedId) {
                   components={getActiveComponents()}
                   selectedComponent={selectedComponent}
                   batchSelection={batchSelection}
-                  onMoveBatch={(ids, targetId) => useEmailBuilderStore.getState().editComponentSelection(ids, { targetId })}
+                  onDropSelection={(ids, index) => useEmailBuilderStore.getState().editComponentSelection(ids, { index })}
                   onSelectComponent={(id) => {
                     if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
                        // Check if it's a header-image component

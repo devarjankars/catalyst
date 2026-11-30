@@ -9,7 +9,7 @@ interface EmailCanvasProps {
   components: EmailComponent[]
   selectedComponent: string | null
   batchSelection?: readonly string[]
-  onMoveBatch?: (ids: string[], targetId: string) => void
+  onDropSelection?: (ids: string[], index: number) => void
   onSelectComponent: (id: string | null) => void
   onUpdateComponent: (id: string, updates: Partial<EmailComponent>) => void
   onDeleteComponent: (id: string) => void
@@ -29,7 +29,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       components,
       selectedComponent,
       batchSelection,
-      onMoveBatch,
+      onDropSelection,
       onSelectComponent,
       onUpdateComponent,
       onDeleteComponent,
@@ -73,21 +73,19 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       return Math.max(0, Math.min(idx, components.length))
     }
 
+    const accepts = (item: { fromPalette?: boolean; parentId?: string }) =>
+      !isLockedMode && !previewMode && (!!item.fromPalette || (item.parentId === "root" && !!onDropSelection))
+
     const [{ isOver }, drop] = useDrop({
       accept: "component",
+      canDrop: accepts,
       drop: (item: any, monitor) => {
-        if (isLockedMode || monitor.getDropResult<{ handled?: boolean }>()?.handled) return
+        if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
 
+        const pointer = monitor.getClientOffset()
+        const canvas = canvasInnerRef.current
+        const finalIndex = pointer && canvas ? computeDropIndex(pointer.y, canvas) : dropIndexRef.current ?? components.length
         if (item.fromPalette) {
-          const clientOffset = monitor.getClientOffset()
-          const canvasEl = canvasInnerRef.current
-          // Always recompute from live cursor position at drop time.
-          // dropIndexRef is the fallback for the rare case clientOffset is null.
-          let finalIndex = dropIndexRef.current ?? components.length
-          if (clientOffset && canvasEl) {
-            finalIndex = computeDropIndex(clientOffset.y, canvasEl)
-          }
-
           const newComponent = {
             ...item,
             id: `${item.type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -101,10 +99,12 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
           onSelectComponent(newComponent.id)
           return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
         }
-        return { dropZone: "canvas" }
+        onDropSelection?.(item.groupIds ?? [item.id], finalIndex)
+        setDropIndexBoth(null)
+        return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
       },
       hover: (item: any, monitor) => {
-        if (!item.fromPalette || isLockedMode) return
+        if (!accepts(item)) return
         const clientOffset = monitor.getClientOffset()
         const canvasEl = canvasInnerRef.current
         if (!clientOffset || !canvasEl) return
@@ -112,7 +112,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
         // Component wrappers also receive hover events for reordering.
         // Reserve the insertion indicator for the section only over a real drop zone.
         const target = document.elementFromPoint(clientOffset.x, clientOffset.y)
-        if (item.type !== "section" && target?.closest("[data-section-drop-zone]")) {
+        if (item.fromPalette && item.type !== "section" && target?.closest("[data-section-drop-zone]")) {
           if (dropIndexRef.current !== null) setDropIndexBoth(null)
           return
         }
@@ -132,7 +132,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
         }
       },
       collect: (monitor) => ({
-        isOver: monitor.isOver() && !isLockedMode,
+        isOver: monitor.isOver() && monitor.canDrop(),
       }),
     })
 
@@ -244,7 +244,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
                   onSelectChild={onSelectComponent}
                   selectedComponent={selectedComponent}
                   batchSelection={batchSelection}
-                  onMoveBatch={onMoveBatch}
+                  onDropSelection={onDropSelection}
                   previewMode={previewMode}
                   totalComponents={components.length}
                   onDuplicate={() => duplicateComponent(component.id)}
@@ -258,7 +258,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
 
           {/* Drop indicator line AFTER last component */}
           {dropIndex === components.length && isOver && !previewMode && (
-            <div className="pointer-events-none mx-3 mt-2 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
+            <div className="pointer-events-none absolute inset-x-3 z-10 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
           )}
 
           {/* Empty canvas hint */}

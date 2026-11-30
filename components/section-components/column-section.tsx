@@ -9,13 +9,14 @@ interface ColumnSectionProps {
   component: EmailComponent;
   renderSectionChild: (child: EmailComponent, index: number, sectionId: string) => React.ReactNode;
   onAddToSection?: (sectionId: string, component: EmailComponent, index?: number) => void;
+  onDropSelection?: (ids: string[], index: number) => void;
   onSelectSection?: (id: string) => void;
   selectedComponent?: string | null;
   previewMode: boolean;
 }
 
 export function ColumnSection({
-  component, renderSectionChild, onAddToSection, onSelectSection, selectedComponent, previewMode,
+  component, renderSectionChild, onAddToSection, onDropSelection, onSelectSection, selectedComponent, previewMode,
 }: ColumnSectionProps) {
   const columns = getSectionColumns(component);
   const horizontal = columns.length > 1 && (component.direction ?? "column") === "row";
@@ -55,6 +56,7 @@ export function ColumnSection({
                     previewMode={previewMode}
                     renderSectionChild={renderSectionChild}
                     onAddToSection={onAddToSection}
+                    onDropSelection={onDropSelection}
                   />
                 </td>
               ))}
