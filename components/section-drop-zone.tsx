@@ -35,6 +35,16 @@ export function SectionDropZone({
   // Track last computed index to skip redundant setState calls
   const lastDropIndex = useRef<number | null>(null)
 
+  const computeDropIndex = (clientY: number) => {
+    const cells = dropRef.current?.querySelectorAll(":scope > div > [data-section-child]");
+    if (!cells) return children.length;
+    for (let i = 0; i < cells.length; i++) {
+      const rect = cells[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) return i;
+    }
+    return children.length;
+  };
+
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "component",
     canDrop: (item: { fromPalette?: boolean; type?: string }) => !!item.fromPalette && item.type !== "section" && !!onAddToSection,
@@ -42,7 +52,8 @@ export function SectionDropZone({
       if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
 
       if (item.fromPalette && typeof onAddToSection === "function" && item.type !== "section") {
-        const idx = lastDropIndex.current ?? children.length
+        const pointer = monitor.getClientOffset()
+        const idx = pointer ? computeDropIndex(pointer.y) : lastDropIndex.current ?? children.length
         onAddToSection(sectionId, item, idx)
         setDropIndex(null)
         lastDropIndex.current = null
@@ -55,25 +66,7 @@ export function SectionDropZone({
       const clientOffset = monitor.getClientOffset()
       if (!clientOffset) return
 
-      const rect = dropRef.current.getBoundingClientRect()
-      // cursor Y relative to the top of this drop zone (scroll-safe)
-      const cursorY = clientOffset.y - rect.top
-
-      let newIndex = children.length
-
-      const childEls = dropRef.current.querySelectorAll(`:scope > div > [data-section-child="${sectionId}"]`)
-      for (let i = 0; i < childEls.length; i++) {
-        const el = childEls[i] as HTMLElement
-        const elRect = el.getBoundingClientRect()
-        const elMidY = elRect.top - rect.top + elRect.height / 2
-        if (cursorY < elMidY) {
-          newIndex = i
-          break
-        } else {
-          newIndex = i + 1
-        }
-      }
-
+      const newIndex = computeDropIndex(clientOffset.y);
       // Only update state when the value actually changes
       if (lastDropIndex.current !== newIndex) {
         lastDropIndex.current = newIndex

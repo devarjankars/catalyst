@@ -1031,23 +1031,6 @@ if (activeSelectedId) {
               setSelectedComponent(null)
               setBatchSelection([])
             }}>
-            <div className="mb-3 flex w-full max-w-[600px] shrink-0 flex-wrap justify-end gap-2" onClick={event => event.stopPropagation()}>
-              {batchSelection.length > 0 && (
-                <div role="group" aria-label="Selected components" className="flex items-center gap-1 rounded-md border bg-white px-2 text-xs">
-                  <span>{batchSelection.length} selected</span>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection up" onClick={() => editBatch("up")}><ArrowUp className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection down" onClick={() => editBatch("down")}><ArrowDown className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
-                </div>
-              )}
-              <label className="flex items-center gap-2 rounded-md border bg-white px-2 py-1 text-xs">
-                Canvas zoom
-                <select aria-label="Canvas zoom" value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
-                  {[...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b)
-                    .map(value => <option key={value} value={value}>{value}%</option>)}
-                </select>
-              </label>
-            </div>
 
             {currentTemplate && (
               <div className="w-full max-w-[600px] mb-3 flex items-center justify-between rounded-lg px-4 py-2 text-sm bg-white border border-gray-200">
@@ -1122,6 +1105,7 @@ if (activeSelectedId) {
                   components={getActiveComponents()}
                   selectedComponent={selectedComponent}
                   batchSelection={batchSelection}
+                  onMoveBatch={(ids, targetId) => useEmailBuilderStore.getState().editComponentSelection(ids, { targetId })}
                   onSelectComponent={(id) => {
                     if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
                        // Check if it's a header-image component
@@ -1157,10 +1141,28 @@ if (activeSelectedId) {
           </div>
 
           {/* Right Panel: Properties */}
-          {!previewMode && (selectedComponent || (currentTemplate && isEdit)) && (
+          {!previewMode && (
             <aside aria-label="Properties" className="eb-properties flex w-[304px] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50">
               <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3">
                 <h2 className="text-sm font-semibold text-slate-900">Properties</h2>
+              </div>
+
+              <div className="flex shrink-0 flex-col gap-2 border-b border-slate-200 bg-white px-3 py-2">
+                {batchSelection.length > 0 && (
+                  <div role="group" aria-label="Selected components" className="flex items-center gap-1 rounded-md border px-2 text-xs">
+                    <span className="mr-auto">{batchSelection.length} selected</span>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection up" onClick={() => editBatch("up")}><ArrowUp className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection down" onClick={() => editBatch("down")}><ArrowDown className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                )}
+                <label className="flex items-center justify-between gap-2 px-2 text-xs">
+                  Canvas zoom
+                  <select className="rounded-md border border-slate-200 bg-white px-2" aria-label="Canvas zoom" value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
+                    {[...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b)
+                      .map(value => <option key={value} value={value}>{value}%</option>)}
+                  </select>
+                </label>
               </div>
 
               <div ref={setActionsHost} className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 empty:hidden" />

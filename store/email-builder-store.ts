@@ -127,7 +127,7 @@ interface EmailBuilderState {
   updateComponent: (id: string, updates: Partial<EmailComponent>, parentId?: string | null) => void
   deleteComponent: (id: string) => void
   moveComponent: (dragIndex: number, hoverIndex: number) => void
-  editComponentSelection: (ids: string[], action: "up" | "down" | "delete") => void
+  editComponentSelection: (ids: string[], action: "up" | "down" | "delete" | { targetId: string }) => void
   duplicateComponent: (id: string) => void
 
   // UI actions
@@ -661,6 +661,16 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
           const editSiblings = (items: EmailComponent[]): EmailComponent[] => {
             if (ids.every(id => items.some(item => item.id === id))) {
               if (action === "delete") return items.filter(item => !selected.has(item.id))
+              if (typeof action === "object") {
+                const target = items.findIndex(item => item.id === action.targetId)
+                if (target < 0 || selected.has(action.targetId)) return items
+                const group = items.filter(item => selected.has(item.id))
+                const remaining = items.filter(item => !selected.has(item.id))
+                const insertion = remaining.findIndex(item => item.id === action.targetId) +
+                  (items.findIndex(item => selected.has(item.id)) < target ? 1 : 0)
+                remaining.splice(insertion, 0, ...group)
+                return remaining
+              }
               const result = [...items]
               const step = action === "up" ? 1 : -1
               for (let i = step > 0 ? 1 : result.length - 2; i >= 0 && i < result.length; i += step) {

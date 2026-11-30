@@ -14,7 +14,7 @@ import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPad
 import { preventJobCodeAutoLinking } from "./job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
 import { getEmailComponentPadding } from "./email-padding";
-import { EMAIL_DARK_MODE_CSS, EMAIL_DARK_MODE_STYLE_MARKER, orserduColorClass, orserduInkStyle, prepareEmailHtml } from "./email-dark-mode";
+import { EMAIL_DARK_MODE_CSS, EMAIL_DARK_MODE_STYLE_MARKER, highlightUsesWhiteInDarkMode, normalizeHighlightInk, orserduColorClass, orserduInkStyle, prepareEmailHtml, resolveImageTextColor } from "./email-dark-mode";
 import {
   GERON_ISI_HTML,
   GERON_MEDICATION_GUIDE_URL,
@@ -92,29 +92,6 @@ function paintOrserduInk(tag: string, color: string): string {
         return `${prefix}${quote}${declarations}${remaining}${quote}`;
       })
     : classified.replace(ending, ` style="${declarations}"$1`);
-}
-
-function normalizeHighlightInk(color: string): string | null {
-  const value = color.trim().toLowerCase();
-  if (/^#[0-9a-f]{6}$/.test(value)) return value;
-  if (/^#[0-9a-f]{3}$/.test(value)) return `#${value.slice(1).replace(/./g, digit => digit + digit)}`;
-  if (value === "black") return "#000000";
-  if (value === "white") return "#ffffff";
-  const rgb = value.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
-  if (rgb && rgb.slice(1).every(channel => Number(channel) <= 255)) {
-    return "#" + rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, "0")).join("");
-  }
-  return null;
-}
-
-function highlightUsesWhiteInDarkMode(background: string): boolean {
-  const hex = normalizeHighlightInk(background);
-  if (!hex) return false;
-  const [red, green, blue] = [1, 3, 5].map(offset => {
-    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue <= 1.05 / 4.5 - 0.05;
 }
 
 function formatHighlightCopy(html: string, ink: string, whiteInDarkMode: boolean) {
@@ -2499,13 +2476,14 @@ return `
     case "elzonris-image-text-block": {
       const isOrserdu = component.type === "orserdu-image-text-block";
       const display = component.displayType || "all";
+      const explicitBackground = normalizeHighlightInk(component.backgroundColor || "");
       const visibilityClass = display === "mobile-only"
         ? "mbl-show-table"
         : display === "desktop-only"
           ? "desk-show-table"
-          : "mobile-table darkmode";
-      const background = component.backgroundColor || "#ffffff";
-      const backgroundStyle = component.backgroundColor
+          : explicitBackground ? "mobile-table" : "mobile-table darkmode";
+      const background = explicitBackground || "#ffffff";
+      const backgroundStyle = explicitBackground
         ? ` style="background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;"`
         : "";
       const imageSrc = component.imageTextImageSrc || "";
@@ -2531,10 +2509,16 @@ return `
       const textContent = isOrserdu
         ? applyTextParagraphSpacing(rawTextContent, component.paragraphSpacingPx ?? 0, false)
         : rawTextContent;
-      const textColor = isOrserdu ? component.color || "#000000" : "#000000";
+      const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, explicitBackground);
+      const ink = normalizeHighlightInk(textColor);
+      const darkWhite = !!explicitBackground && highlightUsesWhiteInDarkMode(explicitBackground);
+      const formatted = explicitBackground && ink ? formatHighlightCopy(textContent, ink, darkWhite) : null;
+      const copy = formatted && ink === "#ffffff" && !formatted.hasCustomInk
+        ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference" style="${orserduInkStyle(ink)}">${formatted.copy}</div></div>`
+        : formatted?.copy ?? textContent;
       const textCell = `
-                <td valign="${verticalAlign}" align="${textAlign}" style="color:${textColor};font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${isOrserdu ? component.lineHeight || "20px" : "20px"};text-align:${textAlign};">
-                  <div>${textContent}</div>
+                <td valign="${verticalAlign}" align="${textAlign}"${darkWhite ? ' class="orserdu-highlight-dark-white"' : ""} style="color:${textColor};font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${isOrserdu ? component.lineHeight || "20px" : "20px"};text-align:${textAlign};">
+                  <div>${copy}</div>
                 </td>`;
       const contentCells = !imageSrc
         ? textCell

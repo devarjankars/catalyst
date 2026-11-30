@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { resolveImageTextColor } from "@/lib/email-dark-mode";
 import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
 import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
@@ -69,6 +70,7 @@ interface EmailComponentRendererProps {
   onDeleteChild?: (sectionId: string, childId: string) => void;
   onSelectChild?: (childId: string) => void;
   batchSelection?: readonly string[];
+  onMoveBatch?: (ids: string[], targetId: string) => void;
   selectedComponent?: string | null;
   previewMode: boolean;
   totalComponents?: number;
@@ -93,6 +95,7 @@ export function EmailComponentRenderer({
   onDeleteChild,
   onSelectChild,
   batchSelection,
+  onMoveBatch,
   selectedComponent,
   previewMode,
   totalComponents = 0,
@@ -194,9 +197,14 @@ export function EmailComponentRenderer({
         handlerId: monitor.getHandlerId(),
       };
     },
+    drop(item: { groupIds?: string[]; parentId?: string | null }, monitor) {
+      if (isLockedMode || monitor.didDrop() || !item.groupIds || item.parentId !== parentId) return;
+      onMoveBatch?.(item.groupIds, component.id);
+      return { handled: true };
+    },
     hover(item: any, monitor) {
       if (!ref.current || isLockedMode) return;
-      if (item.fromPalette) return;
+      if (item.fromPalette || item.groupIds) return;
 
       const dragIndex = item.index;
       const hoverIndex = index;
@@ -223,7 +231,11 @@ export function EmailComponentRenderer({
 
   const [{ isDragging }, drag, preview] = useDrag({
     type: "component",
-    item: () => ({ id: component.id, index, parentId }), // Include parentId in drag item
+    item: () => ({
+      id: component.id, index, parentId,
+      groupIds: batchSelection && batchSelection.length > 1 && batchSelection.includes(component.id)
+        ? [...batchSelection] : undefined,
+    }),
     canDrag: () => !isLockedMode,
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
@@ -276,6 +288,7 @@ export function EmailComponentRenderer({
           onSelectChild={onSelectChild}
           selectedComponent={selectedComponent}
           batchSelection={batchSelection}
+          onMoveBatch={onMoveBatch}
           previewMode={previewMode}
           totalComponents={component.children?.find(column => column.id === sectionId)?.children?.length ?? component.children?.length ?? 0}
           parentId={sectionId} // Pass sectionId as parentId for children
@@ -1392,7 +1405,7 @@ export function EmailComponentRenderer({
         case "orserdu-image-text-block":
         case "elzonris-image-text-block": {
           const isOrserdu = component.type === "orserdu-image-text-block";
-          const textColor = isOrserdu ? component.color || "#000000" : "#000000";
+          const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, component.backgroundColor);
           const imageTextImageSrc = component.imageTextImageSrc;
           const imageTextImageAlt = component.imageTextImageAlt;
           const imageTextText1 = isOrserdu ? getOrserduImageTextContent(component) : component.imageTextText1 || "";

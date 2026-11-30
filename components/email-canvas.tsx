@@ -9,6 +9,7 @@ interface EmailCanvasProps {
   components: EmailComponent[]
   selectedComponent: string | null
   batchSelection?: readonly string[]
+  onMoveBatch?: (ids: string[], targetId: string) => void
   onSelectComponent: (id: string | null) => void
   onUpdateComponent: (id: string, updates: Partial<EmailComponent>) => void
   onDeleteComponent: (id: string) => void
@@ -28,6 +29,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       components,
       selectedComponent,
       batchSelection,
+      onMoveBatch,
       onSelectComponent,
       onUpdateComponent,
       onDeleteComponent,
@@ -242,6 +244,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
                   onSelectChild={onSelectComponent}
                   selectedComponent={selectedComponent}
                   batchSelection={batchSelection}
+                  onMoveBatch={onMoveBatch}
                   previewMode={previewMode}
                   totalComponents={components.length}
                   onDuplicate={() => duplicateComponent(component.id)}

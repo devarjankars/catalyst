@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref } from "@/lib/orserdu-report-links";
 import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
 import { Input } from "@/components/ui/input";
@@ -973,7 +974,7 @@ function ImageTextBlockProperties({
 }) {
   const { applySelectionColor, selectionColor } = useContext(BuilderToolbarContext);
   const isOrserdu = component.type === "orserdu-image-text-block";
-  const textColor = isOrserdu ? component.color || "#000000" : "#000000";
+  const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, component.backgroundColor);
   const [imageWidth, setImageWidth] = useState(String(component.imageTextImageWidth && component.imageTextImageWidth > 0 ? component.imageTextImageWidth : 167));
   const [imageGap, setImageGap] = useState(String(component.imageTextGap ?? 16));
   const [imageAlt, setImageAlt] = useState(component.imageTextImageAlt || "");
