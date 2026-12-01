@@ -23,7 +23,7 @@ import { toast } from "sonner";
 import { DEFAULT_ORSERDU_FOOTER_LOGO } from "@/lib/asset-url";
 import { generateComponentHTML, generateEmailHTML } from "@/lib/email-generator";
 import { applyTextParagraphSpacing, removeTextParagraphSpacing } from "@/lib/text-paragraph-spacing";
-import { DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "@/lib/orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
@@ -1402,7 +1402,7 @@ export function EmailComponentRenderer({
         case "orserdu-image-text-block":
         case "elzonris-image-text-block": {
           const isOrserdu = component.type === "orserdu-image-text-block";
-          const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, component.backgroundColor);
+          const textColor = resolveImageTextColor(component.color, component.backgroundColor);
           const imageTextImageSrc = component.imageTextImageSrc;
           const imageTextImageAlt = component.imageTextImageAlt;
           const imageTextText1 = isOrserdu ? getOrserduImageTextContent(component) : component.imageTextText1 || "";
@@ -1449,8 +1449,8 @@ export function EmailComponentRenderer({
                     {!previewMode && isSelected ? (
                       <RichTextEditor
                         isSelected={isSelected}
-                        useBlockColorPresets={isOrserdu}
-                        selectionColorComponentId={isOrserdu ? component.id : undefined}
+                        useBlockColorPresets
+                        selectionColorComponentId={component.id}
                         value={editorText}
                         onChange={(html) => onUpdate({
                           imageTextText1: html,
@@ -1470,7 +1470,7 @@ export function EmailComponentRenderer({
               </div>
             </div>
           );
-          return isOrserdu ? <div style={{ padding: component.outerPadding || DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING }}>{block}</div> : block;
+          return <div style={{ padding: component.outerPadding || DEFAULT_IMAGE_TEXT_OUTER_PADDING }}>{block}</div>;
         }
 
         case "elzonris-isi":

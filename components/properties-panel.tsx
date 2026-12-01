@@ -39,7 +39,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
 import { getOrserduIsiOuterPadding, getOrserduIsiPadding } from "@/lib/orserdu-isi-padding";
 import {
   GERON_MEDICATION_GUIDE_URL,
@@ -978,7 +978,7 @@ function ImageTextBlockProperties({
 }) {
   const { applySelectionColor, selectionColor } = useContext(BuilderToolbarContext);
   const isOrserdu = component.type === "orserdu-image-text-block";
-  const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, component.backgroundColor);
+  const textColor = resolveImageTextColor(component.color, component.backgroundColor);
   const [imageWidth, setImageWidth] = useState(String(component.imageTextImageWidth && component.imageTextImageWidth > 0 ? component.imageTextImageWidth : 167));
   const [imageGap, setImageGap] = useState(String(component.imageTextGap ?? 16));
   const [imageAlt, setImageAlt] = useState(component.imageTextImageAlt || "");
@@ -1094,8 +1094,8 @@ function ImageTextBlockProperties({
         <Label>Text</Label>
         <RichTextEditor
           isSelected
-          useBlockColorPresets={isOrserdu}
-          selectionColorComponentId={isOrserdu ? component.id : undefined}
+          useBlockColorPresets
+          selectionColorComponentId={component.id}
           value={component.type === "orserdu-image-text-block"
             ? removeTextParagraphSpacing(getOrserduImageTextContent(component))
             : component.imageTextText1 || ""}
@@ -1113,11 +1113,16 @@ function ImageTextBlockProperties({
           Select text to format it, change its color, or add a link.
         </p>
       </div>
-      {isOrserdu && (
-        <TextColorPresets value={selectionColor?.componentId === component.id ? selectionColor.color : textColor} onChange={color => {
+      {!isOrserdu && (
+        <ColorInput label="Text color" showBrandSwatches={false} value={textColor}
+          onChange={color => onUpdateComponent({ color }, true)} />
+      )}
+      <TextColorPresets
+        presets={isOrserdu ? TEXT_COLOR_PRESETS : ELZONRIS_TEXT_COLOR_PRESETS}
+        value={selectionColor?.componentId === component.id ? selectionColor.color : textColor}
+        onChange={color => {
           if (!applySelectionColor?.current?.(color)) onUpdateComponent({ color }, true);
         }} />
-      )}
       {component.type === "orserdu-image-text-block" && (
         <div className="space-y-3">
           <div>
@@ -1184,15 +1189,13 @@ function ImageTextBlockProperties({
           </SelectContent>
         </Select>
       </div>
-      {isOrserdu && (
-        <fieldset className="rounded-lg border border-slate-200 bg-white p-2">
-          <legend className="px-1 text-xs font-semibold text-slate-700">Outer spacing</legend>
-          <PaddingInput value={component.outerPadding || DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING}
-            onChange={outerPadding => onUpdateComponent({ outerPadding })} />
-        </fieldset>
-      )}
+      <fieldset className="rounded-lg border border-slate-200 bg-white p-2">
+        <legend className="px-1 text-xs font-semibold text-slate-700">Outer spacing</legend>
+        <PaddingInput value={component.outerPadding || DEFAULT_IMAGE_TEXT_OUTER_PADDING}
+          onChange={outerPadding => onUpdateComponent({ outerPadding })} />
+      </fieldset>
       <div>
-        <Label>{isOrserdu ? "Inner padding" : "Padding"}</Label>
+        <Label>Inner padding</Label>
         <PaddingInput
           value={component.padding || "0px 20px 10px 20px"}
           onChange={(padding) => onUpdateComponent({ padding })}
@@ -1262,6 +1265,7 @@ export function PropertiesPanel({
     "isi",
     "orserdu-isi-animated",
     "orserdu-image-text-block",
+    "elzonris-image-text-block",
     "orserdu-references",
     "orserdu-abbreviations",
     "geron-references",

@@ -8,7 +8,7 @@ import { generateColumnHtml } from "./column-html-generator";
 import { compareAsc } from "date-fns";
 import { DEFAULT_ORSERDU_FOOTER_LOGO, normalizeHtmlImageSrcs, resolveEmailAssetUrl } from "./asset-url";
 import { applyTextParagraphSpacing } from "./text-paragraph-spacing";
-import { DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "./orserdu-image-text";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "./orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "./orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "./job-code";
@@ -2509,7 +2509,7 @@ return `
       const textContent = isOrserdu
         ? applyTextParagraphSpacing(rawTextContent, component.paragraphSpacingPx ?? 0, false)
         : rawTextContent;
-      const textColor = resolveImageTextColor(isOrserdu ? component.color : undefined, explicitBackground);
+      const textColor = resolveImageTextColor(component.color, explicitBackground);
       const ink = normalizeHighlightInk(textColor);
       const darkWhite = !!explicitBackground && highlightUsesWhiteInDarkMode(explicitBackground);
       const formatted = explicitBackground && ink ? formatHighlightCopy(textContent, ink, darkWhite) : null;
@@ -2525,23 +2525,19 @@ return `
         : imagePosition === "right"
           ? `${textCell}${gapCell}${imageCell}`
           : `${imageCell}${gapCell}${textCell}`;
-      const legacySideCell = isOrserdu ? "" : '<td width="20" height="1" valign="top" style="font-size:0;line-height:1px;mso-line-height-rule:exactly;"></td>';
       const block = `
       <table class="${visibilityClass}" valign="top" width="100%" align="center" bgcolor="${background}"${backgroundStyle} border="0" cellspacing="0" cellpadding="0">
         <tbody><tr>
-          ${legacySideCell}
           <td valign="top" width="100%" style="padding:${innerPadding};">
             <table class="mobile-table" width="100%" align="center" border="0" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
               <tbody><tr>${contentCells}</tr></tbody>
             </table>
           </td>
-          ${legacySideCell}
         </tr></tbody>
       </table>`.trim();
-      if (!isOrserdu) return block;
       return `<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"
         class="${display === "all" ? "" : visibilityClass}">
-        <tr><td style="padding:${component.outerPadding || DEFAULT_ORSERDU_IMAGE_TEXT_OUTER_PADDING};">${block}</td></tr>
+        <tr><td style="padding:${component.outerPadding || DEFAULT_IMAGE_TEXT_OUTER_PADDING};">${block}</td></tr>
       </table>`;
     }
 
