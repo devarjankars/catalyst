@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { resolveImageTextColor } from "@/lib/email-dark-mode";
+import { normalizeHighlightInk, resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { renderElzonrisIsi, serializeElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
 import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
@@ -655,7 +655,7 @@ export function EmailComponentRenderer({
                 fontSize: boxFontSize,
                 lineHeight: boxLineHeight,
                 fontWeight: boxFontWeight,
-                color: boxTextColor,
+                color: resolveBoxInk(boxTextColor, boxBgColor),
               }}
               dangerouslySetInnerHTML={{ __html: boxText }}
             />
@@ -1406,7 +1406,8 @@ export function EmailComponentRenderer({
         case "orserdu-image-text-block":
         case "elzonris-image-text-block": {
           const isOrserdu = component.type === "orserdu-image-text-block";
-          const textColor = resolveImageTextColor(component.color, component.backgroundColor);
+          const background = normalizeHighlightInk(component.backgroundColor || "");
+          const textColor = resolveBoxInk(resolveImageTextColor(component.color, background), background ?? "#ffffff");
           const imageTextImageSrc = component.imageTextImageSrc;
           const imageTextImageAlt = component.imageTextImageAlt;
           const imageTextText1 = isOrserdu ? getOrserduImageTextContent(component) : component.imageTextText1 || "";

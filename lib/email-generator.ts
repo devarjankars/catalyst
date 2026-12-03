@@ -14,7 +14,7 @@ import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPad
 import { preventJobCodeAutoLinking } from "./job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
 import { getEmailComponentPadding } from "./email-padding";
-import { EMAIL_DARK_MODE_CSS, EMAIL_DARK_MODE_STYLE_MARKER, highlightUsesWhiteInDarkMode, normalizeHighlightInk, orserduColorClass, orserduInkStyle, prepareEmailHtml, resolveImageTextColor } from "./email-dark-mode";
+import { EMAIL_DARK_MODE_CSS, EMAIL_DARK_MODE_STYLE_MARKER, highlightUsesWhiteInDarkMode, normalizeHighlightInk, orserduColorClass, orserduInkStyle, prepareEmailHtml, resolveBoxInk, resolveImageTextColor } from "./email-dark-mode";
 import {
   GERON_ISI_HTML,
   GERON_MEDICATION_GUIDE_URL,
@@ -131,6 +131,18 @@ function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = fals
     return `<font color="${color}" class="${orserduColorClass(color)}${adapt ? " orserdu-highlight-ink" : ""}" style="${css}">${token}</font>`;
   });
   return { copy, hasCustomInk };
+}
+
+function formatAdaptiveBoxCopy(html: string, color: string, background?: string) {
+  const ink = resolveBoxInk(color, background ?? "#ffffff");
+  const darkWhite = !background || highlightUsesWhiteInDarkMode(background);
+  const textClass = orserduColorClass(ink);
+  const textStyle = orserduInkStyle(ink);
+  const formatted = formatEmailInk(html, ink, darkWhite);
+  const copy = background && ink === "#ffffff" && !formatted.hasCustomInk
+    ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference ${textClass}" style="${textStyle}">${formatted.copy}</div></div>`
+    : formatted.copy;
+  return { copy, textStyle, classes: `${textClass}${darkWhite ? " orserdu-highlight-dark-white" : ""}` };
 }
 
 function applyOrserduBulletColor(html: string, color?: string): string {
@@ -775,29 +787,19 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         ? 'style="display:none;mso-hide:all;"'
         : "";
 
-      const preserveOrserduColors = component.type === "orserdu-highlight-box";
-      const backgroundStyle = preserveOrserduColors
-        ? `background-color:${boxBgColor} !important;background-image:linear-gradient(${boxBgColor},${boxBgColor}) !important;`
-        : `background-color:${boxBgColor};`;
-      const ink = preserveOrserduColors ? normalizeHighlightInk(boxTextColor) : null;
-      const textColorStyle = ink ? orserduInkStyle(ink) : `color:${boxTextColor};`;
-      const textClass = ink ? orserduColorClass(ink) : "";
-      const whiteInDarkMode = !!ink && highlightUsesWhiteInDarkMode(boxBgColor);
-      const darkClass = whiteInDarkMode ? " orserdu-highlight-dark-white" : "";
-      const formatted = ink ? formatEmailInk(boxText, ink, whiteInDarkMode) : { copy: boxText, hasCustomInk: false };
-      const copy = ink === "#ffffff" && !formatted.hasCustomInk
-        ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference ${textClass}" style="${textColorStyle}">${formatted.copy}</div></div>`
-        : formatted.copy;
+      const background = normalizeHighlightInk(boxBgColor) ?? "#ffd500";
+      const backgroundStyle = `background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;`;
+      const { copy, textStyle, classes } = formatAdaptiveBoxCopy(boxText, boxTextColor, background);
 
       return `
 <table ${displayClass} ${displayStyle} role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
   <tbody><tr>
     <td style="padding:${outerPad};">
-      <table width="100%" align="center" bgcolor="${boxBgColor}" border="0" cellspacing="0" cellpadding="0"
+      <table width="100%" align="center" bgcolor="${background}" border="0" cellspacing="0" cellpadding="0"
         style="${backgroundStyle}">
         <tbody><tr>
-          <td ${preserveOrserduColors ? `class="orserdu-highlight-copy ${textClass}${darkClass}" bgcolor="${boxBgColor}"` : ""}
-            style="${preserveOrserduColors ? backgroundStyle : ""}padding:${boxPadding};font-family:Arial,sans-serif;font-size:${boxFontSize};line-height:${boxLineHeight};font-weight:${boxFontWeight};${textColorStyle}mso-line-height-rule:exactly;">
+          <td class="orserdu-highlight-copy ${classes}" bgcolor="${background}"
+            style="${backgroundStyle}padding:${boxPadding};font-family:Arial,sans-serif;font-size:${boxFontSize};line-height:${boxLineHeight};font-weight:${boxFontWeight};${textStyle}mso-line-height-rule:exactly;">
             ${copy}
           </td>
         </tr></tbody>
@@ -1741,6 +1743,7 @@ case "isi": {
         "all") as EmailComponent["displayType"];
       const { classAttr, innerStyle } = getDisplayAttributes(display);
 
+      const fallbackInk = orserduInkStyle("#000000").replace(/ !important/g, "");
       const imgStyle = `
         width: ${component.width || "100%"};
         height: ${component.height || "auto"};
@@ -1763,13 +1766,13 @@ case "isi": {
               <td width="${(component.width || "100%").toString().replace("px", "")}" ${display === "mobile-only" ? 'class="mbl-show-cell"' : display === "desktop-only" ? 'class="desk-show-cell"' : ""} align='${
                 component.textAlign || "center"
               }' style="padding: ${component.padding || "0 0 0 0"}; mso-line-height-rule: exactly;">
-                <a href="${component.href || "#"}" target="_blank" style="text-decoration: none;">
+                <a href="${escapeHtmlText(component.href || "#")}" target="_blank" class="dm-text" style="${fallbackInk}text-decoration:none;">
                  <img 
                     width="${(component.width || "100%").toString().replace(/px$/i, "")}"
                     src="${component.src || ""}" 
-                    alt="${component.alt || "Image"}"
+                    alt="${escapeHtmlText(component.alt || "Image")}"
                     border="0"
-                    style="${imgStyle} display: block;"
+                    class="dm-text" style="${imgStyle} ${fallbackInk}font-family:Arial,sans-serif;display:block;"
                   />
                 </a>
               </td>
@@ -2507,11 +2510,9 @@ return `
       const isOrserdu = component.type === "orserdu-image-text-block";
       const display = component.displayType || "all";
       const explicitBackground = normalizeHighlightInk(component.backgroundColor || "");
-      const visibilityClass = display === "mobile-only"
-        ? "mbl-show-table"
-        : display === "desktop-only"
-          ? "desk-show-table"
-          : explicitBackground ? "mobile-table" : "mobile-table darkmode";
+      const visibilityClass = display === "mobile-only" ? "mbl-show-table"
+        : display === "desktop-only" ? "desk-show-table" : "";
+      const tableClass = ["mobile-table", visibilityClass, explicitBackground ? "" : "darkmode orserdu-adaptive-background"].filter(Boolean).join(" ");
       const background = explicitBackground || "#ffffff";
       const backgroundStyle = explicitBackground
         ? ` style="background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;"`
@@ -2540,15 +2541,10 @@ return `
         ? applyTextParagraphSpacing(rawTextContent, component.paragraphSpacingPx ?? 0, false)
         : rawTextContent;
       const textColor = resolveImageTextColor(component.color, explicitBackground);
-      const ink = normalizeHighlightInk(textColor);
-      const darkWhite = !!explicitBackground && highlightUsesWhiteInDarkMode(explicitBackground);
-      const formatted = explicitBackground && ink ? formatEmailInk(textContent, ink, darkWhite) : null;
-      const copy = formatted && ink === "#ffffff" && !formatted.hasCustomInk
-        ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference" style="${orserduInkStyle(ink)}">${formatted.copy}</div></div>`
-        : formatted?.copy ?? textContent;
+      const { copy, textStyle, classes } = formatAdaptiveBoxCopy(textContent, textColor, explicitBackground ?? undefined);
       const textCell = `
-                <td valign="${verticalAlign}" align="${textAlign}"${darkWhite ? ' class="orserdu-highlight-dark-white"' : ""} style="color:${textColor};font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${isOrserdu ? component.lineHeight || "20px" : "20px"};text-align:${textAlign};">
-                  <div>${copy}</div>
+                <td valign="${verticalAlign}" align="${textAlign}" class="${classes}" style="${textStyle}font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${isOrserdu ? component.lineHeight || "20px" : "20px"};text-align:${textAlign};">
+                  ${copy}
                 </td>`;
       const contentCells = !imageSrc
         ? textCell
@@ -2556,7 +2552,7 @@ return `
           ? `${textCell}${gapCell}${imageCell}`
           : `${imageCell}${gapCell}${textCell}`;
       const block = `
-      <table class="${visibilityClass}" valign="top" width="100%" align="center" bgcolor="${background}"${backgroundStyle} border="0" cellspacing="0" cellpadding="0">
+      <table class="${tableClass}" valign="top" width="100%" align="center" bgcolor="${background}"${backgroundStyle} border="0" cellspacing="0" cellpadding="0">
         <tbody><tr>
           <td valign="top" width="100%" style="padding:${innerPadding};">
             <table class="mobile-table" width="100%" align="center" border="0" cellspacing="0" cellpadding="0" style="table-layout:fixed;">

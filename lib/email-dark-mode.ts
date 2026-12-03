@@ -23,14 +23,28 @@ export function normalizeHighlightInk(color: string): string | null {
   return null;
 }
 
-export function highlightUsesWhiteInDarkMode(background: string): boolean {
-  const hex = normalizeHighlightInk(background);
-  if (!hex) return false;
+function luminance(hex: string): number {
   const [red, green, blue] = [1, 3, 5].map(offset => {
     const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue <= 1.05 / 4.5 - 0.05;
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+export function highlightUsesWhiteInDarkMode(background: string): boolean {
+  const hex = normalizeHighlightInk(background);
+  return !!hex && luminance(hex) <= 1.05 / 4.5 - 0.05;
+}
+
+export function resolveBoxInk(color: string, background: string): string {
+  const ink = normalizeHighlightInk(color);
+  const fill = normalizeHighlightInk(background) ?? "#ffffff";
+  if (ink) {
+    const levels = [luminance(ink), luminance(fill)];
+    const contrast = (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
+    if (contrast >= 4.5) return ink;
+  }
+  return highlightUsesWhiteInDarkMode(fill) ? "#ffffff" : "#000000";
 }
 
 export function resolveImageTextColor(color?: string, background?: string | null): string {
@@ -50,6 +64,12 @@ function ensureOrserduColorStyles(html: string): string {
     rules.push(
       `@media (prefers-color-scheme: dark) { ${selector} { ${white} } }`,
       `[data-ogsc] ${selector}, [data-ogsb] ${selector}, .orserdu-highlight-dark-white[data-ogsc] .orserdu-highlight-ink, .orserdu-highlight-dark-white[data-ogsb] .orserdu-highlight-ink { ${white} }`,
+    );
+  }
+  if (html.includes("orserdu-adaptive-background")) {
+    const background = ".orserdu-adaptive-background";
+    rules.push(
+      `[data-ogsc] ${background}, [data-ogsb] ${background}, ${background}[data-ogsc], ${background}[data-ogsb] { background-color:#1c1c1e !important;background-image:linear-gradient(#1c1c1e,#1c1c1e) !important; }`,
     );
   }
   if (html.includes("orserdu-gmail-screen")) {
