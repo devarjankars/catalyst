@@ -110,9 +110,10 @@ function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = fals
         const style = token.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2];
         const explicit = style?.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ??
           (name === "font" ? token.match(/\scolor\s*=\s*(["'])(.*?)\1/i)?.[2] : undefined);
-        const custom = explicit !== undefined || !!parent?.custom;
+        const hasExplicitInk = explicit !== undefined && explicit.trim().toLowerCase() !== "inherit";
+        const custom = hasExplicitInk || !!parent?.custom;
         const protectedInk = /\sclass\s*=\s*(["'])[^"']*\borserdu-ink-[a-f0-9]{6}\b[^"']*\1/i.test(token);
-        const color = explicit !== undefined
+        const color = hasExplicitInk
           ? (ink || protectedInk ? normalizeHighlightInk(explicit) : null)
           : parent ? parent.color : ink;
         hasCustomInk ||= custom;
@@ -164,6 +165,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
     case "section":
       return generateColumnHtml(component, child => generateComponentHTML(child, pdfMode, true));
 
+    case "elzonris-trademark-info":
     case "text": {
       const display = (component.displayType ||
         "all") as EmailComponent["displayType"];
@@ -181,7 +183,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         line-height: ${component.lineHeight || "14px"};
       `.trim();
       const paragraphSpacing = Math.max(0, Math.min(200, Number(component.paragraphSpacingPx) || 0));
-      const textContent = applyTextParagraphSpacing(component.content || "", paragraphSpacing, false);
+      const spacedContent = applyTextParagraphSpacing(component.content || "", paragraphSpacing, false);
+      const textContent = component.type === "elzonris-trademark-info"
+        ? formatEmailInk(spacedContent, normalizeHighlightInk(component.color || "#646464")).copy
+        : spacedContent;
 
       return `
         <table

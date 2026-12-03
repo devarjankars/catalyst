@@ -313,12 +313,14 @@ export function EmailComponentRenderer({
           onDropSelection={isLockedMode ? undefined : onDropSelection}
           renderSectionChild={renderSectionChild} previewMode={previewMode} />;
 
+      case "elzonris-trademark-info":
       case "text": {
         return (
           <div style={{ padding: getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested) }} className="z-50">
             <RichTextEditor
               isSelected={isSelected}
               useBlockColorPresets
+              preserveSelectionColor={component.type === "elzonris-trademark-info"}
               selectionColorComponentId={component.id}
               value={component.content || ""}
               onChange={(content) => onUpdate({ content })}
@@ -1486,7 +1488,9 @@ export function EmailComponentRenderer({
           } as React.CSSProperties;
 
           return (
-            <div style={style}>
+            <div style={style} onClick={event => {
+              if (!previewMode && event.target instanceof Element && event.target.closest("a")) event.preventDefault();
+            }}>
               {editing ? (
                 <RichTextEditor
                   isSelected

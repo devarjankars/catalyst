@@ -975,7 +975,27 @@ export const componentTypes = [
         </table>`),
     },
   },
-   {
+  {
+    type: "elzonris-trademark-info",
+    label: "treadMarkInfo",
+    category: "elzonris",
+    icon: NotepadText,
+    defaultProps: {
+      content: [
+        "<div>ELZONRIS is a registered trademark of Stemline Therapeutics, Inc.</div>",
+        "<div>© 2026 Stemline Therapeutics, Inc., a Menarini Group Company.</div>",
+        "<div>750&#8203;&nbsp;Lex&#8203;ington&#8203;&nbsp;Ave&#8203;nue,&#8203;&nbsp;4&#8203;th&#8203;&nbsp;Floor,&#8203;&nbsp;New&#8203;&nbsp;York,&#8203;&nbsp;NY&#8203;&nbsp;10022</div>",
+        '<div style="line-height:12px">All rights reserved. 11/26 MAT-US-TAG-00012-v4</div>',
+      ].join(""),
+      fontFamily: "Arial, sans-serif",
+      fontSize: "10px",
+      lineHeight: "13px",
+      fontWeight: "normal",
+      color: "#646464",
+      padding: "0 20px",
+    },
+  },
+  {
     type: "image-with-link",
     label: "Image with Link",
     category : "basic",

@@ -17,6 +17,8 @@ import { BuilderToolbarContext } from "./builder-toolbar-context";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "./image-upload";
 import React, { useContext, useEffect, useState, useCallback } from "react";
+import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
+import { isEmailLinkUrl } from "@/lib/email-links";
 import { ELZONRIS_TEXT_COLOR_PRESETS, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE, TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
 import { TEXT_FONT_FAMILIES } from "@/lib/email-fonts";
 import { useClient } from "@/lib/use-client";
@@ -1528,6 +1530,7 @@ export function PropertiesPanel({
           </div>
         );
 
+      case "elzonris-trademark-info":
       case "text":
         return (
           <div className="space-y-4">
@@ -3782,7 +3785,10 @@ export function PropertiesPanel({
                 onUpdateComponent={onUpdateComponent}
               />
             )
-          case "elzonris-isi":
+          case "elzonris-isi": {
+            const isiHtml = renderElzonrisIsi(component.html || "");
+            const links = typeof DOMParser === "undefined" ? []
+              : Array.from(new DOMParser().parseFromString(isiHtml, "text/html").querySelectorAll("a[href]"));
             return (
               <div className="space-y-4">
                 <div>
@@ -3830,11 +3836,38 @@ export function PropertiesPanel({
                       onClick={() => onUpdateComponent({ [property]: "" })}>Reset {label.toLowerCase()}</Button>}
                   </section>
                 ))}
+                {links.length > 0 && (
+                  <section aria-label="ISI link destinations" className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                    <h4>Link destinations</h4>
+                    {links.map((link, index) => {
+                      const id = `elzonris-isi-link-${index}`;
+                      const href = link.getAttribute("href") || "";
+                      return (
+                        <div key={id}>
+                          <Label htmlFor={id}>{link.getAttribute("title") || link.textContent?.replace(/\s+/g, " ").trim() || `Link ${index + 1}`}</Label>
+                          <DeferredInput id={id} value={href} fallback={href} onCommit={url => {
+                            if (url === href) return;
+                            if (!isEmailLinkUrl(url)) {
+                              toast.error("Enter a valid web, email, or phone URL.");
+                              return;
+                            }
+                            const doc = new DOMParser().parseFromString(isiHtml, "text/html");
+                            const anchor = doc.querySelectorAll("a[href]")[index];
+                            anchor.setAttribute("href", url);
+                            anchor.setAttribute("data-email-edited-link", "true");
+                            onUpdateComponent({ html: doc.body.innerHTML });
+                          }} />
+                        </div>
+                      );
+                    })}
+                  </section>
+                )}
                 <div className="flex items-center justify-center">
                   <Button className="w-full" variant={"outline"} onClick={() => setIsRawHtmlEditorOpen(true)}><Code/>Edit Elzonris ISI</Button>
                 </div>
               </div>
             )
+          }
       case "sisi":
       case "orserdu-references":
       case "orserdu-abbreviations":
@@ -4091,7 +4124,7 @@ export function PropertiesPanel({
               value={component.padding || (
                 component.type === "image"
                   ? "0 20px 0 20px"
-                  : component.type === "text" || component.type === "Salutation"
+                  : component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation"
                     ? getEmailComponentPadding(component.padding, "15px 20px 15px 20px", false)
                     : component.type === "isi" || component.type === "orserdu-isi-animated"
                       ? "0 10px 10px 10px"
