@@ -19,6 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
+import type { BrandId } from "@/types/template";
 import type { EmailComponent } from "@/types/email-builder";
 import { Textarea } from "./ui/textarea";
 import { toast } from "sonner";
@@ -26,7 +27,7 @@ import { useEmailBuilderStore } from "@/store/email-builder-store";
 
 
 
-export function CustomComponentCreator() {
+export function CustomComponentCreator({ brand }: { brand: BrandId }) {
   const [isOpen, setIsOpen] = useState(false);
   const [componentName, setComponentName] = useState("");
   const [componentType, setComponentType] = useState<
@@ -95,7 +96,7 @@ export function CustomComponentCreator() {
     }
 
 
-    addCustomComponent(newComponent)
+    addCustomComponent(newComponent, brand)
     setIsOpen(false);
     setComponentName("");
     setComponentProps({});

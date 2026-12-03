@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { devtools, persist } from "zustand/middleware"
 import type { EmailComponent } from "@/types/email-builder"
-import type { EmailTemplate } from "@/types/template"
+import type { BrandId, EmailTemplate } from "@/types/template"
 import { firebaseService } from "@/services/firebase-service"
 
 const HISTORY_LIMIT = 100
@@ -133,7 +133,7 @@ interface EmailBuilderState {
   // UI actions
   setSelectedComponent: (id: string | null) => void
   setPreviewMode: (preview: boolean) => void
-  addCustomComponent: (component: EmailComponent) => Promise<EmailComponent | null>
+  addCustomComponent: (component: EmailComponent, brand: BrandId) => Promise<EmailComponent | null>
   loadCustomComponents: (components: EmailComponent[]) => void
   deleteCustomComponent: (id: string) => Promise<boolean>
   setPreheader: (preheaderTest: string) => void
@@ -752,25 +752,20 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
         loadCustomComponents: (components) => {
           set({ customComponents: Array.isArray(components) ? components : [] })
         },
-        addCustomComponent: async (component) => {
-          const { customComponents } = get()
+        addCustomComponent: async (component, brand) => {
           try {
-            const createComponent = await firebaseService.saveCustomComponent(component)
-            const next = Array.isArray(customComponents)
-              ? [...customComponents, createComponent]
-              : [createComponent]
-            set({ customComponents: next })
-            return createComponent
+            const savedComponent = await firebaseService.saveCustomComponent({ ...component, savedBlockBrand: brand })
+            set(state => ({ customComponents: [...state.customComponents, savedComponent] }))
+            return savedComponent
           } catch (error) {
             console.error("Failed to save custom component:", error)
             return null
           }
         },
         deleteCustomComponent: async (id) => {
-          const { customComponents } = get()
           const ok = await firebaseService.deleteCustomComponent(id)
           if (ok) {
-            set({ customComponents: customComponents.filter((comp) => comp.id !== id) })
+            set(state => ({ customComponents: state.customComponents.filter(comp => comp.id !== id) }))
           }
           return ok
         },

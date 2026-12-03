@@ -16,6 +16,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { ImageGallery } from "./image-gallery"
+import type { BrandId } from "@/types/template"
 import { BRANDS, type Brand } from "./brand-selection-modal"
 
 /** Categories shown for each brand — can include multiple categories */
@@ -31,7 +32,7 @@ interface ComponentPaletteProps {
   customComponents: EmailComponent[]
   disabled?: boolean
   /** The brand selected by the user on the landing page */
-  selectedBrand?: Brand
+  selectedBrand?: BrandId
   // Optional callbacks to support external selection/update contexts (e.g., three-canvas)
   getSelectionInfo?: () => { components: any[]; selectedComponent: string | null } | undefined
   applyUpdates?: (updates: any, parentId?: string | null) => void
@@ -152,18 +153,20 @@ function DraggableComponent({
   )
 }
 
-export function ComponentPalette({ onAddComponent, customComponents, disabled = false, selectedBrand, getSelectionInfo, applyUpdates }: ComponentPaletteProps) {
+export function ComponentPalette({ onAddComponent, customComponents, disabled = false, selectedBrand = "orserdu", getSelectionInfo, applyUpdates }: ComponentPaletteProps) {
   const [search, setSearch] = useState("")
   const [openSections, setOpenSections] = useState(["basic"])
   const query = search.trim().toLowerCase()
-  const brand = BRANDS.find(entry => entry.id === (selectedBrand ?? "orserdu")) ?? BRANDS[0]
+  const brand = BRANDS.find(entry => entry.id === selectedBrand) ?? BRANDS[0]
   const standard = componentTypes.filter(component => component.type !== "section")
   const groups = [
     { id: "basic", label: "Basic", icon: Boxes, items: standard.filter(component => component.category === "basic") },
     { id: "brand", label: brand.label, icon: null, items: standard.filter(component =>
       component.type !== "orserdu-isi-animated" && BRAND_CATEGORY_MAP[brand.id].includes(component.category ?? "")) },
     { id: "sections", label: "Sections", icon: LayoutGrid, items: sectionTemplates },
-    { id: "saved", label: "Saved Blocks", icon: Bookmark, items: customComponents },
+    { id: "saved", label: "Saved Blocks", icon: Bookmark, items: customComponents.filter(component =>
+      // The existing untagged saved blocks belong to Orserdu.
+      (component.savedBlockBrand ?? "orserdu") === selectedBrand) },
   ].map(group => ({
     ...group,
     items: group.items.filter(component => `${getComponentLabel(component)} ${component.type}`.toLowerCase().includes(query)),
@@ -222,7 +225,7 @@ export function ComponentPalette({ onAddComponent, customComponents, disabled = 
                   <DraggableComponent key={`${component.type}-${"id" in component ? component.id : index}`}
                     componentType={component} onAddComponent={onAddComponent}
                     isCustom={id === "saved"} isTemplate={id === "sections"} disabled={disabled} />
-                ))}</div> : <p className="px-2 py-2 text-xs text-slate-500">{id === "saved" ? "No saved blocks yet." : "No components available."}</p>}
+                ))}</div> : <p className="px-2 py-2 text-xs text-slate-500">{id === "saved" ? "No saved blocks for this brand yet." : "No components available."}</p>}
               </AccordionContent>
             </AccordionItem>
           ))}

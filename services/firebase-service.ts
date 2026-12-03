@@ -357,9 +357,9 @@ class FirebaseService {
     }
   }
 
-  async getCustomComponents(): Promise<EmailComponent[]> {
+  async getCustomComponents(): Promise<EmailComponent[] | null> {
     if (!this.isFirebaseAvailable) {
-      return [];
+      return null;
     }
 
     try {
@@ -382,7 +382,7 @@ class FirebaseService {
         "Failed to load custom components from Firebase:",
         error
       );
-      return [];
+      return null;
     }
   }
 

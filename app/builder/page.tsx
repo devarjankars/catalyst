@@ -131,6 +131,8 @@ export default function EmailBuilder() {
     future,
   } = useEmailBuilderStore();
 
+  const activeBrand = currentTemplate?.brand ?? workingCopySource?.brand ?? selectedBrand;
+
   const [canvasZoom, setCanvasZoom] = useState(100);
   const [batchSelection, setBatchSelection] = useState<string[]>([]);
   const canvasViewportRef = useRef<HTMLDivElement>(null);
@@ -321,7 +323,7 @@ export default function EmailBuilder() {
 
     const getCustomComponents = async () => {
       const customComponents = await firebaseService.getCustomComponents();
-      loadCustomComponents(customComponents);
+      if (customComponents) loadCustomComponents(customComponents);
     };
 
     if (templateId && !(selectMode && !isEdit)) {
@@ -737,7 +739,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       isCustom: true,
       name: name || selectedComponentData.name || `Custom ${selectedComponentData.type}`,
     };
-    const saved = await addCustomComponent(customComponent);
+    const saved = await addCustomComponent(customComponent, activeBrand);
     if (saved) {
       toast.success("Block saved to Saved Blocks");
     } else {
@@ -856,7 +858,7 @@ if (activeSelectedId) {
   const needsTemplateSave = hasUnsavedTemplate || isWorkingCopy;
 
   return (
-    <BuilderToolbarContext.Provider value={{ brand: currentTemplate?.brand ?? workingCopySource?.brand ?? selectedBrand, sidebarFormatting: true, formatting: formattingHost, actions: actionsHost, applySelectionColor, selectionColor, setSelectionColor }}>
+    <BuilderToolbarContext.Provider value={{ brand: activeBrand, sidebarFormatting: true, formatting: formattingHost, actions: actionsHost, applySelectionColor, selectionColor, setSelectionColor }}>
       <div className="h-full flex flex-col bg-gray-50">
         {/* Auto-save restore banner */}
         {/* Header - sticky */}
@@ -1010,7 +1012,7 @@ if (activeSelectedId) {
                 onAddComponent={addComponent}
                 customComponents={customComponents}
                 disabled={isHeaderOnlyLocked}
-                selectedBrand={selectedBrand}
+                selectedBrand={activeBrand}
                 getSelectionInfo={() => {
                   return { components: getActiveComponents(), selectedComponent: activeSelectedId || selectedComponent }
                 }}
