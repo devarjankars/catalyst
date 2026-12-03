@@ -749,8 +749,10 @@ export function EmailComponentRenderer({
           </div>
         );
 
+      case "elzonris-footer-5-links":
       case "email-footer": {
         const links = component.links || [];
+        const isElzonris = component.type === "elzonris-footer-5-links";
         return (
           <div
             style={{
@@ -764,12 +766,12 @@ export function EmailComponentRenderer({
             <div style={{ fontSize: component.fontSize || "12px", lineHeight: component.fontSize || "12px" }}>
               {links.map((link, linkIndex) => {
                 const isLast = linkIndex === links.length - 1;
-                const isEven = (linkIndex + 1) % 2 === 0;
-                const linkColor = getOrserduFooterLinkColor(link.color || component.color);
+                const linkColor = isElzonris ? link.color || component.color || "#009877"
+                  : getOrserduFooterLinkColor(link.color || component.color);
                 const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
                 const pipeColor = !isLast ? (links[linkIndex + 1].color || "#000000") : "#000000";
                 return (
-                  <React.Fragment key={linkIndex}>
+                  <span key={linkIndex} style={isElzonris ? { display: "inline-block", marginRight: isLast ? 0 : 20, lineHeight: 1.8, whiteSpace: "nowrap" } : undefined}>
                     {isEmailPreferences && <span style={{ color: linkColor }}>[</span>}
                     <a
                       href={link.href || "#"}
@@ -792,12 +794,12 @@ export function EmailComponentRenderer({
                       {link.text}
                     </a>
                     {isEmailPreferences && <span style={{ color: linkColor }}>]</span>}
-                    {!isLast && (
+                    {!isElzonris && !isLast && (
                       <span style={{ color: pipeColor, fontSize: component.fontSize || "12px" }}>
                         &nbsp;&nbsp;|&nbsp;&nbsp;
                       </span>
                     )}
-                  </React.Fragment>
+                  </span>
                 );
               })}
             </div>

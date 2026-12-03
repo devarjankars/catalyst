@@ -432,6 +432,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
   `;
     }
 
+    case "elzonris-footer-5-links":
     case "email-footer": {
       const footerDisplay = (component.displayType || "all") as EmailComponent["displayType"];
       const { innerStyle } = getDisplayAttributes(footerDisplay);
@@ -451,6 +452,27 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         : footerDisplay === "desktop-only"
         ? 'class="desk-show-cell"'
         : "";
+
+      if (component.type === "elzonris-footer-5-links") {
+        const footerColor = normalizeHighlightInk(component.color || "") ?? "#009877";
+        const content = links.map((link, index) => {
+          const ink = normalizeHighlightInk(link.color || "") ?? footerColor;
+          const label = escapeHtmlText(link.text.trim());
+          const text = link.text.trim().toLowerCase() === "email preferences" ? `[${label}]` : label;
+          const colorStyle = orserduInkStyle(ink);
+          const size = escapeHtmlText(link.fontSize || fontSize);
+          const margin = index === links.length - 1 ? "0" : "20px";
+          return `<span style="display:inline-block;white-space:nowrap;margin-right:${margin};"><a class="${orserduColorClass(ink)}" href="${escapeHtmlText(link.href || "#")}" title="${escapeHtmlText(link.title || "")}" style="${colorStyle}font-family:Arial,sans-serif;font-size:${size};text-decoration:underline;"><font color="${ink}" class="${orserduColorClass(ink)}" style="${colorStyle}">${text}</font></a></span>`;
+        }).join(" ");
+        return `
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${bgColor}"
+            style="background-color:${bgColor};${innerStyle || ""}" ${outerClass}>
+            <tbody><tr><td ${cellClass} bgcolor="${bgColor}" style="padding:${padding};background-color:${bgColor};font-family:Arial,sans-serif;font-size:${fontSize};line-height:1.8;">
+              ${content}
+            </td></tr></tbody>
+          </table>
+        `.trim();
+      }
 
       // ΓöÇΓöÇ Mobile layout: 2 links per row ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
       const mobileRows: string[] = [];

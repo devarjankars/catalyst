@@ -1277,6 +1277,7 @@ export function PropertiesPanel({
     "elzonris-references",
     "elzonris-abbreviations",
     "elzonris-ref-abbr",
+    "elzonris-footer-5-links",
     "tryvio-references",
     "tryvio-abbreviations",
   ]).has(component.type);
@@ -2943,6 +2944,7 @@ export function PropertiesPanel({
           </div>
         );
 
+      case "elzonris-footer-5-links":
       case "email-footer":
         return (
           <div className="space-y-4">
@@ -2957,7 +2959,7 @@ export function PropertiesPanel({
             </div>
             <div>
               <Label htmlFor="color">Link Color</Label>
-              <ColorInput value={getOrserduFooterLinkColor(component.color)} onChange={(v) => onUpdateComponent({ color: v })} />
+              <ColorInput value={component.type === "elzonris-footer-5-links" ? component.color || "#009877" : getOrserduFooterLinkColor(component.color)} onChange={(v) => onUpdateComponent({ color: v })} />
             </div>
             <div>
               <Label htmlFor="backgroundColor">Background Color</Label>
@@ -3014,7 +3016,7 @@ export function PropertiesPanel({
                   />
                   <Label className="text-xs">Color</Label>
                   <ColorInput
-                    value={getOrserduFooterLinkColor(link.color || component.color)}
+                    value={component.type === "elzonris-footer-5-links" ? link.color || component.color || "#009877" : getOrserduFooterLinkColor(link.color || component.color)}
                     onChange={(v) => onUpdateComponent({ links: component.links?.map((l, i) => i === index ? { ...l, color: v } : l) })}
                   />
                   <Label className="text-xs">Font Size</Label>

@@ -642,6 +642,25 @@ export const componentTypes = [
     },
   },
   {
+    type: "elzonris-footer-5-links",
+    label: "5 Link Footer",
+    category: "elzonris",
+    icon: PanelBottom,
+    defaultProps: {
+      links: [
+        { text: "Privacy and Terms of Use", href: "https://stemline.com/privacy-policy" },
+        { text: "CCPA Policy", href: "https://stemline.com/ccpa-policy" },
+        { text: "Cookie Policy", href: "https://stemline.com/cookie-policy" },
+        { text: "Unsubscribe", href: "#" },
+        { text: "Email Preferences", href: "#", color: "#FF66CC" },
+      ],
+      fontSize: "12px",
+      color: "#009877",
+      backgroundColor: "#ffffff",
+      padding: "10px 20px",
+    },
+  },
+  {
     type: "footer-link-3",
     label: "Elzonris Footer 3 Links",
     category: "elzonris",
