@@ -966,11 +966,8 @@ export const componentTypes = [
                                     href="https://stemline.com/state-disclosures"
                                     target="_blank"
                                     style="text-decoration:underline;color:#009877;line-height:16px">HERE</a>. </td>
-                        </tr>
-                <tr>
-                    <td width="100%" height="15" style="font-size:0px;line-height:15px;mso-line-height-rule:exactly;">&nbsp;
-                    </td>
-                </tr>
+                  </tr>
+              
             </tbody>
         </table>`),
     },
