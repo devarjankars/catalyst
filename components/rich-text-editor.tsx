@@ -230,11 +230,12 @@ interface RichTextEditorProps {
   useBlockColorPresets?: boolean
   selectionColorComponentId?: string
   allowIsiBulletColorOverride?: boolean
+  preserveSelectionColor?: boolean
   inline?: boolean
   toolbarPlacement?: "below" | "selection"
 }
 
-export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionColorComponentId, allowIsiBulletColorOverride, inline = false, toolbarPlacement = "below" }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionColorComponentId, allowIsiBulletColorOverride, preserveSelectionColor, inline = false, toolbarPlacement = "below" }: RichTextEditorProps) {
   const { formatting: formattingHost, sidebarFormatting, applySelectionColor, setSelectionColor } = useContext(BuilderToolbarContext)
   const inTextSection = formattingHost?.dataset.formattingPlacement === "text-section"
   const keepFormattingVisible = sidebarFormatting && inTextSection && useBlockColorPresets
@@ -744,6 +745,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
       const applied = scaledScript ? `${Number.parseFloat(value) * scriptScale}px` : value
       const setStyle = (element: HTMLElement) => {
         element.style[property] = applied
+        if (property === "color" && preserveSelectionColor) element.setAttribute("data-email-selection-color", value)
         if (scaledScript) element.setAttribute(scriptBaseSizeAttribute, value)
         else if (property === "fontSize") element.removeAttribute(scriptBaseSizeAttribute)
       }
@@ -815,6 +817,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
       savedRangeRef.current = range.cloneRange()
       setSelectionColors([color])
       handleInput()
+      flushInput()
       return
     }
 
@@ -888,6 +891,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
     document.execCommand(command)
     handleInput()
     saveSelection()
+    flushInput()
   }
 
   const getSelectedParagraphs = (): HTMLElement[] => {
@@ -1129,7 +1133,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
           flushInput()
           setTimeout(() => {
             const active = document.activeElement
-            if (active && (toolbarRef.current?.contains(active) ||
+            if (active && (editorRef.current?.contains(active) || toolbarRef.current?.contains(active) ||
                 (sidebarFormatting && active.closest(".eb-properties, [data-radix-popper-content-wrapper]")))) return
             setFocused(false)
             if (floating) setToolbarPosition(null)

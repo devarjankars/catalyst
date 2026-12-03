@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { resolveImageTextColor } from "@/lib/email-dark-mode";
-import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
+import { renderElzonrisIsi, serializeElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
 import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
 import React, { useEffect, useRef, useState, useCallback, useContext } from "react";
@@ -1473,10 +1473,42 @@ export function EmailComponentRenderer({
           return <div style={{ padding: component.outerPadding || DEFAULT_IMAGE_TEXT_OUTER_PADDING }}>{block}</div>;
         }
 
-        case "elzonris-isi":
-        return (
-          <div style={{ ...baseStyle, fontFamily: component.fontFamily || "Arial, sans-serif" }} dangerouslySetInnerHTML={{ __html: renderElzonrisIsi(component.html || "", component) }} />
-        );
+        case "elzonris-isi": {
+          const editing = !previewMode && isSelected && !isLockedMode;
+          const html = renderElzonrisIsi(component.html || "", component, undefined, editing);
+          const style = {
+            ...baseStyle,
+            fontFamily: component.fontFamily || "Arial, sans-serif",
+            "--elzonris-isi-isiHeadingColor": component.isiHeadingColor || undefined,
+            "--elzonris-isi-isiBulletColor": component.isiBulletColor || undefined,
+            "--elzonris-isi-color": component.color || undefined,
+            "--elzonris-isi-linkColor": component.linkColor || undefined,
+          } as React.CSSProperties;
+
+          return (
+            <div style={style}>
+              {editing ? (
+                <RichTextEditor
+                  isSelected
+                  allowIsiBulletColorOverride
+                  preserveSelectionColor
+                  useBlockColorPresets
+                  selectionColorComponentId={component.id}
+                  toolbarPlacement="selection"
+                  className="!p-0"
+                  value={html}
+                  onChange={editedHtml => {
+                    const initial = document.createElement("div");
+                    initial.innerHTML = html;
+                    if (initial.innerHTML !== editedHtml) onUpdate({ html: serializeElzonrisIsi(editedHtml) });
+                  }}
+                />
+              ) : (
+                <div dangerouslySetInnerHTML={{ __html: html }} />
+              )}
+            </div>
+          );
+        }
             case "elzonris-divider":
         return (
           <div style={{ width: "100%", paddingBottom: "10px" }}>

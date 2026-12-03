@@ -3807,6 +3807,13 @@ export function PropertiesPanel({
                     </SelectContent>
                   </Select>
                 </div>
+                {selectionColor?.componentId === component.id && (
+                  <section aria-label="Selected text color" className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                    <Label>Selected text color</Label>
+                    <TextColorPresets value={selectionColor.color} presets={ELZONRIS_TEXT_COLOR_PRESETS}
+                      onChange={hex => applySelectionColor?.current?.(hex)} />
+                  </section>
+                )}
                 {([
                   ["isiHeadingColor", "Heading color", "#009877"],
                   ["color", "Body text color", "#646464"],
