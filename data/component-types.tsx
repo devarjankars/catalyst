@@ -954,8 +954,21 @@ export const componentTypes = [
                             target="_blank"
                             style="text-decoration:underline;color:#009877;line-height:18px;">www.fda.gov/medwatch</a>.</td>
                 </tr>
+                 <tr>
+                    <td width="100%" height="15" style="font-size:0px;line-height:15px;mso-line-height-rule:exactly;">&nbsp;
+                    </td>
+                </tr>
                 <tr>
-                    <td width="100%" height="10" style="font-size:0px;line-height:10px;mso-line-height-rule:exactly;">&nbsp;
+                            <td align="left" valign="middle"
+                                style="color:#646464;font-family:arial;font-weight:400;font-size:12px;line-height:16px;word-wrap:nowrap">
+                                For State pricing disclosures for ELZONRIS<sup>®</sup>&nbsp;(tagraxofusp-erzs), please
+                                click&nbsp;<a title="state disclosure click here"
+                                    href="https://stemline.com/state-disclosures"
+                                    target="_blank"
+                                    style="text-decoration:underline;color:#009877;line-height:16px">HERE</a>. </td>
+                        </tr>
+                <tr>
+                    <td width="100%" height="15" style="font-size:0px;line-height:15px;mso-line-height-rule:exactly;">&nbsp;
                     </td>
                 </tr>
             </tbody>
