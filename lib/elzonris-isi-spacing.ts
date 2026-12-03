@@ -28,6 +28,7 @@ const previousIsiLinks = new Map([
 export function renderElzonrisIsi(
   html: string,
   colors: Pick<EmailComponent, "isiHeadingColor" | "isiBulletColor" | "color" | "linkColor"> = {},
+  protectColor?: (tag: string, color: string) => string,
 ): string {
   const linkedHtml = applyElzonrisIsiSpacing(html).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
     anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
@@ -42,7 +43,8 @@ export function renderElzonrisIsi(
     const isBullet = element.toLowerCase() === "td" &&
       /^\s*(?:•|&bull;|&#8226;|&#x2022;)(?:\s|&nbsp;)*<\/td>/i.test(linkedHtml.slice(offset + tag.length));
 
-    return tag.replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i, (attribute, prefix, quote, style: string) => {
+    let appliedColor: string | undefined;
+    const updatedTag = tag.replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i, (attribute, prefix, quote, style: string) => {
       const updated = style.replace(/(^|;)\s*color\s*:\s*(#[\da-f]{6})(?=\s*(?:;|$))/gi, (declaration, separator, previous) => {
         const color = previous.toLowerCase();
         const replacement = isLink ? (color === "#009877" ? colors.linkColor : undefined)
@@ -50,11 +52,12 @@ export function renderElzonrisIsi(
           : color === "#009877" ? colors.isiHeadingColor
           : color === "#646464" ? colors.color
           : undefined;
-        return replacement && /^#[\da-f]{6}$/i.test(replacement)
-          ? `${separator}color:${replacement}`
-          : declaration;
+        if (!replacement || !/^#[\da-f]{6}$/i.test(replacement)) return declaration;
+        appliedColor = replacement.toLowerCase();
+        return `${separator}color:${appliedColor}`;
       });
       return updated === style ? attribute : `${prefix}${quote}${updated}${quote}`;
     });
+    return appliedColor && protectColor ? protectColor(updatedTag, appliedColor) : updatedTag;
   });
 }

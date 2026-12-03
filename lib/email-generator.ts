@@ -94,7 +94,7 @@ function paintOrserduInk(tag: string, color: string): string {
     : classified.replace(ending, ` style="${declarations}"$1`);
 }
 
-function formatHighlightCopy(html: string, ink: string, whiteInDarkMode: boolean) {
+function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = false) {
   const stack: { name: string; color: string | null; custom: boolean }[] = [];
   let hasCustomInk = false;
   const copy = html.replace(/<!--[\s\S]*?-->|<\/?[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>|[^<]+|</gi, token => {
@@ -111,7 +111,10 @@ function formatHighlightCopy(html: string, ink: string, whiteInDarkMode: boolean
         const explicit = style?.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ??
           (name === "font" ? token.match(/\scolor\s*=\s*(["'])(.*?)\1/i)?.[2] : undefined);
         const custom = explicit !== undefined || !!parent?.custom;
-        const color = explicit !== undefined ? normalizeHighlightInk(explicit) : parent ? parent.color : ink;
+        const protectedInk = /\sclass\s*=\s*(["'])[^"']*\borserdu-ink-[a-f0-9]{6}\b[^"']*\1/i.test(token);
+        const color = explicit !== undefined
+          ? (ink || protectedInk ? normalizeHighlightInk(explicit) : null)
+          : parent ? parent.color : ink;
         hasCustomInk ||= custom;
         stack.push({ name, color, custom });
       }
@@ -754,7 +757,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       const textClass = ink ? orserduColorClass(ink) : "";
       const whiteInDarkMode = !!ink && highlightUsesWhiteInDarkMode(boxBgColor);
       const darkClass = whiteInDarkMode ? " orserdu-highlight-dark-white" : "";
-      const formatted = ink ? formatHighlightCopy(boxText, ink, whiteInDarkMode) : { copy: boxText, hasCustomInk: false };
+      const formatted = ink ? formatEmailInk(boxText, ink, whiteInDarkMode) : { copy: boxText, hasCustomInk: false };
       const copy = ink === "#ffffff" && !formatted.hasCustomInk
         ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference ${textClass}" style="${textColorStyle}">${formatted.copy}</div></div>`
         : formatted.copy;
@@ -1971,7 +1974,7 @@ case "isi": {
           <tr>
             <td style="padding: ${component.padding || "0 20px 0 20px"}; font-family: ${component.fontFamily || "Arial, sans-serif"};">
               <div style="font-family: ${component.fontFamily || "Arial, sans-serif"};">
-                ${renderElzonrisIsi(component.html || "", component)}
+                ${formatEmailInk(renderElzonrisIsi(component.html || "", component, paintOrserduInk), null).copy}
               </div>
             </td>
           </tr>
@@ -2512,7 +2515,7 @@ return `
       const textColor = resolveImageTextColor(component.color, explicitBackground);
       const ink = normalizeHighlightInk(textColor);
       const darkWhite = !!explicitBackground && highlightUsesWhiteInDarkMode(explicitBackground);
-      const formatted = explicitBackground && ink ? formatHighlightCopy(textContent, ink, darkWhite) : null;
+      const formatted = explicitBackground && ink ? formatEmailInk(textContent, ink, darkWhite) : null;
       const copy = formatted && ink === "#ffffff" && !formatted.hasCustomInk
         ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference" style="${orserduInkStyle(ink)}">${formatted.copy}</div></div>`
         : formatted?.copy ?? textContent;
