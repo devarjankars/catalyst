@@ -9,14 +9,17 @@ export function applyElzonrisIsiSpacing(html: string): string {
   // original spacer pattern so custom layouts keep their own spacing.
   const spacer = /(<td\b[^>]*\bheight\s*=\s*["'])(\d+)(["'][^>]*\bline-height\s*:\s*)(\d+)(px\b[^>]*>\s*(?:&nbsp;|\u00a0)\s*<\/td>)/gi;
   const cells = [...html.matchAll(spacer)];
-  if (cells.length !== legacyHeights.length ||
-      !cells.every((cell, index) => Number(cell[2]) === legacyHeights[index] && Number(cell[4]) === legacyHeights[index])) {
+  const withDisclosure = cells.length === legacyHeights.length + 1;
+  const original = withDisclosure ? [...legacyHeights.slice(0, -1), 15, 15] : legacyHeights;
+  const approved = withDisclosure ? [...approvedHeights.slice(0, -1), 15, 15] : approvedHeights;
+  if (cells.length !== original.length ||
+      !cells.every((cell, index) => Number(cell[2]) === original[index] && Number(cell[4]) === original[index])) {
     return html;
   }
 
   let index = 0;
   return html.replace(spacer, (_cell, before, _height, between, _lineHeight, after) => {
-    const height = approvedHeights[index++];
+    const height = approved[index++];
     return `${before}${height}${between}${height}${after}`;
   });
 }
@@ -33,7 +36,7 @@ export function renderElzonrisIsi(
   editing = false,
 ): string {
   const linkedHtml = applyElzonrisIsiSpacing(html).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
-    anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
+    /\sdata-email-edited-link=/.test(anchor) ? anchor : anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
       const current = previousIsiLinks.get(href);
       return current ? `${prefix}${quote}${current}${quote}` : attribute;
     }),

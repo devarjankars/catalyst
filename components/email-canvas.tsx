@@ -222,7 +222,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
             return (
               <div
                 key={component.id || index}
-                className={`relative ${component.type === "text" || component.type === "Salutation" ? "" : "mb-2"}`}
+                className={`relative ${component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation" ? "" : "mb-2"}`}
                 data-component-id={component.id}
               >
                 {/* Drop indicator line ABOVE this component */}

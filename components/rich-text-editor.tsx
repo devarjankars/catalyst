@@ -8,6 +8,7 @@ import { BuilderToolbarContext } from "./builder-toolbar-context"
 import { createPortal } from "react-dom"
 import { applyTextParagraphSpacing, PARAGRAPH_SPACING_ATTRIBUTE, parseParagraphSpacing, removeTextParagraphSpacing, setTrackedParagraphStyle } from "@/lib/text-paragraph-spacing"
 
+import { isEmailLinkUrl } from "@/lib/email-links"
 import { TEXT_FONT_FAMILIES } from "@/lib/email-fonts"
 
 const paragraphSelector = "blockquote,div,h1,h2,h3,h4,h5,h6,li,p,pre"
@@ -269,6 +270,8 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
   })
   // Saved range when dialog opens (prompt steals focus)
   const pendingRangeRef = useRef<Range | null>(null)
+  const pendingLinkRef = useRef<HTMLAnchorElement | null>(null)
+  const [linkError, setLinkError] = useState(false)
 
   const getParagraphsForRange = (range: Range): HTMLElement[] => {
     const editor = editorRef.current
@@ -621,86 +624,70 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
   const LinkifyText = () => {
     restoreSelection()
     const selection = window.getSelection()
-    if (!selection || selection.rangeCount === 0) return
+    const editor = editorRef.current
+    if (!selection?.rangeCount || !editor) return
 
     const range = selection.getRangeAt(0)
-    if (range.collapsed) {
-      alert("Please select text to link.")
+    if (!editor.contains(range.commonAncestorContainer)) return
+
+    const start = range.startContainer
+    const element = start instanceof Element ? start : start.parentElement
+    const link = element?.closest("a")
+    const existing = link && editor.contains(link) && link.contains(range.endContainer) ? link : null
+    if (!existing && range.collapsed) {
+      alert("Select text to link or place your cursor inside an existing link.")
+      return
+    }
+    if (!existing && Array.from(editor.querySelectorAll("a")).some(anchor => range.intersectsNode(anchor))) {
+      alert("Select text within one link to edit it.")
       return
     }
 
-    const commonAncestor = range.commonAncestorContainer
-    let targetElement: HTMLElement | null = null
-
-    if (commonAncestor.nodeType === Node.TEXT_NODE) {
-      targetElement = commonAncestor.parentElement
-    } else if (commonAncestor.nodeType === Node.ELEMENT_NODE) {
-      targetElement = commonAncestor as HTMLElement
-    }
-
-    // Toggle off if entire anchor is selected
-    if (
-      targetElement &&
-      targetElement.nodeName === 'A' &&
-      targetElement.contains(range.startContainer) &&
-      targetElement.contains(range.endContainer)
-    ) {
-      const anchorText = targetElement.textContent?.trim() || ''
-      const selectedText = range.toString().trim()
-
-      if (anchorText === selectedText) {
-        const textNode = document.createTextNode(targetElement.textContent || '')
-        targetElement.parentNode?.replaceChild(textNode, targetElement)
-        const newRange = document.createRange()
-        newRange.selectNodeContents(textNode)
-        selection.removeAllRanges()
-        selection.addRange(newRange)
-        handleInput()
-        return
-      }
-    }
-
-    // Save the range then open our dialog
     pendingRangeRef.current = range.cloneRange()
-    // Pre-fill if editing an existing link
-    const existingUrl = (targetElement?.nodeName === 'A') ? (targetElement as HTMLAnchorElement).href : ""
-    const existingTitle = (targetElement?.nodeName === 'A') ? (targetElement as HTMLAnchorElement).title : ""
-    setLinkDialog({ open: true, url: existingUrl, title: existingTitle })
+    pendingLinkRef.current = existing
+    setLinkError(false)
+    setLinkDialog({ open: true, url: existing?.getAttribute("href") || "", title: existing?.title || "" })
   }
 
-  const applyLink = () => {
-    const { url, title } = linkDialog
-    setLinkDialog({ open: false, url: "", title: "" })
-    if (!url) return
+  const applyLink = (remove = false) => {
+    const url = linkDialog.url.trim()
+    if (!remove && !isEmailLinkUrl(url)) {
+      setLinkError(true)
+      return
+    }
 
     const range = pendingRangeRef.current
-    if (!range) return
+    const editor = editorRef.current
+    if (!range || !editor?.contains(range.commonAncestorContainer)) return
+    const existing = pendingLinkRef.current
 
-    // Restore the saved range into the selection
+    if (remove && existing) {
+      existing.replaceWith(...Array.from(existing.childNodes))
+    } else {
+      const anchor = existing ?? document.createElement("a")
+      if (!existing) {
+        anchor.target = "_blank"
+        anchor.rel = "noopener noreferrer"
+        anchor.style.color = "inherit"
+        anchor.style.textDecoration = "underline"
+        anchor.appendChild(range.extractContents())
+        range.insertNode(anchor)
+      }
+      anchor.setAttribute("href", url)
+      anchor.setAttribute("data-email-edited-link", "true")
+      if (linkDialog.title.trim()) anchor.title = linkDialog.title.trim()
+      else anchor.removeAttribute("title")
+      range.selectNodeContents(anchor)
+    }
+
+    setLinkDialog({ open: false, url: "", title: "" })
+    editor.focus()
     const selection = window.getSelection()
-    if (selection) {
-      selection.removeAllRanges()
-      selection.addRange(range)
-    }
-
-    const anchor = document.createElement("a")
-    anchor.href = url
-    anchor.target = "_blank"
-    anchor.rel = "noopener noreferrer"
-    anchor.style.color = "inherit"
-    anchor.style.textDecoration = "underline"
-    if (title.trim()) anchor.title = title.trim()
-    anchor.appendChild(range.extractContents())
-    range.insertNode(anchor)
-
-    range.setStartAfter(anchor)
-    range.setEndAfter(anchor)
-    if (selection) {
-      selection.removeAllRanges()
-      selection.addRange(range)
-    }
-
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    saveSelection()
     handleInput()
+    flushInput()
   }
 
   const toggleScript = (command: "superscript" | "subscript") => {
@@ -1220,7 +1207,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
               { label: "Bold", Icon: Bold, action: () => applyFormattingCommand("bold") },
               { label: "Italic", Icon: Italic, action: () => applyFormattingCommand("italic") },
               { label: "Underline", Icon: Underline, action: () => applyFormattingCommand("underline") },
-              { label: "Insert link", Icon: Link, action: LinkifyText },
+              { label: "Insert or edit link", Icon: Link, action: LinkifyText },
               { label: "Superscript", Icon: Superscript, action: () => toggleScript("superscript") },
               { label: "Subscript", Icon: Subscript, action: () => toggleScript("subscript") },
             ].map(({ label, Icon, action }) => (
@@ -1290,22 +1277,24 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
       )}
 
       {/* Link insert dialog */}
-      {linkDialog.open && (
+      {linkDialog.open && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div className="bg-white rounded-lg shadow-xl p-5 w-80 space-y-3">
-            <h3 className="font-semibold text-sm text-gray-800">Insert Link</h3>
+            <h3 className="font-semibold text-sm text-gray-800">{pendingLinkRef.current ? "Edit link" : "Insert link"}</h3>
             <div>
               <label className="text-xs text-gray-600 block mb-1">URL <span className="text-red-500">*</span></label>
               <input
                 autoFocus
                 type="url"
+                aria-label="Link URL"
+                aria-invalid={linkError}
                 className="w-full border rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                 placeholder="https://example.com"
                 value={linkDialog.url}
-                onChange={(e) => setLinkDialog(d => ({ ...d, url: e.target.value }))}
+                onChange={(e) => { setLinkError(false); setLinkDialog(d => ({ ...d, url: e.target.value })); }}
                 onKeyDown={(e) => { if (e.key === "Enter") applyLink(); if (e.key === "Escape") setLinkDialog({ open: false, url: "", title: "" }); }}
               />
             </div>
@@ -1320,7 +1309,13 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
                 onKeyDown={(e) => { if (e.key === "Enter") applyLink(); if (e.key === "Escape") setLinkDialog({ open: false, url: "", title: "" }); }}
               />
             </div>
+            {linkError && <p role="alert" className="text-xs text-red-600">Enter a valid web, email, or phone URL.</p>}
             <div className="flex justify-end gap-2 pt-1">
+              {pendingLinkRef.current && (
+                <button type="button" className="mr-auto text-xs text-red-600" onClick={() => applyLink(true)}>
+                  Remove link
+                </button>
+              )}
               <button
                 type="button"
                 className="px-3 py-1.5 text-xs rounded border text-gray-600 hover:bg-gray-50"
@@ -1332,13 +1327,14 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
                 type="button"
                 className="px-3 py-1.5 text-xs rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40"
                 disabled={!linkDialog.url.trim()}
-                onClick={applyLink}
+                onClick={() => applyLink()}
               >
-                Insert
+                {pendingLinkRef.current ? "Save" : "Insert"}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
