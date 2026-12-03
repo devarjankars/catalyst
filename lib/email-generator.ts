@@ -1971,7 +1971,7 @@ case "isi": {
           <tr>
             <td style="padding: ${component.padding || "0 20px 0 20px"}; font-family: ${component.fontFamily || "Arial, sans-serif"};">
               <div style="font-family: ${component.fontFamily || "Arial, sans-serif"};">
-                ${renderElzonrisIsi(component.html || "")}
+                ${renderElzonrisIsi(component.html || "", component)}
               </div>
             </td>
           </tr>

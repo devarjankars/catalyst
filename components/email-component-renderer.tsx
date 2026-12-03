@@ -1475,7 +1475,7 @@ export function EmailComponentRenderer({
 
         case "elzonris-isi":
         return (
-          <div style={{ ...baseStyle, fontFamily: component.fontFamily || "Arial, sans-serif" }} dangerouslySetInnerHTML={{ __html: renderElzonrisIsi(component.html || "") }} />
+          <div style={{ ...baseStyle, fontFamily: component.fontFamily || "Arial, sans-serif" }} dangerouslySetInnerHTML={{ __html: renderElzonrisIsi(component.html || "", component) }} />
         );
             case "elzonris-divider":
         return (
@@ -1490,172 +1490,47 @@ export function EmailComponentRenderer({
 
         case "elzonris-references":
         case "tryvio-references":
-          return (
-            <div style={{ padding: component.padding || "0 20px 10px 20px" }}>
-              {!previewMode && isSelected ? (
-                <div style={{ display: "flex", alignItems: "flex-start" }}>
-                  <span style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: component.fontSize || "10px",
-                    color: component.color || "#000000",
-                    lineHeight: component.lineHeight || "14px",
-                    fontWeight: "bold",
-                    whiteSpace: "nowrap",
-                    paddingTop: "2px"
-                  }}>References:&nbsp;</span>
-                  <RichTextEditor
-                    isSelected={isSelected}
-                    value={component.references || ""}
-                    onChange={(val) => onUpdate({ references: val })}
-                    style={{
-                      padding: 0,
-                      fontFamily: "Arial, sans-serif",
-                      fontSize: component.fontSize || "10px",
-                      color: component.color || "#000000",
-                      lineHeight: component.lineHeight || "14px",
-                      fontWeight: component.fontWeight || "normal",
-                    }}
-                  />
-                </div>
-              ) : (
-                <p style={{
-                  fontFamily: "Arial, sans-serif",
-                  fontSize: component.fontSize || "10px",
-                  color: component.color || "#000000",
-                  lineHeight: component.lineHeight || "14px",
-                  fontWeight: component.fontWeight || "normal",
-                  margin: 0
-                }}
-                  dangerouslySetInnerHTML={{ __html: `<strong>References:&nbsp;</strong>${component.references || ""}` }}
-                />
-              )}
-            </div>
-          );
-
         case "elzonris-abbreviations":
         case "tryvio-abbreviations":
-          return (
-            <div style={{ padding: component.padding || "0 20px 10px 20px" }}>
-              {!previewMode && isSelected ? (
-                <div style={{ display: "flex", alignItems: "flex-start" }}>
-                  <span style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: component.fontSize || "10px",
-                    color: component.color || "#000000",
-                    lineHeight: component.lineHeight || "14px",
-                    fontWeight: "bold",
-                    whiteSpace: "nowrap",
-                    paddingTop: "2px"
-                  }}>Abbreviations:&nbsp;</span>
-                  <RichTextEditor
-                    isSelected={isSelected}
-                    value={component.abbreviations || ""}
-                    onChange={(val) => onUpdate({ abbreviations: val })}
-                    style={{
-                      padding: 0,
-                      fontFamily: "Arial, sans-serif",
-                      fontSize: component.fontSize || "10px",
-                      color: component.color || "#000000",
-                      lineHeight: component.lineHeight || "14px",
-                      fontWeight: component.fontWeight || "normal",
-                    }}
-                  />
-                </div>
-              ) : (
-                <p style={{
-                  fontFamily: "Arial, sans-serif",
-                  fontSize: component.fontSize || "10px",
-                  color: component.color || "#000000",
-                  lineHeight: component.lineHeight || "14px",
-                  fontWeight: component.fontWeight || "normal",
-                  margin: 0
-                }}
-                  dangerouslySetInnerHTML={{ __html: `<strong>Abbreviations:&nbsp;</strong>${component.abbreviations || ""}` }}
-                />
-              )}
-            </div>
-          );
+        case "elzonris-ref-abbr": {
+          const combined = component.type === "elzonris-ref-abbr";
+          const isReferences = component.type.endsWith("-references");
+          const fields = combined ? (["references", "abbreviations"] as const)
+            : [isReferences ? "references" : "abbreviations"] as const;
+          const editing = !previewMode && isSelected;
 
-        case "elzonris-ref-abbr":
           return (
-            <div style={{ padding: component.padding || "0 20px 10px 20px" }}>
-              {!previewMode && isSelected ? (
-                <>
-                  <div style={{ display: "flex", alignItems: "flex-start", marginBottom: "6px" }}>
-                    <span style={{
-                      fontFamily: "Arial, sans-serif",
-                      fontSize: component.fontSize || "10px",
-                      color: component.color || "#000000",
-                      lineHeight: component.lineHeight || "14px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      paddingTop: "2px"
-                    }}>References:&nbsp;</span>
-                    <RichTextEditor
-                      isSelected={isSelected}
-                      value={component.references || ""}
-                      onChange={(val) => onUpdate({ references: val })}
-                      style={{
-                        padding: 0,
-                        fontFamily: "Arial, sans-serif",
-                        fontSize: component.fontSize || "10px",
-                        color: component.color || "#000000",
-                        lineHeight: component.lineHeight || "14px",
-                        fontWeight: component.fontWeight || "normal",
-                      }}
-                    />
+            <div style={{
+              padding: component.padding || "0 20px 10px 20px",
+              fontFamily: "Arial, sans-serif",
+              fontSize: component.fontSize || "10px",
+              color: component.color || "#000000",
+              lineHeight: component.lineHeight || "14px",
+              fontWeight: component.fontWeight || "normal",
+              overflowWrap: "anywhere",
+            }}>
+              {fields.map(field => {
+                if (combined && !editing && !component[field]) return null;
+                const label = field === "references" ? "References" : "Abbreviations";
+                return (
+                  <div key={field} style={{ marginTop: combined && field === "abbreviations" && (editing || component.references) ? "6px" : undefined }}>
+                    <strong>{label}:&nbsp;</strong>
+                    {editing ? (
+                      <RichTextEditor
+                        inline
+                        isSelected
+                        value={component[field] || ""}
+                        onChange={value => onUpdate({ [field]: value })}
+                      />
+                    ) : (
+                      <span dangerouslySetInnerHTML={{ __html: component[field] || "" }} />
+                    )}
                   </div>
-                  <div style={{ display: "flex", alignItems: "flex-start" }}>
-                    <span style={{
-                      fontFamily: "Arial, sans-serif",
-                      fontSize: component.fontSize || "10px",
-                      color: component.color || "#000000",
-                      lineHeight: component.lineHeight || "14px",
-                      fontWeight: "bold",
-                      whiteSpace: "nowrap",
-                      paddingTop: "2px"
-                    }}>Abbreviations:&nbsp;</span>
-                    <RichTextEditor
-                      isSelected={isSelected}
-                      value={component.abbreviations || ""}
-                      onChange={(val) => onUpdate({ abbreviations: val })}
-                      style={{
-                        padding: 0,
-                        fontFamily: "Arial, sans-serif",
-                        fontSize: component.fontSize || "10px",
-                        color: component.color || "#000000",
-                        lineHeight: component.lineHeight || "14px",
-                        fontWeight: component.fontWeight || "normal",
-                      }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: component.fontSize || "10px",
-                    color: component.color || "#000000",
-                    lineHeight: component.lineHeight || "14px",
-                    fontWeight: component.fontWeight || "normal",
-                    margin: "0 0 6px 0"
-                  }}>
-                    <strong>References:&nbsp;</strong>{component.references}
-                  </p>
-                  <p style={{
-                    fontFamily: "Arial, sans-serif",
-                    fontSize: component.fontSize || "10px",
-                    color: component.color || "#000000",
-                    lineHeight: component.lineHeight || "14px",
-                    fontWeight: component.fontWeight || "normal",
-                    margin: 0
-                  }}>
-                    <strong>Abbreviations:&nbsp;</strong>{component.abbreviations}
-                  </p>
-                </>
-              )}
+                );
+              })}
             </div>
           );
+        }
 
           case "image-with-link": {
             const align = component.textAlign || "center";

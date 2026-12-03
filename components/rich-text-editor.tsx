@@ -230,10 +230,11 @@ interface RichTextEditorProps {
   useBlockColorPresets?: boolean
   selectionColorComponentId?: string
   allowIsiBulletColorOverride?: boolean
+  inline?: boolean
   toolbarPlacement?: "below" | "selection"
 }
 
-export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionColorComponentId, allowIsiBulletColorOverride, toolbarPlacement = "below" }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionColorComponentId, allowIsiBulletColorOverride, inline = false, toolbarPlacement = "below" }: RichTextEditorProps) {
   const { formatting: formattingHost, sidebarFormatting, applySelectionColor, setSelectionColor } = useContext(BuilderToolbarContext)
   const inTextSection = formattingHost?.dataset.formattingPlacement === "text-section"
   const keepFormattingVisible = sidebarFormatting && inTextSection && useBlockColorPresets
@@ -1113,7 +1114,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
   const selectedFontValue = TEXT_FONT_FAMILIES.find(font => fontLabel(font) === selectionFont) ?? ""
 
   return (
-    <div className="relative w-full">
+    <div className={inline ? "contents" : "relative w-full"}>
       <div
         ref={editorRef}
         contentEditable
@@ -1135,7 +1136,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
           }, 0)
         }}
         style={{ minHeight: "min-content", outline: "none", ...style }}
-        className={`px-3 py-2 ${className || ""}`}
+        className={`${inline ? "inline empty:inline-block empty:min-w-3" : "px-3 py-2"} ${className || ""}`}
       />
 
       {/* Toolbar */}

@@ -1,3 +1,5 @@
+import type { EmailComponent } from "@/types/email-builder";
+
 const legacyHeights = [15, 5, 15, 5, 10, 5, 5, 5, 15, 5, 15, 5, 5, 15, 1, 15, 15, 10];
 const approvedHeights = [10, 10, 20, 10, 10, 10, 10, 6, 15, 10, 15, 10, 6, 15, 10, 10, 10, 10];
 
@@ -23,11 +25,36 @@ const previousIsiLinks = new Map([
   ["https://www.fda.gov/safety/medwatch-fda-safety-information-and-adverse-event-reporting-program", "https://www.fda.gov/medwatch"],
 ]);
 
-export function renderElzonrisIsi(html: string): string {
-  return applyElzonrisIsiSpacing(html).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
+export function renderElzonrisIsi(
+  html: string,
+  colors: Pick<EmailComponent, "isiHeadingColor" | "isiBulletColor" | "color" | "linkColor"> = {},
+): string {
+  const linkedHtml = applyElzonrisIsiSpacing(html).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
     anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
       const current = previousIsiLinks.get(href);
       return current ? `${prefix}${quote}${current}${quote}` : attribute;
     }),
   );
+
+  // Identify the defaults in the saved table markup so custom HTML colors are preserved.
+  return linkedHtml.replace(/<(a|td|span)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, (tag, element, offset) => {
+    const isLink = element.toLowerCase() === "a";
+    const isBullet = element.toLowerCase() === "td" &&
+      /^\s*(?:•|&bull;|&#8226;|&#x2022;)(?:\s|&nbsp;)*<\/td>/i.test(linkedHtml.slice(offset + tag.length));
+
+    return tag.replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i, (attribute, prefix, quote, style: string) => {
+      const updated = style.replace(/(^|;)\s*color\s*:\s*(#[\da-f]{6})(?=\s*(?:;|$))/gi, (declaration, separator, previous) => {
+        const color = previous.toLowerCase();
+        const replacement = isLink ? (color === "#009877" ? colors.linkColor : undefined)
+          : isBullet ? colors.isiBulletColor
+          : color === "#009877" ? colors.isiHeadingColor
+          : color === "#646464" ? colors.color
+          : undefined;
+        return replacement && /^#[\da-f]{6}$/i.test(replacement)
+          ? `${separator}color:${replacement}`
+          : declaration;
+      });
+      return updated === style ? attribute : `${prefix}${quote}${updated}${quote}`;
+    });
+  });
 }

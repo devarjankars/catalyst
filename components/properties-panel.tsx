@@ -3807,6 +3807,22 @@ export function PropertiesPanel({
                     </SelectContent>
                   </Select>
                 </div>
+                {([
+                  ["isiHeadingColor", "Heading color", "#009877"],
+                  ["color", "Body text color", "#646464"],
+                  ["isiBulletColor", "Bullet color", "#4d4d4f"],
+                  ["linkColor", "Link color", "#009877"],
+                ] as const).map(([property, label, fallback]) => (
+                  <section key={property} aria-label={label} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                    <Label>{label}</Label>
+                    <ColorInput label={label} textColor showBrandSwatches={false} value={component[property] || fallback}
+                      onChange={value => onUpdateComponent({ [property]: value })} />
+                    <TextColorPresets value={component[property] || fallback} presets={ELZONRIS_TEXT_COLOR_PRESETS}
+                      onChange={value => onUpdateComponent({ [property]: value })} />
+                    {component[property] && <Button type="button" variant="ghost" size="sm"
+                      onClick={() => onUpdateComponent({ [property]: "" })}>Reset {label.toLowerCase()}</Button>}
+                  </section>
+                ))}
                 <div className="flex items-center justify-center">
                   <Button className="w-full" variant={"outline"} onClick={() => setIsRawHtmlEditorOpen(true)}><Code/>Edit Elzonris ISI</Button>
                 </div>
