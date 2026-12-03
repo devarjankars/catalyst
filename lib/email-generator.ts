@@ -96,7 +96,7 @@ function paintOrserduInk(tag: string, color: string): string {
 
 function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = false) {
   const stack: { name: string; color: string | null; custom: boolean }[] = [];
-  let hasCustomInk = false;
+  let hasDifferentInk = false;
   const copy = html.replace(/<!--[\s\S]*?-->|<\/?[a-z](?:[^"'<>]|"[^"]*"|'[^']*')*>|[^<]+|</gi, token => {
     if (token.startsWith("<!--")) return token;
     const tag = token.match(/^<(\/?)([a-z][\w-]*)/i);
@@ -116,7 +116,6 @@ function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = fals
         const color = hasExplicitInk
           ? (ink || protectedInk ? normalizeHighlightInk(explicit) : null)
           : parent ? parent.color : ink;
-        hasCustomInk ||= custom;
         stack.push({ name, color, custom });
       }
       return token;
@@ -124,13 +123,14 @@ function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = fals
     if (!token.trim()) return token;
     const parent = stack[stack.length - 1];
     const color = parent ? parent.color : ink;
+    hasDifferentInk ||= color !== ink;
     if (!color) return token;
     const adapt = whiteInDarkMode && !parent?.custom;
     const css = adapt && color !== "#ffffff" ? orserduInkStyle(color).replace(/ !important/g, "") : orserduInkStyle(color);
     // The color attribute still gives the glyphs a color if a mail client removes the CSS.
     return `<font color="${color}" class="${orserduColorClass(color)}${adapt ? " orserdu-highlight-ink" : ""}" style="${css}">${token}</font>`;
   });
-  return { copy, hasCustomInk };
+  return { copy, hasDifferentInk };
 }
 
 function formatAdaptiveBoxCopy(html: string, color: string, background?: string) {
@@ -139,7 +139,7 @@ function formatAdaptiveBoxCopy(html: string, color: string, background?: string)
   const textClass = orserduColorClass(ink);
   const textStyle = orserduInkStyle(ink);
   const formatted = formatEmailInk(html, ink, darkWhite);
-  const copy = background && ink === "#ffffff" && !formatted.hasCustomInk
+  const copy = background && ink === "#ffffff" && !formatted.hasDifferentInk
     ? `<div class="orserdu-gmail-screen"><div class="orserdu-gmail-difference ${textClass}" style="${textStyle}">${formatted.copy}</div></div>`
     : formatted.copy;
   return { copy, textStyle, classes: `${textClass}${darkWhite ? " orserdu-highlight-dark-white" : ""}` };
