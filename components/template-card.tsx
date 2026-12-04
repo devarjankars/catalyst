@@ -1,5 +1,6 @@
 "use client"
 
+import { isLocalDraftId } from "@/services/firebase-service";
 import { useState, useRef, useEffect, useMemo } from "react"
 import { motion } from "framer-motion"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -181,6 +182,9 @@ export function TemplateCard({ template, onUse, onEdit, onDelete, onDuplicate, r
         <CardContent className="p-4 flex flex-col flex-1">
           <div className="mb-2 flex-1">
             <h3 className="font-semibold text-gray-900 truncate">{template.name}</h3>
+            {template.isUserCreated && isLocalDraftId(template.id) && (
+              <span className="text-xs text-slate-600">This browser only</span>
+            )}
             <p className="text-sm text-gray-600 line-clamp-2 mt-1">{template.description}</p>
           </div>
 

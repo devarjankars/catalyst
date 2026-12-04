@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
-import { firebaseService } from "@/services/firebase-service";
+import { firebaseService, isLocalDraftId } from "@/services/firebase-service";
 import { toast } from "sonner";
 import { matchesBrand } from "@/lib/brand-filter"
 import { useLoggedInUserStore } from "@/store/logged-in-user";
@@ -563,7 +563,11 @@ function replaceImagesInComponents(components: any[]): any[] {
 
       if (hasComponentChanges && currentTemplate) {
         // Save component changes to existing template
-        await handleSaveComponentChanges();
+        if (!(await handleSaveComponentChanges())) return;
+        if (useEmailBuilderStore.getState().hasComponentChanges) {
+          toast.warning("More changes were made during the save. Save again before leaving.");
+          return;
+        }
       }
     }
 
@@ -619,7 +623,9 @@ function replaceImagesInComponents(components: any[]): any[] {
         editor.checkForChanges();
       }
 
-      if (currentTemplate.isUserCreated) {
+      if (isLocalDraftId(updatedTemplate.id)) {
+        toast.info("Draft saved on this browser only.");
+      } else if (currentTemplate.isUserCreated) {
         try {
           await firebaseService.saveTemplateVersion(currentTemplate.id, "Before draft save", {
             components: currentTemplate.components,
@@ -704,6 +710,7 @@ function replaceImagesInComponents(components: any[]): any[] {
         setOriginalTemplate(savedTemplate);
         markComponentsSaved();
         setSavedTemplateId(savedTemplate.id);
+        if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.");
 
         // Update URL to reflect saved template
         const newUrl = `/builder?template=${savedTemplate.id}&edit=true&brand=${brand}`;
