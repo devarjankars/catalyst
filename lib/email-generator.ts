@@ -1291,14 +1291,18 @@ case "isi": {
 
       const listItems = component.listItems ?? [];
       const listItemsHTML = listItems
-        .map((item, idx) => `
+        .map((item, idx) => {
+          const ink = normalizeHighlightInk(component.listMarkerColors?.[idx] || component.markerColor || "#000000") ?? "#000000";
+          const marker = formatEmailInk(getMarker(idx), ink, ink === "#000000").copy;
+          return `
         <tr>
-          <td bgcolor="${bg}" align="left" valign="top" width="${markerWidth}" style="color:${component.listMarkerColors?.[idx] || component.markerColor || "#000000"};${bulletStyle}">${getMarker(idx)}</td>
+          <td${ink === "#000000" ? ' class="orserdu-highlight-dark-white"' : ""} bgcolor="${bg}" align="left" valign="top" width="${markerWidth}" style="color:${ink};${bulletStyle}">${marker}</td>
           <td bgcolor="${bg}" align="left" valign="middle" style="${itemStyle}">${item}</td>
         </tr>
         ${spacePx > 0 && idx < listItems.length - 1 ? `<tr>
           <td colspan="2" bgcolor="${bg}" height="${spacePx}" style="font-size:0px;line-height:${spacePx}px;mso-line-height-rule:exactly;background-color:${bg};">&nbsp;</td>
-        </tr>` : ""}`)
+        </tr>` : ""}`;
+        })
         .join("");
 
       return `
