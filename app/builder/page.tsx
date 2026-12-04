@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
+import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
 import { firebaseService, isLocalDraftId } from "@/services/firebase-service";
@@ -134,6 +134,8 @@ export default function EmailBuilder() {
   const activeBrand = currentTemplate?.brand ?? workingCopySource?.brand ?? selectedBrand;
 
   const [canvasZoom, setCanvasZoom] = useState(100);
+  const zoomLevels = [...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b);
+  const zoomIndex = zoomLevels.indexOf(canvasZoom);
   const [batchSelection, setBatchSelection] = useState<string[]>([]);
   const canvasViewportRef = useRef<HTMLDivElement>(null);
   useEffect(() => setBatchSelection([]), [activeOption, templateId, previewMode]);
@@ -895,6 +897,7 @@ if (activeSelectedId) {
             {isRenaming ? (
               <div className="flex items-center gap-1">
                 <input
+                  aria-label="Project name"
                   ref={renameInputRef}
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
@@ -906,8 +909,8 @@ if (activeSelectedId) {
                   className="h-6 rounded border border-blue-400 bg-white px-2 text-xs font-medium text-gray-900 focus:outline-none focus:ring-1 focus:ring-blue-400 min-w-[140px] max-w-[260px]"
                   autoFocus
                 />
-                <button onClick={commitRename} className="text-green-600 hover:text-green-700 p-0.5"><Check className="w-3.5 h-3.5" /></button>
-                <button onMouseDown={(event) => event.preventDefault()} onClick={cancelRename} className="text-gray-400 hover:text-gray-600 p-0.5"><X className="w-3.5 h-3.5" /></button>
+                <button type="button" aria-label="Confirm project name" onClick={commitRename} className="text-green-600 hover:text-green-700 p-0.5"><Check className="w-3.5 h-3.5" /></button>
+                <button type="button" aria-label="Cancel project rename" onMouseDown={(event) => event.preventDefault()} onClick={cancelRename} className="text-gray-400 hover:text-gray-600 p-0.5"><X className="w-3.5 h-3.5" /></button>
               </div>
             ) : (
               <button
@@ -918,14 +921,18 @@ if (activeSelectedId) {
                 <span className="text-xs font-semibold text-gray-800 truncate max-w-[200px]">
                   {currentTemplate?.name || workingCopySource?.name || "Untitled"}
                 </span>
-                <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shrink-0" />
               </button>
             )}
 
             {/* Status badges */}
-            {hasComponentChanges && (
-              <span className="text-[10px] bg-orange-50 text-orange-600 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Unsaved changes</span>
-            )}
+            <span role="status" className="shrink-0">
+              {saving ? (
+                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Saving…</span>
+              ) : (hasComponentChanges || hasUnsavedTemplate) && (
+                <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Unsaved changes</span>
+              )}
+            </span>
             {isWorkingCopy && (
               <span className="text-[10px] bg-purple-50 text-purple-600 border border-purple-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Copy</span>
             )}
@@ -934,11 +941,11 @@ if (activeSelectedId) {
           {/* Right: actions */}
           <div className="flex items-center gap-1.5 shrink-0">
             <Button variant="ghost" size="sm" onClick={() => undo()} disabled={past.length === 0}
-              title="Undo (Ctrl+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
+              aria-label="Undo" title="Undo (Ctrl+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
               <Undo2 className="w-3.5 h-3.5" />
             </Button>
             <Button variant="ghost" size="sm" onClick={() => redo()} disabled={future.length === 0}
-              title="Redo (Ctrl+Shift+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
+              aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
               <Redo2 className="w-3.5 h-3.5" />
             </Button>
 
@@ -1165,13 +1172,25 @@ if (activeSelectedId) {
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 )}
-                <label className="flex items-center justify-between gap-2 px-2 text-xs">
-                  Canvas zoom
-                  <select className="rounded-md border border-slate-200 bg-white px-2" aria-label="Canvas zoom" value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
-                    {[...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b)
-                      .map(value => <option key={value} value={value}>{value}%</option>)}
-                  </select>
-                </label>
+                <div role="group" aria-label="Canvas zoom controls" className="flex items-center justify-between gap-2 px-1">
+                  <label htmlFor="canvas-zoom" className="text-xs font-medium text-slate-600">Canvas zoom</label>
+                  <div className="flex items-center rounded-md border border-slate-200 bg-white">
+                    <Button type="button" size="icon" variant="ghost" aria-label="Zoom out" title="Zoom out"
+                      className="h-7 w-7 rounded-r-none" disabled={zoomIndex === 0}
+                      onClick={() => setCanvasZoom(zoomLevels[zoomIndex - 1])}>
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                    <select id="canvas-zoom" className="h-7 min-w-[70px] border-x border-slate-200 bg-white px-1 text-xs tabular-nums focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                      value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
+                      {zoomLevels.map(value => <option key={value} value={value}>{value}%</option>)}
+                    </select>
+                    <Button type="button" size="icon" variant="ghost" aria-label="Zoom in" title="Zoom in"
+                      className="h-7 w-7 rounded-l-none" disabled={zoomIndex === zoomLevels.length - 1}
+                      onClick={() => setCanvasZoom(zoomLevels[zoomIndex + 1])}>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <div ref={setActionsHost} className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 empty:hidden" />

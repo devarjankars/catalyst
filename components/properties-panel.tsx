@@ -17,6 +17,7 @@ import { BuilderToolbarContext } from "./builder-toolbar-context";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "./image-upload";
 import React, { useContext, useEffect, useState, useCallback } from "react";
+import { componentTypes } from "@/data/component-types";
 import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { isEmailLinkUrl } from "@/lib/email-links";
 import { ELZONRIS_TEXT_COLOR_PRESETS, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE, TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
@@ -4044,14 +4045,11 @@ export function PropertiesPanel({
         >
           {isColumn ? <Layers className="h-4 w-4" /> : <Box className="h-4 w-4" />}
         </div>
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900">
-            {isColumn
-              ? "Column"
-              : (component.type?.charAt(0).toUpperCase() ?? "") +
-                component.type?.slice(1)}
-          </h3>
-        </div>
+        <h3 className="min-w-0 flex-1 break-words text-sm font-semibold text-slate-900">
+          {isColumn ? "Column" : component.name?.trim() ||
+            componentTypes.find(item => item.type === component.type)?.label ||
+            ((component.type?.charAt(0).toUpperCase() ?? "") + (component.type?.slice(1) ?? ""))}
+        </h3>
         {onDeleteComponent && (
           <Button type="button" variant="ghost" size="icon"
             aria-label="Remove component" title="Remove component"
