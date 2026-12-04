@@ -1,5 +1,90 @@
 export const EMAIL_DARK_MODE_STYLE_MARKER = "data-email-dark-mode-styles-v2";
 
+const ORSERDU_COLOR_STYLES = "data-orserdu-color-styles";
+
+export function orserduColorClass(color: string): string {
+  return `orserdu-ink-${color.slice(1).toLowerCase()}`;
+}
+
+export function orserduInkStyle(color: string): string {
+  return `color:${color} !important;-webkit-text-fill-color:${color} !important;mso-style-textfill-type:solid;mso-style-textfill-fill-color:${color};`;
+}
+
+export function normalizeHighlightInk(color: string): string | null {
+  const value = color.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(value)) return value;
+  if (/^#[0-9a-f]{3}$/.test(value)) return `#${value.slice(1).replace(/./g, digit => digit + digit)}`;
+  if (value === "black") return "#000000";
+  if (value === "white") return "#ffffff";
+  const rgb = value.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+  if (rgb && rgb.slice(1).every(channel => Number(channel) <= 255)) {
+    return "#" + rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, "0")).join("");
+  }
+  return null;
+}
+
+function luminance(hex: string): number {
+  const [red, green, blue] = [1, 3, 5].map(offset => {
+    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+export function highlightUsesWhiteInDarkMode(background: string): boolean {
+  const hex = normalizeHighlightInk(background);
+  return !!hex && luminance(hex) <= 1.05 / 4.5 - 0.05;
+}
+
+export function resolveBoxInk(color: string, background: string): string {
+  const ink = normalizeHighlightInk(color);
+  const fill = normalizeHighlightInk(background) ?? "#ffffff";
+  if (ink) {
+    const levels = [luminance(ink), luminance(fill)];
+    const contrast = (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
+    if (contrast >= 4.5) return ink;
+  }
+  return highlightUsesWhiteInDarkMode(fill) ? "#ffffff" : "#000000";
+}
+
+export function resolveImageTextColor(color?: string, background?: string | null): string {
+  return color || (background && highlightUsesWhiteInDarkMode(background) ? "#ffffff" : "#000000");
+}
+
+function ensureOrserduColorStyles(html: string): string {
+  if (html.includes(ORSERDU_COLOR_STYLES)) return html;
+  const colors = new Set(html.match(/\borserdu-ink-[a-f0-9]{6}\b/g));
+  const rules = [...colors].map(className => {
+    const color = `#${className.slice("orserdu-ink-".length)}`;
+    return `[data-ogsc] .${className}, [data-ogsc].${className}, [data-ogsb] .${className}, [data-ogsb].${className} { ${orserduInkStyle(color)} }`;
+  });
+  if (html.includes("orserdu-highlight-dark-white")) {
+    const white = orserduInkStyle("#ffffff");
+    const selector = ".orserdu-highlight-dark-white .orserdu-highlight-ink";
+    rules.push(
+      `@media (prefers-color-scheme: dark) { ${selector} { ${white} } }`,
+      `[data-ogsc] ${selector}, [data-ogsb] ${selector}, .orserdu-highlight-dark-white[data-ogsc] .orserdu-highlight-ink, .orserdu-highlight-dark-white[data-ogsb] .orserdu-highlight-ink { ${white} }`,
+    );
+  }
+  if (html.includes("orserdu-adaptive-background")) {
+    const background = ".orserdu-adaptive-background";
+    rules.push(
+      `[data-ogsc] ${background}, [data-ogsb] ${background}, ${background}[data-ogsc], ${background}[data-ogsb] { background-color:#1c1c1e !important;background-image:linear-gradient(#1c1c1e,#1c1c1e) !important; }`,
+    );
+  }
+  if (html.includes("orserdu-gmail-screen")) {
+    // Gmail can invert the two black layers while the box gradient retains its color.
+    rules.push(
+      "u + .orserdu-email-body .orserdu-gmail-screen { background:#000 !important;mix-blend-mode:screen; }",
+      "u + .orserdu-email-body .orserdu-gmail-difference { background:#000 !important;mix-blend-mode:difference; }",
+      "u + .orserdu-email-body .orserdu-gmail-difference, u + .orserdu-email-body .orserdu-gmail-difference * { -webkit-text-fill-color:currentColor !important; }",
+    );
+  }
+  if (!rules.length) return html;
+  const style = `<style ${ORSERDU_COLOR_STYLES}>${rules.join("\n")}</style>`;
+  return /<\/head\s*>/i.test(html) ? html.replace(/<\/head\s*>/i, `${style}</head>`) : style + html;
+}
+
 export const EMAIL_DARK_MODE_CSS = `
 @media (prefers-color-scheme: dark) {
   .dark-img {
@@ -149,7 +234,7 @@ export function removeEmailDarkModeStyles(html: string): string {
 }
 
 export function prepareEmailHtml(html: string): string {
-  let preparedHtml = ensureEmailDarkModeStyles(html);
+  let preparedHtml = ensureOrserduColorStyles(ensureEmailDarkModeStyles(html));
   const formatDetectionMeta =
     '<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">';
   const existingFormatDetectionMeta =

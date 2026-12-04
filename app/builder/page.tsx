@@ -2,20 +2,19 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight } from "lucide-react";
+import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
-import { firebaseService } from "@/services/firebase-service";
+import { firebaseService, isLocalDraftId } from "@/services/firebase-service";
 import { toast } from "sonner";
-import { useDebouncedUpdate } from "@/hooks/use-debounced-update";
 import { matchesBrand } from "@/lib/brand-filter"
 import { useLoggedInUserStore } from "@/store/logged-in-user";
-import type { BrandId } from "@/types/template";
+import type { BrandId, EmailTemplateVersion, EmailTemplateVersionContent } from "@/types/template";
 import type { Brand } from "@/components/brand-selection-modal";
 
 // ── Lazy-loaded panels (kept out of the initial bundle) ────────────────────
@@ -23,6 +22,8 @@ import React from "react";
 // EmailCanvas uses forwardRef internally, so we import it directly to preserve
 // ref forwarding. next/dynamic's LoadableComponent wrapper drops refs even with
 // the React.forwardRef workaround, causing the console warning.
+import { BuilderToolbarContext, type SelectionColor } from "@/components/builder-toolbar-context";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmailCanvas } from "@/components/email-canvas";
 const ComponentPalette = nextDynamic(
   () => import("@/components/component-palette").then((m) => ({ default: m.ComponentPalette })),
@@ -130,6 +131,31 @@ export default function EmailBuilder() {
     future,
   } = useEmailBuilderStore();
 
+  const activeBrand = currentTemplate?.brand ?? workingCopySource?.brand ?? selectedBrand;
+
+  const [canvasZoom, setCanvasZoom] = useState(100);
+  const zoomLevels = [...new Set([50, 75, 100, 125, 150, 200, canvasZoom])].sort((a, b) => a - b);
+  const zoomIndex = zoomLevels.indexOf(canvasZoom);
+  const [batchSelection, setBatchSelection] = useState<string[]>([]);
+  const canvasViewportRef = useRef<HTMLDivElement>(null);
+  useEffect(() => setBatchSelection([]), [activeOption, templateId, previewMode]);
+  useEffect(() => {
+    const viewport = canvasViewportRef.current;
+    if (!viewport) return;
+    const zoom = (event: WheelEvent) => {
+      if ((!event.ctrlKey && !event.metaKey) || !(event.target instanceof Element) || !event.target.closest("[data-builder-zoom-area]")) return;
+      event.preventDefault();
+      setCanvasZoom(value => Math.max(50, Math.min(200, value + (event.deltaY < 0 ? 10 : -10))));
+    };
+    viewport.addEventListener("wheel", zoom, { passive: false });
+    return () => viewport.removeEventListener("wheel", zoom);
+  }, [loading]);
+
+  const editBatch = (action: "up" | "down" | "delete") => {
+    useEmailBuilderStore.getState().editComponentSelection(batchSelection, action);
+    if (action === "delete") setBatchSelection([]);
+  };
+
   const addComponentToOption = useEmailBuilderStore((s) => s.addComponentToOption);
   const renameTemplate = useEmailBuilderStore((s) => s.renameTemplate);
 
@@ -196,6 +222,72 @@ export default function EmailBuilder() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [openPreview, setOpenPreview] = useState(false);
 
+  const [selectionColor, setSelectionColor] = useState<SelectionColor | null>(null);
+  const applySelectionColor = useRef<((color: string) => boolean) | null>(null);
+  const [formattingHost, setFormattingHost] = useState<HTMLDivElement | null>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const [versionDialogOpen, setVersionDialogOpen] = useState(false);
+  const [versions, setVersions] = useState<EmailTemplateVersion[]>([]);
+  const [versionName, setVersionName] = useState("");
+  const [versionBusy, setVersionBusy] = useState(false);
+  const [versionError, setVersionError] = useState("");
+
+  const refreshVersions = async () => {
+    if (!currentTemplate) return;
+    setVersionDialogOpen(true);
+    setVersionBusy(true);
+    setVersionError("");
+    setVersions([]);
+    try {
+      setVersions(await firebaseService.listTemplateVersions(currentTemplate.id));
+    } catch {
+      setVersionError("Could not load version history.");
+    } finally {
+      setVersionBusy(false);
+    }
+  };
+
+  const saveVersion = async () => {
+    if (!currentTemplate) return;
+    setVersionBusy(true);
+    setVersionError("");
+    const editor = useEmailBuilderStore.getState();
+    try {
+      await firebaseService.saveTemplateVersion(currentTemplate.id, versionName.trim(), {
+        components: editor.components,
+        optionMode: editor.optionMode,
+        optionSubMode: editor.optionSubMode,
+        option2Components: editor.option2Components,
+        option3Components: editor.option3Components,
+        preheaderText: editor.preheaderText,
+      });
+      setVersionName("");
+    } catch {
+      setVersionError("Could not save this version.");
+      setVersionBusy(false);
+      return;
+    }
+    await refreshVersions();
+  };
+
+  const restoreVersion = (content: EmailTemplateVersionContent) => {
+    const editor = useEmailBuilderStore.getState();
+    editor.pushHistory();
+    useEmailBuilderStore.setState({
+      components: content.components,
+      optionMode: content.optionMode ?? "single",
+      optionSubMode: content.optionSubMode ?? "header-only",
+      option2Components: content.option2Components ?? [],
+      option3Components: content.option3Components ?? [],
+      preheaderText: content.preheaderText ?? "",
+      activeOption: 1,
+      selectedComponent: null,
+    });
+    editor.checkForChanges();
+    setVersionDialogOpen(false);
+    toast.success("Version loaded into the draft");
+  };
+
   // Run the builder initialization only ONCE per mount. The URL is rewritten
   // after mode selection (history.replaceState), which changes `searchParams`
   // and would otherwise re-run this effect and reset the chosen option mode.
@@ -233,7 +325,7 @@ export default function EmailBuilder() {
 
     const getCustomComponents = async () => {
       const customComponents = await firebaseService.getCustomComponents();
-      loadCustomComponents(customComponents);
+      if (customComponents) loadCustomComponents(customComponents);
     };
 
     if (templateId && !(selectMode && !isEdit)) {
@@ -473,7 +565,11 @@ function replaceImagesInComponents(components: any[]): any[] {
 
       if (hasComponentChanges && currentTemplate) {
         // Save component changes to existing template
-        await handleSaveComponentChanges();
+        if (!(await handleSaveComponentChanges())) return;
+        if (useEmailBuilderStore.getState().hasComponentChanges) {
+          toast.warning("More changes were made during the save. Save again before leaving.");
+          return;
+        }
       }
     }
 
@@ -491,7 +587,9 @@ function replaceImagesInComponents(components: any[]): any[] {
   const handleSaveComponentChanges = async () => {
     if (!currentTemplate) return false;
 
-    flushPendingUpdates();
+    const {
+      components, optionMode, optionSubMode, option2Components, option3Components, preheaderText,
+    } = useEmailBuilderStore.getState();
     setSaving(true);
     try {
       const updatedTemplate = await firebaseService.updateTemplate(
@@ -515,9 +613,34 @@ function replaceImagesInComponents(components: any[]): any[] {
       );
 
       if (!updatedTemplate) throw new Error('Failed to save emailer');
-      setCurrentTemplate(updatedTemplate);
-      setOriginalTemplate(updatedTemplate);
-      markComponentsSaved();
+      const editor = useEmailBuilderStore.getState();
+      if (editor.currentTemplate?.id === currentTemplate.id) {
+        useEmailBuilderStore.setState({
+          currentTemplate: updatedTemplate,
+          originalTemplate: updatedTemplate,
+          originalComponents: components,
+          originalOption2Components: option2Components,
+          originalOption3Components: option3Components,
+        });
+        editor.checkForChanges();
+      }
+
+      if (isLocalDraftId(updatedTemplate.id)) {
+        toast.info("Draft saved on this browser only.");
+      } else if (currentTemplate.isUserCreated) {
+        try {
+          await firebaseService.saveTemplateVersion(currentTemplate.id, "Before draft save", {
+            components: currentTemplate.components,
+            optionMode: currentTemplate.optionMode,
+            optionSubMode: currentTemplate.optionSubMode,
+            option2Components: currentTemplate.option2Components,
+            option3Components: currentTemplate.option3Components,
+            preheaderText: currentTemplate.preheaderText,
+          });
+        } catch {
+          toast.warning("Draft saved. The previous version could not be archived.");
+        }
+      }
       return true;
     } catch (error) {
       console.error("Failed to save component changes:", error);
@@ -534,7 +657,6 @@ function replaceImagesInComponents(components: any[]): any[] {
     category: string,
     brand: BrandId
   ) => {
-    flushPendingUpdates();
     setSaving(true);
     try {
       const normalizedName = name.trim().toLowerCase();
@@ -590,6 +712,7 @@ function replaceImagesInComponents(components: any[]): any[] {
         setOriginalTemplate(savedTemplate);
         markComponentsSaved();
         setSavedTemplateId(savedTemplate.id);
+        if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.");
 
         // Update URL to reflect saved template
         const newUrl = `/builder?template=${savedTemplate.id}&edit=true&brand=${brand}`;
@@ -625,7 +748,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       isCustom: true,
       name: name || selectedComponentData.name || `Custom ${selectedComponentData.type}`,
     };
-    const saved = await addCustomComponent(customComponent);
+    const saved = await addCustomComponent(customComponent, activeBrand);
     if (saved) {
       toast.success("Block saved to Saved Blocks");
     } else {
@@ -668,25 +791,6 @@ if (activeSelectedId) {
   selectedComponentData = null;
   parentId = null;
 }
-
-  // ── Debounced properties update ─────────────────────────────────────────
-  // Capture latest ids in a ref so the debounced callback stays stable
-  const activeIdRef = useRef(activeSelectedId);
-  const parentIdRef = useRef(parentId);
-  activeIdRef.current = activeSelectedId;
-  parentIdRef.current = parentId;
-
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const {
-    debouncedUpdate: debouncedUpdateComponent,
-    flush: flushPendingUpdates,
-  } = useDebouncedUpdate(
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useCallback((updates: any) => {
-      if (!activeIdRef.current) return;
-      updateComponent(activeIdRef.current, updates, parentIdRef.current);
-    }, [updateComponent])
-  );
 
   if (loading) {
     return (
@@ -763,7 +867,7 @@ if (activeSelectedId) {
   const needsTemplateSave = hasUnsavedTemplate || isWorkingCopy;
 
   return (
-    <>
+    <BuilderToolbarContext.Provider value={{ brand: activeBrand, sidebarFormatting: true, formatting: formattingHost, actions: actionsHost, applySelectionColor, selectionColor, setSelectionColor }}>
       <div className="h-full flex flex-col bg-gray-50">
         {/* Auto-save restore banner */}
         {/* Header - sticky */}
@@ -793,6 +897,7 @@ if (activeSelectedId) {
             {isRenaming ? (
               <div className="flex items-center gap-1">
                 <input
+                  aria-label="Project name"
                   ref={renameInputRef}
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
@@ -804,8 +909,8 @@ if (activeSelectedId) {
                   className="h-6 rounded border border-blue-400 bg-white px-2 text-xs font-medium text-gray-900 focus:outline-none focus:ring-1 focus:ring-blue-400 min-w-[140px] max-w-[260px]"
                   autoFocus
                 />
-                <button onClick={commitRename} className="text-green-600 hover:text-green-700 p-0.5"><Check className="w-3.5 h-3.5" /></button>
-                <button onMouseDown={(event) => event.preventDefault()} onClick={cancelRename} className="text-gray-400 hover:text-gray-600 p-0.5"><X className="w-3.5 h-3.5" /></button>
+                <button type="button" aria-label="Confirm project name" onClick={commitRename} className="text-green-600 hover:text-green-700 p-0.5"><Check className="w-3.5 h-3.5" /></button>
+                <button type="button" aria-label="Cancel project rename" onMouseDown={(event) => event.preventDefault()} onClick={cancelRename} className="text-gray-400 hover:text-gray-600 p-0.5"><X className="w-3.5 h-3.5" /></button>
               </div>
             ) : (
               <button
@@ -816,14 +921,18 @@ if (activeSelectedId) {
                 <span className="text-xs font-semibold text-gray-800 truncate max-w-[200px]">
                   {currentTemplate?.name || workingCopySource?.name || "Untitled"}
                 </span>
-                <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                <Pencil className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shrink-0" />
               </button>
             )}
 
             {/* Status badges */}
-            {hasComponentChanges && (
-              <span className="text-[10px] bg-orange-50 text-orange-600 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Unsaved changes</span>
-            )}
+            <span role="status" className="shrink-0">
+              {saving ? (
+                <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Saving…</span>
+              ) : (hasComponentChanges || hasUnsavedTemplate) && (
+                <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Unsaved changes</span>
+              )}
+            </span>
             {isWorkingCopy && (
               <span className="text-[10px] bg-purple-50 text-purple-600 border border-purple-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Copy</span>
             )}
@@ -832,11 +941,11 @@ if (activeSelectedId) {
           {/* Right: actions */}
           <div className="flex items-center gap-1.5 shrink-0">
             <Button variant="ghost" size="sm" onClick={() => undo()} disabled={past.length === 0}
-              title="Undo (Ctrl+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
+              aria-label="Undo" title="Undo (Ctrl+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
               <Undo2 className="w-3.5 h-3.5" />
             </Button>
             <Button variant="ghost" size="sm" onClick={() => redo()} disabled={future.length === 0}
-              title="Redo (Ctrl+Shift+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
+              aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="h-7 w-7 p-0 text-gray-500 hover:text-gray-800 disabled:opacity-30">
               <Redo2 className="w-3.5 h-3.5" />
             </Button>
 
@@ -863,6 +972,13 @@ if (activeSelectedId) {
                 className="h-7 px-2.5 text-xs rounded-md text-gray-500 hover:text-gray-800 flex items-center gap-1.5">
                 <RotateCcw className="w-3 h-3" />
                 Reset
+              </Button>
+            )}
+
+            {currentTemplate?.isUserCreated && isEdit && !isWorkingCopy && (
+              <Button variant="outline" size="sm" onClick={() => void refreshVersions()} title="Version history"
+                aria-label="Version history" className="h-7 w-7 p-0">
+                <HistoryIcon className="w-3.5 h-3.5" />
               </Button>
             )}
 
@@ -902,34 +1018,34 @@ if (activeSelectedId) {
 
           {/* Components panel */}
           {!previewMode && (
-            <div className="w-72 bg-white border-r border-gray-200 flex flex-col overflow-y-auto">
-              <div className="px-4 py-3 border-b border-gray-100">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Components</h4>
+            <aside aria-label="Component library" className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white">
+              <div className="shrink-0 border-b border-slate-200 px-4 py-3">
+                <h2 className="text-sm font-semibold text-slate-900">Components</h2>
               </div>
-              <div className="flex-1 overflow-y-auto p-3">
-                <ComponentPalette
-                  onAddComponent={addComponent}
-                  customComponents={customComponents}
-                  disabled={isHeaderOnlyLocked}
-                  selectedBrand={selectedBrand}
-                  getSelectionInfo={() => {
-                    return { components: getActiveComponents(), selectedComponent: activeSelectedId || selectedComponent }
-                  }}
-                  applyUpdates={(updates, parentId) => {
-                    if (!activeSelectedId) return
-                    updateComponent(activeSelectedId, updates, parentId)
-                  }}
-                />
-              </div>
-            </div>
+              <ComponentPalette
+                onAddComponent={addComponent}
+                customComponents={customComponents}
+                disabled={isHeaderOnlyLocked}
+                selectedBrand={activeBrand}
+                getSelectionInfo={() => {
+                  return { components: getActiveComponents(), selectedComponent: activeSelectedId || selectedComponent }
+                }}
+                applyUpdates={(updates, parentId) => {
+                  if (!activeSelectedId) return
+                  updateComponent(activeSelectedId, updates, parentId)
+                }}
+              />
+            </aside>
           )}
 
           {/* Canvas */}
           <div
+            ref={canvasViewportRef}
             className={`flex-1 overflow-auto bg-[#f0f2f5] ${optionMode === "three" ? "pt-0" : ""} p-8 flex flex-col items-center`}
             onClick={(e) => {
               e.stopPropagation()
               setSelectedComponent(null)
+              setBatchSelection([])
             }}>
 
             {currentTemplate && (
@@ -941,25 +1057,16 @@ if (activeSelectedId) {
             {(optionMode === "two" || optionMode === "three") && (
               <div className="mb-5 w-full max-w-[600px] sticky top-0 z-20 pt-4 pb-3 bg-[#f0f2f5]">
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                  {/* Tab row */}
-                  <div className="flex border-b border-gray-100">
-                    {(optionMode === "two" ? [1, 2] : [1, 2, 3] as const).map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => setActiveOption(opt as 1 | 2 | 3)}
-                        className={`flex-1 py-2.5 text-sm font-medium transition-colors relative ${
-                          activeOption === opt
-                            ? "text-[#BC2030] bg-red-50"
-                            : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
-                        }`}
-                      >
-                        Option {opt}
-                        {activeOption === opt && (
-                          <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#BC2030] rounded-t-full" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
+                  <Tabs value={String(activeOption)} onValueChange={(value) => setActiveOption(Number(value) as 1 | 2 | 3)}>
+                    <TabsList aria-label="Email options" className="grid h-auto w-full grid-flow-col auto-cols-fr gap-1 rounded-none bg-slate-100 p-1.5">
+                      {(optionMode === "two" ? [1, 2] : [1, 2, 3]).map(option => (
+                        <TabsTrigger key={option} value={String(option)}
+                          className="rounded-md px-3 py-2 data-[state=active]:bg-white data-[state=active]:text-[#BC2030] data-[state=active]:shadow-sm">
+                          Option {option}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
                   {/* Info row */}
                   <div className="flex items-center justify-between px-3 py-2 bg-gray-50">
                     <span className="text-[11px] text-gray-400 font-medium uppercase tracking-wide">
@@ -992,59 +1099,115 @@ if (activeSelectedId) {
               </div>
             )}
 
-            <div className="w-full flex justify-center">
-              <EmailCanvas
-                ref={canvasRef}
-                components={getActiveComponents()}
-                selectedComponent={selectedComponent}
-                onSelectComponent={(id) => {
-                  if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
-                     // Check if it's a header-image component
-                     const comp = findComponentWithParentById(getActiveComponents(), id || "");
-                     if (comp && comp.component.type !== "header-image") {
-                        return; // Block selection of non-header elements in Option 2/3 header-only mode
-                     }
+            <div className="flex min-w-full w-max justify-center" data-builder-zoom-area
+              onClickCapture={event => {
+                if (!event.shiftKey || previewMode || isHeaderOnlyLocked || !(event.target instanceof Element)) return;
+                const root = event.target.closest<HTMLElement>("[data-component-id][data-handler-id]");
+                const id = root?.dataset.componentId;
+                if (!id || (id === selectedComponent && event.target.closest("[contenteditable=true]"))) return;
+                const tree = getActiveComponents();
+                const item = findComponentWithParentById(tree, id);
+                if (!item) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const ids = batchSelection.length ? batchSelection : selectedComponent ? [selectedComponent] : [];
+                const siblings = ids.filter(key => findComponentWithParentById(tree, key)?.parentId === item.parentId);
+                setBatchSelection(siblings.includes(id) ? siblings.filter(key => key !== id) : [...siblings, id]);
+                setSelectedComponent(null);
+              }}>
+              <div className="w-[600px] shrink-0" style={{ zoom: canvasZoom / 100 }}>
+                <EmailCanvas
+                  ref={canvasRef}
+                  components={getActiveComponents()}
+                  selectedComponent={selectedComponent}
+                  batchSelection={batchSelection}
+                  onDropSelection={(ids, index) => useEmailBuilderStore.getState().editComponentSelection(ids, { index })}
+                  onSelectComponent={(id) => {
+                    if ((optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1) {
+                       // Check if it's a header-image component
+                       const comp = findComponentWithParentById(getActiveComponents(), id || "");
+                       if (comp && comp.component.type !== "header-image") {
+                          return; // Block selection of non-header elements in Option 2/3 header-only mode
+                       }
+                    }
+                    setBatchSelection([])
+                    setSelectedComponent(id)
+                  }}
+                  onUpdateComponent={updateComponent}
+                  onDeleteComponent={deleteComponent}
+                  onMoveComponent={moveComponent}
+                  previewMode={previewMode}
+                  duplicateComponent={duplicateComponent}
+                  addComponent={addComponent}
+                  isLockedMode={isHeaderOnlyLocked}
+                  showCopyToOption={
+                    (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && !!selectedComponent
                   }
-                  setSelectedComponent(id)
-                }}
-                onUpdateComponent={updateComponent}
-                onDeleteComponent={deleteComponent}
-                onMoveComponent={moveComponent}
-                previewMode={previewMode}
-                duplicateComponent={duplicateComponent}
-                addComponent={addComponent}
-                isLockedMode={isHeaderOnlyLocked}
-                showCopyToOption={
-                  (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && !!selectedComponent
-                }
-                onCopyToOptions={
-                  (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && selectedComponent
-                    ? () => {
-                        setCopyToTargets([]);
-                        setCopyToDialogOpen(true);
-                      }
-                    : undefined
-                }
-              />
+                  onCopyToOptions={
+                    (optionMode === "three" || optionMode === "two") && optionSubMode === "completely-different" && selectedComponent
+                      ? () => {
+                          setCopyToTargets([]);
+                          setCopyToDialogOpen(true);
+                        }
+                      : undefined
+                  }
+                />
+              </div>
             </div>
           </div>
 
           {/* Right Panel: Properties */}
-          {!previewMode && (selectedComponent || (currentTemplate && isEdit)) && (
-            <div className="w-[272px] bg-white border-l border-gray-200 flex flex-col overflow-hidden shrink-0">
-              <div className="px-3 py-2.5 border-b border-gray-100 shrink-0">
-                <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Properties</span>
+          {!previewMode && (
+            <aside aria-label="Properties" className="eb-properties flex w-[304px] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50">
+              <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3">
+                <h2 className="text-sm font-semibold text-slate-900">Properties</h2>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex shrink-0 flex-col gap-2 border-b border-slate-200 bg-white px-3 py-2">
+                {batchSelection.length > 0 && (
+                  <div role="group" aria-label="Selected components" className="flex items-center gap-1 rounded-md border px-2 text-xs">
+                    <span className="mr-auto">{batchSelection.length} selected</span>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection up" onClick={() => editBatch("up")}><ArrowUp className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection down" onClick={() => editBatch("down")}><ArrowDown className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                )}
+                <div role="group" aria-label="Canvas zoom controls" className="flex items-center justify-between gap-2 px-1">
+                  <label htmlFor="canvas-zoom" className="text-xs font-medium text-slate-600">Canvas zoom</label>
+                  <div className="flex items-center rounded-md border border-slate-200 bg-white">
+                    <Button type="button" size="icon" variant="ghost" aria-label="Zoom out" title="Zoom out"
+                      className="h-7 w-7 rounded-r-none" disabled={zoomIndex === 0}
+                      onClick={() => setCanvasZoom(zoomLevels[zoomIndex - 1])}>
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                    <select id="canvas-zoom" className="h-7 min-w-[70px] border-x border-slate-200 bg-white px-1 text-xs tabular-nums focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                      value={canvasZoom} onChange={event => setCanvasZoom(Number(event.currentTarget.value))}>
+                      {zoomLevels.map(value => <option key={value} value={value}>{value}%</option>)}
+                    </select>
+                    <Button type="button" size="icon" variant="ghost" aria-label="Zoom in" title="Zoom in"
+                      className="h-7 w-7 rounded-l-none" disabled={zoomIndex === zoomLevels.length - 1}
+                      onClick={() => setCanvasZoom(zoomLevels[zoomIndex + 1])}>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div ref={setActionsHost} className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 empty:hidden" />
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  {selectedComponentData?.type !== "text" && selectedComponentData?.type !== "elzonris-trademark-info" && (
+                    <div ref={setFormattingHost} className="px-3 pt-3 empty:hidden" />
+                  )}
                   {selectedComponent ? (
                     <div className="p-3">
                       <PropertiesPanel
+                        key={activeSelectedId}
                         component={selectedComponentData}
+                        formattingRef={setFormattingHost}
                         onDeleteComponent={deleteComponent}
-                        onUpdateComponent={(updates, immediate = false) => {
+                        onUpdateComponent={(updates) => {
                           if (!activeSelectedId) return;
-                          debouncedUpdateComponent(updates, immediate);
+                          updateComponent(activeSelectedId, updates, parentId);
                         }}
                         onSaveAsCustom={(name) => saveAsCustomComponent(name)}
                       />
@@ -1059,7 +1222,7 @@ if (activeSelectedId) {
                   )}
                 </div>
 
-            </div>
+            </aside>
           )}
         </div>
       </div>
@@ -1107,6 +1270,36 @@ if (activeSelectedId) {
         onOpenChange={setModeDialogOpen}
         onSelectMode={handleModeSelect}
       />
+
+      <Dialog open={versionDialogOpen} onOpenChange={open => { if (!versionBusy) setVersionDialogOpen(open); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Version history</DialogTitle>
+            <DialogDescription>Draft saves archive the previous saved version. You can also name a snapshot of the current draft. Loading a version puts it back in your draft for review.</DialogDescription>
+          </DialogHeader>
+          <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void saveVersion(); }}>
+            <input aria-label="Version name" className="flex-1 rounded-md border px-3 text-sm" required maxLength={100}
+              value={versionName} onChange={event => setVersionName(event.target.value)} />
+            <Button type="submit" disabled={versionBusy || !versionName.trim()}>Save version</Button>
+          </form>
+          {versionError && <p role="alert" className="text-sm text-red-600">{versionError}</p>}
+          <div className="space-y-2 overflow-auto max-h-64">
+            {versionBusy && <p className="text-sm text-gray-500" role="status">Loading versions…</p>}
+            {!versionBusy && !versionError && versions.length === 0 && <p className="text-sm text-gray-500">No saved versions yet.</p>}
+            {versions.map(version => (
+              <div key={version.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{version.name}</p>
+                  <p className="text-xs text-gray-500">{version.savedAt?.toLocaleString()}</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" disabled={versionBusy} onClick={() => restoreVersion(version.content)}>
+                  Load into draft
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Email Preview Modal */}
       <EmailPreviewModal
@@ -1169,6 +1362,6 @@ if (activeSelectedId) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </BuilderToolbarContext.Provider>
   );
 }

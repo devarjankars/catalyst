@@ -8,6 +8,8 @@ import type { EmailComponent } from "@/types/email-builder"
 interface EmailCanvasProps {
   components: EmailComponent[]
   selectedComponent: string | null
+  batchSelection?: readonly string[]
+  onDropSelection?: (ids: string[], index: number) => void
   onSelectComponent: (id: string | null) => void
   onUpdateComponent: (id: string, updates: Partial<EmailComponent>) => void
   onDeleteComponent: (id: string) => void
@@ -26,6 +28,8 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     {
       components,
       selectedComponent,
+      batchSelection,
+      onDropSelection,
       onSelectComponent,
       onUpdateComponent,
       onDeleteComponent,
@@ -42,7 +46,6 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
   ) => {
     const [dropIndex, setDropIndex] = useState<number | null>(null)
     const dropIndexRef = useRef<number | null>(null)
-    const overSectionRef = useRef(false)
     // Stable inner ref used by drop/hover handlers — avoids stale forwardRef reads
     const canvasInnerRef = useRef<HTMLDivElement | null>(null)
 
@@ -70,37 +73,19 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       return Math.max(0, Math.min(idx, components.length))
     }
 
+    const accepts = (item: { fromPalette?: boolean; parentId?: string }) =>
+      !isLockedMode && !previewMode && (!!item.fromPalette || (item.parentId === "root" && !!onDropSelection))
+
     const [{ isOver }, drop] = useDrop({
       accept: "component",
+      canDrop: accepts,
       drop: (item: any, monitor) => {
-        if (!item.fromPalette && monitor.didDrop()) return
-        if (isLockedMode) return
+        if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
 
+        const pointer = monitor.getClientOffset()
+        const canvas = canvasInnerRef.current
+        const finalIndex = pointer && canvas ? computeDropIndex(pointer.y, canvas) : dropIndexRef.current ?? components.length
         if (item.fromPalette) {
-          const clientOffset = monitor.getClientOffset()
-          const canvasEl = canvasInnerRef.current
-          if (clientOffset && canvasEl) {
-            const sectionElements = canvasEl.querySelectorAll("[data-section-id]")
-            for (const el of sectionElements) {
-              const rect = el.getBoundingClientRect()
-              if (
-                clientOffset.x >= rect.left &&
-                clientOffset.x <= rect.right &&
-                clientOffset.y >= rect.top &&
-                clientOffset.y <= rect.bottom
-              ) {
-                return { dropZone: "section", handled: true }
-              }
-            }
-          }
-
-          // Always recompute from live cursor position at drop time.
-          // dropIndexRef is the fallback for the rare case clientOffset is null.
-          let finalIndex = dropIndexRef.current ?? components.length
-          if (clientOffset && canvasEl) {
-            finalIndex = computeDropIndex(clientOffset.y, canvasEl)
-          }
-
           const newComponent = {
             ...item,
             id: `${item.type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -114,45 +99,29 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
           onSelectComponent(newComponent.id)
           return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
         }
-        return { dropZone: "canvas" }
+        onDropSelection?.(item.groupIds ?? [item.id], finalIndex)
+        setDropIndexBoth(null)
+        return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
       },
       hover: (item: any, monitor) => {
-        if (!item.fromPalette || isLockedMode) return
-        // Only update indicator when the cursor is directly over the canvas,
-        // not when it is over a nested child drop target.
-        if (!monitor.isOver({ shallow: true })) return
-
+        if (!accepts(item)) return
         const clientOffset = monitor.getClientOffset()
         const canvasEl = canvasInnerRef.current
         if (!clientOffset || !canvasEl) return
+
+        // Component wrappers also receive hover events for reordering.
+        // Reserve the insertion indicator for the section only over a real drop zone.
+        const target = document.elementFromPoint(clientOffset.x, clientOffset.y)
+        if (item.fromPalette && item.type !== "section" && target?.closest("[data-section-drop-zone]")) {
+          if (dropIndexRef.current !== null) setDropIndexBoth(null)
+          return
+        }
 
         const canvasRect = canvasEl.getBoundingClientRect()
         if (
           clientOffset.y < canvasRect.top - 50 ||
           clientOffset.y > canvasRect.bottom + 50
         ) {
-          setDropIndexBoth(null)
-          overSectionRef.current = false
-          return
-        }
-
-        const sectionElements = canvasEl.querySelectorAll("[data-section-id]")
-        let overSection = false
-        for (const el of sectionElements) {
-          const rect = el.getBoundingClientRect()
-          if (
-            clientOffset.x >= rect.left &&
-            clientOffset.x <= rect.right &&
-            clientOffset.y >= rect.top &&
-            clientOffset.y <= rect.bottom
-          ) {
-            overSection = true
-            break
-          }
-        }
-
-        overSectionRef.current = overSection
-        if (overSection) {
           setDropIndexBoth(null)
           return
         }
@@ -163,20 +132,20 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
         }
       },
       collect: (monitor) => ({
-        isOver: monitor.isOver() && !isLockedMode,
+        isOver: monitor.isOver() && monitor.canDrop(),
       }),
     })
 
     // Clear indicator when drag leaves canvas entirely
     useEffect(() => {
-      if (!isOver && !overSectionRef.current) setDropIndexBoth(null)
+      if (!isOver) setDropIndexBoth(null)
     }, [isOver])
 
     const handleAddToSection = (sectionId: string, component: EmailComponent, index?: number) => {
       const newComponent = { ...component, id: Date.now().toString() }
       
       // Find the section/column recursively (handles nested columns in multi-column sections)
-      const targetSection = getSectionREcursively(sectionId, components)
+      const targetSection = getSectionRecursively(sectionId, components)
       const currentChildren = targetSection?.children || []
       
       const updatedChildren = index !== undefined
@@ -191,8 +160,8 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     }
 
     const handleMoveWithinSection = (sectionId: string, dragIndex: number, hoverIndex: number) => {
-      const section = components.find((c) => c.id === sectionId)
-      if (!section?.children) return
+      const section = getSectionRecursively(sectionId, components)
+      if (!section?.children || !section.children[dragIndex] || !section.children[hoverIndex]) return
       const newChildren = [...section.children]
       const draggedComponent = newChildren[dragIndex]
       newChildren.splice(dragIndex, 1)
@@ -200,11 +169,11 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       onUpdateComponent(sectionId, { children: newChildren })
     }
 
-    const getSectionREcursively = (id: string, comps: EmailComponent[]): EmailComponent | null => {
+    const getSectionRecursively = (id: string, comps: EmailComponent[]): EmailComponent | null => {
       for (const comp of comps) {
         if (comp.id === id) return comp
         if (comp.children) {
-          const found = getSectionREcursively(id, comp.children)
+          const found = getSectionRecursively(id, comp.children)
           if (found) return found
         }
       }
@@ -212,7 +181,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     }
 
     const handleUpdateChild = (sectionId: string, childId: string, updates: Partial<EmailComponent>) => {
-      const section = getSectionREcursively(sectionId, components)
+      const section = getSectionRecursively(sectionId, components)
       if (!section?.children) return
       const newChildren = section.children.map((child) => (child.id === childId ? { ...child, ...updates } : child))
       onUpdateComponent(sectionId, { children: newChildren })
@@ -223,7 +192,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     }
 
     return (
-      <div className="flex justify-center">
+      <div className="flex w-full justify-center">
         <div
           ref={(node) => {
             canvasInnerRef.current = node
@@ -253,12 +222,12 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
             return (
               <div
                 key={component.id || index}
-                className={`relative ${component.type === "text" || component.type === "Salutation" ? "" : "mb-2"}`}
+                className={`relative ${component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation" ? "" : "mb-2"}`}
                 data-component-id={component.id}
               >
                 {/* Drop indicator line ABOVE this component */}
                 {dropIndex === index && isOver && !previewMode && (
-                  <div className="pointer-events-none mx-3 mb-2 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
+                  <div className="pointer-events-none absolute inset-x-3 top-0 z-10 h-[3px] -translate-y-1/2 rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
                 )}
                 <EmailComponentRenderer
                   component={component}
@@ -274,6 +243,8 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
                   onDeleteChild={handleDeleteChild}
                   onSelectChild={onSelectComponent}
                   selectedComponent={selectedComponent}
+                  batchSelection={batchSelection}
+                  onDropSelection={onDropSelection}
                   previewMode={previewMode}
                   totalComponents={components.length}
                   onDuplicate={() => duplicateComponent(component.id)}
@@ -287,7 +258,7 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
 
           {/* Drop indicator line AFTER last component */}
           {dropIndex === components.length && isOver && !previewMode && (
-            <div className="pointer-events-none mx-3 mt-2 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
+            <div className="pointer-events-none absolute inset-x-3 z-10 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
           )}
 
           {/* Empty canvas hint */}

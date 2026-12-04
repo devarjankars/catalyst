@@ -20,8 +20,14 @@ import {
   getMetadata
 } from "firebase/storage";
 import { db, firebaseProjectId, storage } from "@/lib/firebase";
-import type { EmailTemplate } from "@/types/template";
+import type { EmailTemplate, EmailTemplateVersion, EmailTemplateVersionContent } from "@/types/template";
+import { applyStandardTemplateSources, STANDARD_SOURCE_ID_PREFIX } from "@/lib/standard-template-sources";
 import { EmailComponent } from "@/types/email-builder";
+
+// Browser-only drafts created by the legacy fallback use a timestamp ID.
+export function isLocalDraftId(id: string): boolean {
+  return /^\d{13}$/.test(id);
+}
 
 const GERON_STANDARD_RTE_TEMPLATE_NAME = "RTE Standard Template";
 const GERON_STANDARD_RTE_TEMPLATE_NAMES = new Set([
@@ -103,7 +109,7 @@ class FirebaseService {
   private vsbPdfsPath = "vsb-pdfs";
 
   constructor() {
-    this.isFirebaseAvailable = !!(db && storage);
+    this.isFirebaseAvailable = !!db;
     if (!this.isFirebaseAvailable) {
       console.warn("Firebase not available, falling back to localStorage");
     }
@@ -111,10 +117,12 @@ class FirebaseService {
 
   // ── In-memory cache to avoid redundant Firestore reads on every navigation ──
   private _templateCache: { data: EmailTemplate[]; fetchedAt: number } | null = null;
+  private templateCacheRevision = 0;
   private readonly CACHE_TTL_MS = 60_000; // 1 minute
 
   invalidateTemplateCache(): void {
     this._templateCache = null;
+    this.templateCacheRevision++;
   }
 
   // Promote the explicitly requested existing Geron RTE once; new saves remain user-created.
@@ -128,7 +136,7 @@ class FirebaseService {
             `Found multiple Geron RTE templates named "${GERON_STANDARD_RTE_TEMPLATE_NAME}"; none were promoted.`,
           );
         }
-        return templates;
+        return applyStandardTemplateSources(templates);
       }
 
       const matchingTemplate = matchingTemplates[0];
@@ -136,16 +144,16 @@ class FirebaseService {
         matchingTemplate.name === GERON_STANDARD_RTE_TEMPLATE_NAME &&
         !matchingTemplate.isUserCreated
       ) {
-        return templates;
+        return applyStandardTemplateSources(templates);
       }
 
       const promoted = await this.updateLocalTemplate(matchingTemplate.id, {
         name: GERON_STANDARD_RTE_TEMPLATE_NAME,
         isUserCreated: false,
       });
-      return templates.map((template) =>
+      return applyStandardTemplateSources(templates.map((template) =>
         template.id === matchingTemplate.id && promoted ? promoted : template,
-      );
+      ));
     }
 
     // Return cached result if still fresh
@@ -156,6 +164,7 @@ class FirebaseService {
       return this._templateCache.data;
     }
 
+    const revision = this.templateCacheRevision;
     try {
       const querySnapshot = await getDocs(collection(db, this.templatesCollection));
       const templates: EmailTemplate[] = [];
@@ -170,11 +179,13 @@ class FirebaseService {
         } as EmailTemplate);
       });
 
-      if (templates.length === 0) {
-        templates.push(...(await this.getLocalTemplates()).filter((template) => !template.isUserCreated));
-      }
+      const ids = new Set(templates.map(template => template.id));
+      const local = await this.getLocalTemplates(ids.size === 0);
+      templates.push(...local.filter(template =>
+        !ids.has(template.id) && (template.isUserCreated ? isLocalDraftId(template.id) : ids.size === 0),
+      ));
 
-      const geronRteTemplates = templates.filter(isGeronStandardRteTemplate);
+      const geronRteTemplates = templates.filter(template => ids.has(template.id) && isGeronStandardRteTemplate(template));
       if (geronRteTemplates.length === 1) {
         const template = geronRteTemplates[0];
         if (
@@ -200,14 +211,17 @@ class FirebaseService {
         );
       }
 
-      this._templateCache = { data: templates, fetchedAt: Date.now() };
-      return templates;
+      if (revision !== this.templateCacheRevision) return this.getAllTemplates();
+
+      const resolved = applyStandardTemplateSources(templates);
+      this._templateCache = { data: resolved, fetchedAt: Date.now() };
+      return resolved;
     } catch (error) {
       console.error(
         "Failed to load templates from Firebase, falling back to localStorage:",
         error
       );
-      return this.getLocalTemplates();
+      return applyStandardTemplateSources(await this.getLocalTemplates());
     }
   }
 
@@ -324,7 +338,10 @@ class FirebaseService {
   }
 
   async getTemplate(id: string): Promise<EmailTemplate | null> {
-    if (!this.isFirebaseAvailable) {
+    if (id.startsWith(STANDARD_SOURCE_ID_PREFIX)) {
+      return (await this.getAllTemplates()).find(template => template.id === id) ?? null;
+    }
+    if (!this.isFirebaseAvailable || isLocalDraftId(id)) {
       return this.getLocalTemplate(id);
     }
 
@@ -352,9 +369,9 @@ class FirebaseService {
     }
   }
 
-  async getCustomComponents(): Promise<EmailComponent[]> {
+  async getCustomComponents(): Promise<EmailComponent[] | null> {
     if (!this.isFirebaseAvailable) {
-      return [];
+      return null;
     }
 
     try {
@@ -377,7 +394,7 @@ class FirebaseService {
         "Failed to load custom components from Firebase:",
         error
       );
-      return [];
+      return null;
     }
   }
 
@@ -442,11 +459,8 @@ class FirebaseService {
         updatedAt: new Date(),
       };
     } catch (error) {
-      console.error(
-        "Failed to create template in Firebase, falling back to localStorage:",
-        error
-      );
-      return this.createLocalTemplate(data);
+      console.error("Failed to create template in Firebase:", error);
+      throw error;
     }
   }
 
@@ -454,7 +468,7 @@ class FirebaseService {
     id: string,
     updates: Partial<EmailTemplate>
   ): Promise<EmailTemplate | null> {
-    if (!this.isFirebaseAvailable) {
+    if (!this.isFirebaseAvailable || isLocalDraftId(id)) {
       return this.updateLocalTemplate(id, updates);
     }
     const { createdAt, updatedAt, ...safeUpdates } = updates;
@@ -465,6 +479,7 @@ class FirebaseService {
         ...removeUndefinedDeep(safeUpdates),
         updatedAt: new Date(),
       });
+      this.invalidateTemplateCache();
       const snap = await getDoc(docRef);
       const data = snap.data();
 
@@ -474,7 +489,6 @@ class FirebaseService {
         return this.getTemplate(id);
       }
 
-      this.invalidateTemplateCache();
       return {
         id,
         ...data,
@@ -482,16 +496,27 @@ class FirebaseService {
         updatedAt: parseDate(data.updatedAt),
       } as EmailTemplate;
     } catch (error) {
-      console.error(
-        "Failed to update template in Firebase, falling back to localStorage:",
-        error
-      );
-      return this.updateLocalTemplate(id, updates);
+      console.error("Failed to update template in Firebase:", error);
+      throw error;
     }
   }
 
+  async listTemplateVersions(templateId: string): Promise<EmailTemplateVersion[]> {
+    const versions = collection(db, this.templatesCollection, templateId, "versions");
+    const snapshot = await getDocs(versions);
+    return snapshot.docs.map(entry => {
+      const data = entry.data();
+      return { id: entry.id, name: data.name, content: data.content, savedAt: parseDate(data.savedAt) };
+    }).sort((left, right) => (right.savedAt?.getTime() ?? 0) - (left.savedAt?.getTime() ?? 0));
+  }
+
+  async saveTemplateVersion(templateId: string, name: string, content: EmailTemplateVersionContent): Promise<void> {
+    const versions = collection(db, this.templatesCollection, templateId, "versions");
+    await addDoc(versions, removeUndefinedDeep({ name, content, savedAt: new Date() }));
+  }
+
   async updateTemplateName(id: string, name: string): Promise<EmailTemplate | null> {
-    if (!this.isFirebaseAvailable) {
+    if (!this.isFirebaseAvailable || isLocalDraftId(id)) {
       return this.updateLocalTemplate(id, { name });
     }
 
@@ -516,7 +541,7 @@ class FirebaseService {
   }
 
   async deleteTemplate(id: string): Promise<boolean> {
-    if (!this.isFirebaseAvailable) {
+    if (!this.isFirebaseAvailable || isLocalDraftId(id)) {
       return this.deleteLocalTemplate(id);
     }
 
@@ -648,7 +673,7 @@ class FirebaseService {
   }
 
   // LocalStorage fallback methods
-  private async getLocalTemplates(): Promise<EmailTemplate[]> {
+  private async getLocalTemplates(seedStandards = true): Promise<EmailTemplate[]> {
     try {
       const stored = localStorage.getItem(this.localTemplatesStorageKey);
       const STANDARD_NAMES = [
@@ -657,6 +682,7 @@ class FirebaseService {
       ];
 
       if (!stored) {
+        if (!seedStandards) return [];
         const sampleTemplates = this.getSampleTemplates().map(
           (template, index) => ({
             ...template,
@@ -678,6 +704,7 @@ class FirebaseService {
       }
 
       let templates = templatesWithDates(JSON.parse(stored));
+      if (!seedStandards) return templates;
 
       // Seed any missing standard templates
       const existingNames = templates.filter((t: EmailTemplate) => !t.isUserCreated).map((t: EmailTemplate) => t.name);
@@ -701,7 +728,7 @@ class FirebaseService {
   }
 
   private async getLocalTemplate(id: string): Promise<EmailTemplate | null> {
-    const templates = await this.getLocalTemplates();
+    const templates = await this.getLocalTemplates(!isLocalDraftId(id));
     return templates.find((t) => t.id === id) || null;
   }
 
@@ -717,6 +744,7 @@ class FirebaseService {
     };
     templates.unshift(newTemplate);
     localStorage.setItem(this.localTemplatesStorageKey, JSON.stringify(templates));
+    this.invalidateTemplateCache();
     return newTemplate;
   }
 
@@ -724,7 +752,7 @@ class FirebaseService {
     id: string,
     updates: Partial<EmailTemplate>
   ): Promise<EmailTemplate | null> {
-    const templates = await this.getLocalTemplates();
+    const templates = await this.getLocalTemplates(!isLocalDraftId(id));
     const index = templates.findIndex((t) => t.id === id);
     if (index === -1) return null;
 
@@ -734,15 +762,17 @@ class FirebaseService {
       updatedAt: new Date(),
     };
     localStorage.setItem(this.localTemplatesStorageKey, JSON.stringify(templates));
+    this.invalidateTemplateCache();
     return templates[index];
   }
 
   private async deleteLocalTemplate(id: string): Promise<boolean> {
-    const templates = await this.getLocalTemplates();
+    const templates = await this.getLocalTemplates(!isLocalDraftId(id));
     const filtered = templates.filter((t) => t.id !== id);
     if (filtered.length === templates.length) return false;
 
     localStorage.setItem(this.localTemplatesStorageKey, JSON.stringify(filtered));
+    this.invalidateTemplateCache();
     return true;
   }
 

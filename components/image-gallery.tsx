@@ -75,17 +75,12 @@ export function ImageGallery({ getSelectionInfo, applyUpdates }: ImageGalleryPro
 
     const parentId = findParentId(selectionInfo?.components || [], selectionInfo?.selectedComponent!)
 
-    // Create update payload based on component type
-    let updates: any = {}
-    if (component.type === "cta-button") {
-      updates = { imageSrc: imageUrl }
-    } else if (component.type === "footer-link-2") {
-      updates = { logoA: { ...component.logoA, imgSrc: imageUrl } }
-    } else if (component.type === "image-with-link") {
-      updates = { src: imageUrl }
-    } else {
-      updates = { src: imageUrl }
-    }
+    const previousImage = component.type === "cta-button" ? component.imageSrc
+      : component.type === "footer-link-2" ? component.logoA?.imgSrc
+      : component.src
+    const updates = component.type === "cta-button" ? { imageSrc: imageUrl }
+      : component.type === "footer-link-2" ? { logoA: { ...component.logoA, imgSrc: imageUrl } }
+      : { src: imageUrl }
 
     // Apply updates via provided callback when available (builder handles three-canvas), else fallback to store
     if (applyUpdates) {
@@ -94,15 +89,26 @@ export function ImageGallery({ getSelectionInfo, applyUpdates }: ImageGalleryPro
       updateComponent(selectionInfo?.selectedComponent!, updates, parentId)
     }
 
-    toast.success("Image applied to component")
+    toast.success("Image applied to component", {
+      action: previousImage && previousImage !== imageUrl && templateImages.includes(previousImage)
+        ? { label: "Delete old image…", onClick: () => setImageToDelete(previousImage) }
+        : undefined,
+    })
   }
 
   const handleDeleteFromStorage = async () => {
-    if (!imageToDelete) return
+    if (!imageToDelete || isDeleting) return
+
+    const { components, option2Components, option3Components } = useEmailBuilderStore.getState()
+    if (JSON.stringify([components, option2Components, option3Components]).includes(imageToDelete)) {
+      toast.error("This image is still used in the current email.")
+      setImageToDelete(null)
+      return
+    }
 
     setIsDeleting(true)
     try {
-      await firebaseService.deleteImage(imageToDelete)
+      if (!await firebaseService.deleteImage(imageToDelete)) throw new Error("Storage deletion failed")
       removeTemplateImage(imageToDelete)
       toast.success("Image permanently deleted from storage")
     } catch (error) {
@@ -157,7 +163,7 @@ export function ImageGallery({ getSelectionInfo, applyUpdates }: ImageGalleryPro
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete the image from storage. Any email component currently using this image will show a broken link.
+                    This permanently deletes the image from storage. Other emailers, exported emails, and earlier versions that use it may show a broken image.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

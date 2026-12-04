@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { PlusCircle, X, Link, Image as ImageIcon, MousePointer2 } from 'lucide-react';
+import { ReorderButtons } from "./reorder-buttons";
 import SenderTable from './friendlyFromTable';
 import { useEmailBuilderStore } from '@/store/email-builder-store';
 import {
@@ -43,6 +44,8 @@ interface Props {
   color?: string;
   onColorChange?: (color: string) => void;
   projectTitleColor?: string;
+  displayTitle?: string;
+  onDisplayTitleChange?: (title: string) => void;
   onProjectTitleColorChange?: (color: string) => void;
   onChange: (data: Section[]) => void;
 }
@@ -318,7 +321,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
 };
 
 // ─── Main component ────────────────────────────────────────────────────────────
-const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, projectTitleColor, onProjectTitleColorChange, onChange }) => {
+const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
   const variableCopy: Section[] = Array.isArray(data) ? data : [];
 
   const addSection = () =>
@@ -329,6 +332,39 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
 
   const updateSection = (idx: number, updated: Section) =>
     onChange(variableCopy.map((s, i) => (i === idx ? updated : s)));
+
+  const renderSection = (section: Section, idx: number) => {
+    switch (section.structure) {
+      case 'table':
+        return (
+          <TableSectionRenderer
+            section={section as TableSection}
+            idx={idx}
+            onUpdate={(updated) => updateSection(idx, updated)}
+            onRemove={() => removeSection(idx)}
+          />
+        );
+      case 'third-party-placeholder':
+        return (
+          <ThirdPartyPlaceholderRenderer
+            section={section as ThirdPartySection}
+            idx={idx}
+            onUpdate={(updated) => updateSection(idx, updated)}
+            onRemove={() => removeSection(idx)}
+          />
+        );
+      case 'normal':
+      default:
+        return (
+          <NormalSectionRenderer
+            section={section as NormalSection}
+            idx={idx}
+            onUpdate={(updated) => updateSection(idx, updated)}
+            onRemove={() => removeSection(idx)}
+          />
+        );
+    }
+  };
 
   return (
     <div>
@@ -359,46 +395,25 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
         </div>
       </div>
 
+      <label className="mb-4 block text-sm font-medium text-gray-700">
+        Variable Copy heading
+        <Input className="mt-1" value={displayTitle ?? ""} placeholder="Use the emailer name"
+          onChange={event => onDisplayTitleChange?.(event.currentTarget.value)} />
+      </label>
+
       {/* Sections */}
       {variableCopy.length === 0 ? (
         <p className="text-gray-400 mb-4 text-sm">No variable copy added yet.</p>
       ) : (
         <div className="space-y-4">
-          {variableCopy.map((section, idx) => {
-            switch (section.structure) {
-              case 'table':
-                return (
-                  <TableSectionRenderer
-                    key={idx}
-                    section={section as TableSection}
-                    idx={idx}
-                    onUpdate={(updated) => updateSection(idx, updated)}
-                    onRemove={() => removeSection(idx)}
-                  />
-                );
-              case 'third-party-placeholder':
-                return (
-                  <ThirdPartyPlaceholderRenderer
-                    key={idx}
-                    section={section as ThirdPartySection}
-                    idx={idx}
-                    onUpdate={(updated) => updateSection(idx, updated)}
-                    onRemove={() => removeSection(idx)}
-                  />
-                );
-              case 'normal':
-              default:
-                return (
-                  <NormalSectionRenderer
-                    key={idx}
-                    section={section as NormalSection}
-                    idx={idx}
-                    onUpdate={(updated) => updateSection(idx, updated)}
-                    onRemove={() => removeSection(idx)}
-                  />
-                );
-            }
-          })}
+          {variableCopy.map((section, idx) => (
+            <div key={idx}>
+              <div className="flex justify-end">
+                <ReorderButtons items={variableCopy} index={idx} label="section" onChange={onChange} />
+              </div>
+              {renderSection(section, idx)}
+            </div>
+          ))}
         </div>
       )}
 

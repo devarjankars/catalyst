@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { devtools, persist } from "zustand/middleware"
 import type { EmailComponent } from "@/types/email-builder"
-import type { EmailTemplate } from "@/types/template"
+import type { BrandId, EmailTemplate } from "@/types/template"
 import { firebaseService } from "@/services/firebase-service"
 
 const HISTORY_LIMIT = 100
@@ -33,10 +33,10 @@ function deleteByIdRecursive(components: any[], targetId: string): any[] {
 
       // Recurse into children
       if (Array.isArray(comp.children) && comp.children.length > 0) {
-        return {
-          ...comp,
-          children: deleteByIdRecursive(comp.children, targetId),
-        };
+        const children = deleteByIdRecursive(comp.children, targetId);
+        const removedColumn = comp.type === "section" &&
+          comp.children.some((child: EmailComponent) => child.id === targetId && child.isColumn);
+        return { ...comp, children, ...(removedColumn ? { columns: Math.max(1, children.length) } : {}) };
       }
 
       return comp;
@@ -127,12 +127,13 @@ interface EmailBuilderState {
   updateComponent: (id: string, updates: Partial<EmailComponent>, parentId?: string | null) => void
   deleteComponent: (id: string) => void
   moveComponent: (dragIndex: number, hoverIndex: number) => void
+  editComponentSelection: (ids: string[], action: "up" | "down" | "delete" | { index: number }) => void
   duplicateComponent: (id: string) => void
 
   // UI actions
   setSelectedComponent: (id: string | null) => void
   setPreviewMode: (preview: boolean) => void
-  addCustomComponent: (component: EmailComponent) => Promise<EmailComponent | null>
+  addCustomComponent: (component: EmailComponent, brand: BrandId) => Promise<EmailComponent | null>
   loadCustomComponents: (components: EmailComponent[]) => void
   deleteCustomComponent: (id: string) => Promise<boolean>
   setPreheader: (preheaderTest: string) => void
@@ -651,6 +652,55 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
           get().checkForChanges();
         },
 
+        editComponentSelection: (ids, action) => {
+          const { activeOption, optionMode, optionSubMode } = get()
+          const synced = optionMode !== "single" && optionSubMode === "header-only"
+          if (synced && activeOption !== 1) return
+          const selected = new Set(ids)
+          const original = get().getActiveComponents()
+          const editSiblings = (items: EmailComponent[]): EmailComponent[] => {
+            if (ids.every(id => items.some(item => item.id === id))) {
+              if (action === "delete") return items.filter(item => !selected.has(item.id))
+              if (typeof action === "object") {
+                const index = Math.max(0, Math.min(action.index, items.length))
+                const group = items.filter(item => selected.has(item.id))
+                const remaining = items.filter(item => !selected.has(item.id))
+                const insertion = items.slice(0, index).filter(item => !selected.has(item.id)).length
+                remaining.splice(insertion, 0, ...group)
+                return remaining.every((item, i) => item === items[i]) ? items : remaining
+              }
+              const result = [...items]
+              const step = action === "up" ? 1 : -1
+              for (let i = step > 0 ? 1 : result.length - 2; i >= 0 && i < result.length; i += step) {
+                const neighbor = i - step
+                if (selected.has(result[i].id) && !selected.has(result[neighbor].id)) {
+                  [result[i], result[neighbor]] = [result[neighbor], result[i]]
+                }
+              }
+              return result.some((item, index) => item !== items[index]) ? result : items
+            }
+            let changed = false
+            const result = items.map(item => {
+              if (!item.children?.length) return item
+              const children = editSiblings(item.children)
+              if (children === item.children) return item
+              changed = true
+              return { ...item, children }
+            })
+            return changed ? result : items
+          }
+
+          if (!ids.length) return
+          const edited = editSiblings(original)
+          if (edited === original) return
+          get().pushHistory()
+          if (activeOption === 1) set({ components: edited })
+          else if (activeOption === 2) set({ option2Components: edited })
+          else set({ option3Components: edited })
+          if (synced) get().syncBodyFromOption1()
+          get().checkForChanges()
+        },
+
         moveComponent: (dragIndex, hoverIndex) => {
           get().pushHistory()
           const { activeOption, optionMode, optionSubMode } = get()
@@ -702,25 +752,20 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
         loadCustomComponents: (components) => {
           set({ customComponents: Array.isArray(components) ? components : [] })
         },
-        addCustomComponent: async (component) => {
-          const { customComponents } = get()
+        addCustomComponent: async (component, brand) => {
           try {
-            const createComponent = await firebaseService.saveCustomComponent(component)
-            const next = Array.isArray(customComponents)
-              ? [...customComponents, createComponent]
-              : [createComponent]
-            set({ customComponents: next })
-            return createComponent
+            const savedComponent = await firebaseService.saveCustomComponent({ ...component, savedBlockBrand: brand })
+            set(state => ({ customComponents: [...state.customComponents, savedComponent] }))
+            return savedComponent
           } catch (error) {
             console.error("Failed to save custom component:", error)
             return null
           }
         },
         deleteCustomComponent: async (id) => {
-          const { customComponents } = get()
           const ok = await firebaseService.deleteCustomComponent(id)
           if (ok) {
-            set({ customComponents: customComponents.filter((comp) => comp.id !== id) })
+            set(state => ({ customComponents: state.customComponents.filter(comp => comp.id !== id) }))
           }
           return ok
         },
