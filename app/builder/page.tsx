@@ -982,8 +982,8 @@ if (activeSelectedId) {
 
             {currentTemplate?.isUserCreated && isEdit && !isWorkingCopy && !isLocalDraftId(currentTemplate.id) && (
               <Button variant="outline" size="sm" onClick={() => setVersionDialogOpen(true)} disabled={saving} title="Version history"
-                aria-label="Version history" className="h-7 w-7 p-0">
-                <HistoryIcon className="w-3.5 h-3.5" />
+                aria-label="Version history" className="eb-history-button h-7 w-7 p-0">
+                <HistoryIcon className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             )}
 
