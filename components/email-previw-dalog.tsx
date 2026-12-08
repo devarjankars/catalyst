@@ -4,8 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { EmailComponent } from "@/types/email-builder";
-import { generateEmailHTML } from "@/lib/email-generator";
-import { prepareEmailHtml } from "@/lib/email-dark-mode";
+import { buildEmailPreviewHtml } from "@/lib/email-preview-html";
 import { exportToPDF } from "@/lib/pdf-export-utils";
 import { Monitor, Smartphone, Upload, Sun, Moon, Loader2 } from "lucide-react";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
@@ -18,46 +17,6 @@ type EmailPreviewModalProps = {
   components: EmailComponent[];
   sourceHtmlByOption?: Partial<Record<1 | 2 | 3, string>>;
 };
-
-const MOBILE_CSS = `
-  .deskDisp { display: none !important; }
-  .mbDisp   { display: table !important; }
-  .geron-footer-table,
-  .geron-footer-table td,
-  .geron-footer-table table { background-color: #173782 !important; }
-  .geron-footer-table { width: 100% !important; }
-  .geron-footer-table td.deskDisp { display: none !important; }
-  .geron-footer-table td.mbDisp { display: table-cell !important; }
-  .desk-show-table { display: none !important; }
-  .desk-show-cell  { display: none !important; }
-  .desk-show-tr    { display: none !important; }
-  .mbl-show-table  { display: table !important; }
-  .mbl-show-cell   { display: table-cell !important; }
-  .mbl-show-tr     { display: table-row !important; }
-  .stack-column    { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; border-right: none !important; }
-`;
-
-function buildHtml(
-  components: EmailComponent[],
-  preheaderText: string | undefined,
-  dark: boolean,
-  mobile = false,
-  sourceHtml?: string,
-): string {
-  const base = prepareEmailHtml(sourceHtml || generateEmailHTML(components, preheaderText))
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, (style) =>
-      style.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_query, scheme: string) =>
-        (scheme.toLowerCase() === "dark") === dark ? "(width >= 0px)" : "(width < 0px)",
-      ),
-    );
-  // Inject a <base href> so relative /public-folder image paths resolve
-  // correctly inside the sandboxed preview iframe.
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const baseTag = origin ? `<base href="${origin}/">` : '';
-  let result = base.replace('<head>', `<head>${baseTag}`);
-  if (mobile) result = result.replace("</head>", `<style>${MOBILE_CSS}</style></head>`);
-  return result;
-}
 
 export default function EmailPreviewModal({ open, onOpenChange, components, sourceHtmlByOption }: EmailPreviewModalProps) {
   const [screen, setScreen] = useState<"600px" | "375px">("600px");
@@ -106,7 +65,7 @@ export default function EmailPreviewModal({ open, onOpenChange, components, sour
   useEffect(() => {
     if (!open) return;
     const timer = setTimeout(() => {
-      writeHtml(buildHtml(getActiveComponents(), preheaderText, dark, screen === "375px", getActiveSourceHtml()));
+      writeHtml(buildEmailPreviewHtml(getActiveComponents(), preheaderText, dark, screen === "375px", getActiveSourceHtml()));
     }, 30);
     return () => clearTimeout(timer);
   }, [open, activeTab, sourceHtmlByOption]);
@@ -114,7 +73,7 @@ export default function EmailPreviewModal({ open, onOpenChange, components, sour
   // Write on mode, screen, or component change
   useEffect(() => {
     if (!open) return;
-    writeHtml(buildHtml(getActiveComponents(), preheaderText, dark, screen === "375px", getActiveSourceHtml()));
+    writeHtml(buildEmailPreviewHtml(getActiveComponents(), preheaderText, dark, screen === "375px", getActiveSourceHtml()));
   }, [dark, screen, components, option2Components, option3Components, preheaderText, activeTab, sourceHtmlByOption]);
 
   const handleClose = () => {

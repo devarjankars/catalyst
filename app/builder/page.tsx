@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
-import { firebaseService, isLocalDraftId } from "@/services/firebase-service";
+import { firebaseService, isLocalDraftId, TemplateRevisionConflictError } from "@/services/firebase-service";
 import { toast } from "sonner";
 import { matchesBrand } from "@/lib/brand-filter"
 import { useLoggedInUserStore } from "@/store/logged-in-user";
-import type { BrandId, EmailTemplateVersion, EmailTemplateVersionContent } from "@/types/template";
+import type { BrandId, EmailTemplateVersionContent } from "@/types/template";
 import type { Brand } from "@/components/brand-selection-modal";
 
 // ── Lazy-loaded panels (kept out of the initial bundle) ────────────────────
@@ -43,6 +43,10 @@ const SaveTemplateDialog = nextDynamic(
 );
 const UnsavedChangesDialog = nextDynamic(
   () => import("@/components/unsaved-changes-dialog").then((m) => ({ default: m.UnsavedChangesDialog })),
+  { ssr: false }
+);
+const VersionHistoryDialog = nextDynamic(
+  () => import("@/components/version-history-dialog").then(module => module.VersionHistoryDialog),
   { ssr: false }
 );
 const EmailPreviewModal = nextDynamic(
@@ -191,16 +195,25 @@ export default function EmailBuilder() {
     renameInProgress.current = true;
     try {
       if (currentTemplate?.id) {
-        const updated = await firebaseService.updateTemplateName(currentTemplate.id, trimmed);
+        const updated = await firebaseService.updateTemplate(currentTemplate.id, { name: trimmed }, currentTemplate.updatedAt);
         if (!updated) throw new Error("Template rename was not saved");
+        const editor = useEmailBuilderStore.getState();
+        if (editor.currentTemplate?.id === updated.id) {
+          useEmailBuilderStore.setState({
+            currentTemplate: updated,
+            originalTemplate: editor.originalTemplate
+              ? { ...editor.originalTemplate, name: updated.name, updatedAt: updated.updatedAt }
+              : updated,
+          });
+        }
       } else {
         throw new Error("Save this emailer before renaming it.");
       }
-      renameTemplate(trimmed);
       toast.success("Emailer renamed");
     } catch (error) {
       console.error("Failed to rename emailer:", error);
-      toast.error("Failed to rename emailer. Please try again.");
+      if (error instanceof TemplateRevisionConflictError) offerConflictCopy(error);
+      else toast.error("Failed to rename emailer. Please try again.");
       renameInProgress.current = false;
       return;
     }
@@ -227,51 +240,36 @@ export default function EmailBuilder() {
   const [formattingHost, setFormattingHost] = useState<HTMLDivElement | null>(null);
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
   const [versionDialogOpen, setVersionDialogOpen] = useState(false);
-  const [versions, setVersions] = useState<EmailTemplateVersion[]>([]);
-  const [versionName, setVersionName] = useState("");
-  const [versionBusy, setVersionBusy] = useState(false);
-  const [versionError, setVersionError] = useState("");
+  const [saveConflictCopy, setSaveConflictCopy] = useState(false);
 
-  const refreshVersions = async () => {
-    if (!currentTemplate) return;
-    setVersionDialogOpen(true);
-    setVersionBusy(true);
-    setVersionError("");
-    setVersions([]);
-    try {
-      setVersions(await firebaseService.listTemplateVersions(currentTemplate.id));
-    } catch {
-      setVersionError("Could not load version history.");
-    } finally {
-      setVersionBusy(false);
-    }
+  const offerConflictCopy = (error: TemplateRevisionConflictError) => {
+    toast.error(error.message, {
+      action: { label: "Save a copy", onClick: () => {
+        setSaveConflictCopy(true);
+        setSaveTemplateDialog(true);
+      } },
+    });
+  };
+  const captureVersion = (): EmailTemplateVersionContent => {
+    const { components, optionMode, optionSubMode, option2Components, option3Components, preheaderText } = useEmailBuilderStore.getState();
+    return { components, optionMode, optionSubMode, option2Components, option3Components, preheaderText };
   };
 
-  const saveVersion = async () => {
-    if (!currentTemplate) return;
-    setVersionBusy(true);
-    setVersionError("");
-    const editor = useEmailBuilderStore.getState();
-    try {
-      await firebaseService.saveTemplateVersion(currentTemplate.id, versionName.trim(), {
-        components: editor.components,
-        optionMode: editor.optionMode,
-        optionSubMode: editor.optionSubMode,
-        option2Components: editor.option2Components,
-        option3Components: editor.option3Components,
-        preheaderText: editor.preheaderText,
-      });
-      setVersionName("");
-    } catch {
-      setVersionError("Could not save this version.");
-      setVersionBusy(false);
-      return;
-    }
-    await refreshVersions();
+  const saveVersion = async (name: string) => {
+    if (!currentTemplate) throw new Error("Save this emailer before creating a version.");
+    await firebaseService.saveTemplateVersion(currentTemplate.id, name, captureVersion());
+    toast.success("Named version saved");
   };
 
-  const restoreVersion = (content: EmailTemplateVersionContent) => {
+  const restoreVersion = async (content: EmailTemplateVersionContent) => {
+    if (!currentTemplate) throw new Error("Save this emailer before restoring a version.");
+    const before = captureVersion();
+    await firebaseService.saveTemplateVersion(currentTemplate.id, "Before restore", before, "restore");
+
     const editor = useEmailBuilderStore.getState();
+    if (editor.currentTemplate?.id !== currentTemplate.id || JSON.stringify(captureVersion()) !== JSON.stringify(before)) {
+      throw new Error("The draft changed while the backup was saving. Review it and try again.");
+    }
     editor.pushHistory();
     useEmailBuilderStore.setState({
       components: content.components,
@@ -283,9 +281,10 @@ export default function EmailBuilder() {
       activeOption: 1,
       selectedComponent: null,
     });
+    setBatchSelection([]);
     editor.checkForChanges();
     setVersionDialogOpen(false);
-    toast.success("Version loaded into the draft");
+    toast.success("Version restored into your draft");
   };
 
   // Run the builder initialization only ONCE per mount. The URL is rewritten
@@ -584,6 +583,18 @@ function replaceImagesInComponents(components: any[]): any[] {
 
 
 
+  const archivePreviousDraft = async (template: NonNullable<typeof currentTemplate>) => {
+    if (!template.isUserCreated || isLocalDraftId(template.id)) return;
+    const { components, optionMode, optionSubMode, option2Components, option3Components, preheaderText } = template;
+    try {
+      await firebaseService.saveTemplateVersion(template.id, "Before draft save", {
+        components, optionMode, optionSubMode, option2Components, option3Components, preheaderText,
+      }, "draft");
+    } catch {
+      toast.warning("Draft saved. The previous version could not be archived.");
+    }
+  };
+
   const handleSaveComponentChanges = async () => {
     if (!currentTemplate) return false;
 
@@ -608,8 +619,8 @@ function replaceImagesInComponents(components: any[]): any[] {
           option2Components,
           option3Components,
           preheaderText,
-          updatedAt: new Date(),
-        }
+        },
+        currentTemplate.updatedAt,
       );
 
       if (!updatedTemplate) throw new Error('Failed to save emailer');
@@ -625,26 +636,13 @@ function replaceImagesInComponents(components: any[]): any[] {
         editor.checkForChanges();
       }
 
-      if (isLocalDraftId(updatedTemplate.id)) {
-        toast.info("Draft saved on this browser only.");
-      } else if (currentTemplate.isUserCreated) {
-        try {
-          await firebaseService.saveTemplateVersion(currentTemplate.id, "Before draft save", {
-            components: currentTemplate.components,
-            optionMode: currentTemplate.optionMode,
-            optionSubMode: currentTemplate.optionSubMode,
-            option2Components: currentTemplate.option2Components,
-            option3Components: currentTemplate.option3Components,
-            preheaderText: currentTemplate.preheaderText,
-          });
-        } catch {
-          toast.warning("Draft saved. The previous version could not be archived.");
-        }
-      }
+      if (isLocalDraftId(updatedTemplate.id)) toast.info("Draft saved on this browser only.");
+      else await archivePreviousDraft(currentTemplate);
       return true;
     } catch (error) {
       console.error("Failed to save component changes:", error);
-      alert("Failed to save changes. Please try again.");
+      if (error instanceof TemplateRevisionConflictError) offerConflictCopy(error);
+      else toast.error("Failed to save changes. Please try again.");
       return false;
     } finally {
       setSaving(false);
@@ -662,7 +660,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       const normalizedName = name.trim().toLowerCase();
       const existingTemplates = await firebaseService.getAllTemplates();
       const duplicate = existingTemplates.some((template) =>
-        template.id !== currentTemplate?.id &&
+        (saveConflictCopy || template.id !== currentTemplate?.id) &&
         template.name.trim().toLowerCase() === normalizedName &&
         matchesBrand(template, brand)
       );
@@ -674,7 +672,7 @@ function replaceImagesInComponents(components: any[]): any[] {
 
       let savedTemplate;
  
-      if (isEdit && currentTemplate) {
+      if (isEdit && currentTemplate && !saveConflictCopy) {
         savedTemplate = await firebaseService.updateTemplate(
           currentTemplate.id,
           {
@@ -688,7 +686,8 @@ function replaceImagesInComponents(components: any[]): any[] {
             option2Components,
             option3Components,
             preheaderText,
-          }
+          },
+          currentTemplate.updatedAt,
         );
       } else {
         savedTemplate = await firebaseService.createTemplate({
@@ -719,7 +718,12 @@ function replaceImagesInComponents(components: any[]): any[] {
         window.history.replaceState({}, "", newUrl);
       }
 
+      if (isEdit && currentTemplate && !saveConflictCopy && hasComponentChanges) {
+        await archivePreviousDraft(currentTemplate);
+      }
+
       setSaveTemplateDialog(false);
+      setSaveConflictCopy(false);
       // If there was pending navigation after save, execute it
       if (pendingNavigation) {
         clearAll();
@@ -734,7 +738,8 @@ function replaceImagesInComponents(components: any[]): any[] {
       // Otherwise just stay in builder — no extra prompt
     } catch (error) {
       console.error("Failed to save template:", error);
-      alert("Failed to save template. Please try again.");
+      if (error instanceof TemplateRevisionConflictError) offerConflictCopy(error);
+      else toast.error("Failed to save template. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -975,8 +980,8 @@ if (activeSelectedId) {
               </Button>
             )}
 
-            {currentTemplate?.isUserCreated && isEdit && !isWorkingCopy && (
-              <Button variant="outline" size="sm" onClick={() => void refreshVersions()} title="Version history"
+            {currentTemplate?.isUserCreated && isEdit && !isWorkingCopy && !isLocalDraftId(currentTemplate.id) && (
+              <Button variant="outline" size="sm" onClick={() => setVersionDialogOpen(true)} disabled={saving} title="Version history"
                 aria-label="Version history" className="h-7 w-7 p-0">
                 <HistoryIcon className="w-3.5 h-3.5" />
               </Button>
@@ -1232,11 +1237,13 @@ if (activeSelectedId) {
         open={saveTemplateDialog}
         onClose={() => {
           setSaveTemplateDialog(false);
+          setSaveConflictCopy(false);
           setCreateVsbAfterSave(false);
         }}
         onSave={handleSaveTemplate}
         initialName={
-          isWorkingCopy && urlTemplateName
+          saveConflictCopy && currentTemplate ? `${currentTemplate.name} (Copy)`
+            : isWorkingCopy && urlTemplateName
             ? `${urlTemplateName} (Copy)`
             : currentTemplate?.name || workingCopySource?.name || ""
         }
@@ -1249,7 +1256,7 @@ if (activeSelectedId) {
         initialBrand={
           (currentTemplate?.brand || workingCopySource?.brand || selectedBrand) as any
         }
-        isEditing={isEdit && !!currentTemplate}
+        isEditing={isEdit && !!currentTemplate && !saveConflictCopy}
       />
 
       {/* Unsaved Changes Dialog */}
@@ -1271,35 +1278,16 @@ if (activeSelectedId) {
         onSelectMode={handleModeSelect}
       />
 
-      <Dialog open={versionDialogOpen} onOpenChange={open => { if (!versionBusy) setVersionDialogOpen(open); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Version history</DialogTitle>
-            <DialogDescription>Draft saves archive the previous saved version. You can also name a snapshot of the current draft. Loading a version puts it back in your draft for review.</DialogDescription>
-          </DialogHeader>
-          <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void saveVersion(); }}>
-            <input aria-label="Version name" className="flex-1 rounded-md border px-3 text-sm" required maxLength={100}
-              value={versionName} onChange={event => setVersionName(event.target.value)} />
-            <Button type="submit" disabled={versionBusy || !versionName.trim()}>Save version</Button>
-          </form>
-          {versionError && <p role="alert" className="text-sm text-red-600">{versionError}</p>}
-          <div className="space-y-2 overflow-auto max-h-64">
-            {versionBusy && <p className="text-sm text-gray-500" role="status">Loading versions…</p>}
-            {!versionBusy && !versionError && versions.length === 0 && <p className="text-sm text-gray-500">No saved versions yet.</p>}
-            {versions.map(version => (
-              <div key={version.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{version.name}</p>
-                  <p className="text-xs text-gray-500">{version.savedAt?.toLocaleString()}</p>
-                </div>
-                <Button type="button" variant="outline" size="sm" disabled={versionBusy} onClick={() => restoreVersion(version.content)}>
-                  Load into draft
-                </Button>
-              </div>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {versionDialogOpen && currentTemplate && (
+        <VersionHistoryDialog
+          key={currentTemplate.id}
+          templateId={currentTemplate.id}
+          templateName={currentTemplate.name}
+          onClose={() => setVersionDialogOpen(false)}
+          onSave={saveVersion}
+          onRestore={restoreVersion}
+        />
+      )}
 
       {/* Email Preview Modal */}
       <EmailPreviewModal

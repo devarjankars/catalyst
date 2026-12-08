@@ -31,9 +31,12 @@ export type EmailTemplateVersionContent = Pick<EmailTemplate,
   "components" | "preheaderText" | "optionMode" | "optionSubMode" | "option2Components" | "option3Components"
 >
 
+export type EmailTemplateVersionKind = "named" | "draft" | "restore"
+
 export interface EmailTemplateVersion {
   id: string
   name: string
+  kind: EmailTemplateVersionKind
   savedAt: Date | null
   content: EmailTemplateVersionContent
 }

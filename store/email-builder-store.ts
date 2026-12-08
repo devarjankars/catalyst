@@ -22,14 +22,8 @@ interface EditorSnapshot {
 function deleteByIdRecursive(components: any[], targetId: string): any[] {
   return components
     .map(comp => {
-      // If this is the target component, do something before deletion
-      if (comp.id === targetId) {
-        if (comp.type === "image") {
-          // e.g., delete file or perform cleanup
-          firebaseService.deleteImage(comp.src)
-        }
-        return null; // mark for removal
-      }
+      // Removing a block keeps shared assets available to saved versions and Undo.
+      if (comp.id === targetId) return null
 
       // Recurse into children
       if (Array.isArray(comp.children) && comp.children.length > 0) {
