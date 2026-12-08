@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2, Minus, Plus } from "lucide-react";
+import { Eye, ArrowLeft, Save, FileText, RotateCcw, Lock, LayoutTemplate, Undo2, Redo2, HistoryIcon, Pencil, Check, X, ChevronRight, ArrowUp, ArrowDown, Trash2, Minus, Plus, PanelsTopLeft, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
 import { firebaseService, isLocalDraftId, TemplateRevisionConflictError } from "@/services/firebase-service";
@@ -1023,8 +1023,9 @@ if (activeSelectedId) {
 
           {/* Components panel */}
           {!previewMode && (
-            <aside aria-label="Component library" className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white">
-              <div className="shrink-0 border-b border-slate-200 px-4 py-3">
+            <aside aria-label="Component library" className="eb-sidebar flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-slate-50">
+              <div className="eb-sidebar-heading">
+                <PanelsTopLeft className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-slate-900">Components</h2>
               </div>
               <ComponentPalette
@@ -1163,8 +1164,9 @@ if (activeSelectedId) {
 
           {/* Right Panel: Properties */}
           {!previewMode && (
-            <aside aria-label="Properties" className="eb-properties flex w-[304px] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50">
-              <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-3">
+            <aside aria-label="Properties" className="eb-sidebar eb-properties flex w-[304px] shrink-0 flex-col overflow-hidden border-l border-slate-200 bg-slate-50">
+              <div className="eb-sidebar-heading">
+                <SlidersHorizontal className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 <h2 className="text-sm font-semibold text-slate-900">Properties</h2>
               </div>
 

@@ -1,11 +1,11 @@
-﻿"use client"
+"use client"
 
 export const dynamic = 'force-dynamic'
 
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
 import { useRouter } from "next/navigation"
 import {
+  ArrowUpRight,
   Mail,
   RectangleHorizontal,
   BarChart2,
@@ -55,39 +55,28 @@ export default function LandingPage() {
 
   return (
     <>
-      <div className="w-full min-h-screen flex items-start justify-center bg-neutral-100 pt-10">
-        <div className="w-[80%] max-w-4xl grid grid-cols-3 gap-5 p-4">
-          {tools.map(({ label, icon: Icon, onClick }) => (
-            <Card
-              key={label}
-              onClick={onClick}
-              className="
-                group relative bg-[#111111] border border-[#2a2a2a] rounded-2xl
-                overflow-hidden transition-all duration-300
-                cursor-pointer
-                hover:-translate-y-1 hover:border-[#E12A29]
-                hover:shadow-[0_12px_32px_rgba(225,42,41,0.18)]
-                [&:nth-child(4)]:col-start-1
-                [&:nth-child(5)]:col-start-2
-              "
-            >
-              {/* Red top accent bar */}
-              <div className="absolute top-0 left-0 right-0 h-[3px] bg-[#E12A29] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-              <CardContent className="flex items-center gap-4 p-7">
-                {/* Icon container */}
-                <div className="w-12 h-12 flex items-center justify-center rounded-xl bg-[#E12A29]/10 border border-[#E12A29]/25 group-hover:bg-[#E12A29]/20 transition-colors duration-300">
-                  <Icon className="w-6 h-6 text-[#E12A29]" strokeWidth={1.8} />
-                </div>
-
-                <span className="text-[20px] tracking-widest uppercase text-white group-hover:text-[#E12A29] transition-colors duration-300">
-                  {label}
+      <section aria-labelledby="workspace-tools" className="min-h-full bg-slate-50 px-5 py-10 sm:px-8 sm:py-14">
+        <div className="mx-auto max-w-5xl">
+          <h1 id="workspace-tools" className="mb-5 text-2xl font-semibold tracking-tight text-slate-950">Tools</h1>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {tools.map(({ label, icon: Icon, onClick }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                aria-haspopup={label === "Emailer" ? "dialog" : undefined}
+                className="group flex min-h-20 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 motion-reduce:transition-none"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-700">
+                  <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
-              </CardContent>
-            </Card>
-          ))}
+                <span className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{label}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-700" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Brand selection modal — shown when the user clicks "Emailer" */}
       <BrandSelectionModal
