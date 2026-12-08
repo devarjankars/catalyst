@@ -1,12 +1,15 @@
 "use client"
-import { forwardRef, useEffect, useState } from "react"
+import { forwardRef, useEffect, useRef, useState } from "react"
 import { useDrop } from "react-dnd"
+import { Layout } from "lucide-react"
 import { EmailComponentRenderer } from "./email-component-renderer"
 import type { EmailComponent } from "@/types/email-builder"
 
 interface EmailCanvasProps {
   components: EmailComponent[]
   selectedComponent: string | null
+  batchSelection?: readonly string[]
+  onDropSelection?: (ids: string[], index: number) => void
   onSelectComponent: (id: string | null) => void
   onUpdateComponent: (id: string, updates: Partial<EmailComponent>) => void
   onDeleteComponent: (id: string) => void
@@ -14,6 +17,10 @@ interface EmailCanvasProps {
   previewMode: boolean
   duplicateComponent: (id: string) => void
   addComponent: (component: EmailComponent, index?: number) => void
+  canvasWidth?: number
+  isLockedMode?: boolean
+  showCopyToOption?: boolean
+  onCopyToOptions?: () => void
 }
 
 export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
@@ -21,6 +28,8 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     {
       components,
       selectedComponent,
+      batchSelection,
+      onDropSelection,
       onSelectComponent,
       onUpdateComponent,
       onDeleteComponent,
@@ -28,126 +37,143 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
       previewMode,
       duplicateComponent,
       addComponent,
+      canvasWidth,
+      isLockedMode = false,
+      showCopyToOption,
+      onCopyToOptions,
     },
     ref,
   ) => {
-    const [dropIndicator, setDropIndicator] = useState<{ index: number; position: "top" | "bottom" } | null>(null)
+    const [dropIndex, setDropIndex] = useState<number | null>(null)
+    const dropIndexRef = useRef<number | null>(null)
+    // Stable inner ref used by drop/hover handlers — avoids stale forwardRef reads
+    const canvasInnerRef = useRef<HTMLDivElement | null>(null)
+
+    const setDropIndexBoth = (idx: number | null) => {
+      dropIndexRef.current = idx
+      setDropIndex(idx)
+    }
+
+    const computeDropIndex = (clientY: number, canvasEl: HTMLElement): number => {
+      const componentElements = canvasEl.querySelectorAll(":scope > [data-component-id], :scope > [data-section-id]")
+      let idx = components.length
+
+      for (let i = 0; i < componentElements.length; i++) {
+        const el = componentElements[i] as HTMLElement
+        const rect = el.getBoundingClientRect()
+        const midY = rect.top + rect.height / 2
+        if (clientY < midY) {
+          idx = i
+          break
+        } else {
+          idx = i + 1
+        }
+      }
+
+      return Math.max(0, Math.min(idx, components.length))
+    }
+
+    const accepts = (item: { fromPalette?: boolean; parentId?: string }) =>
+      !isLockedMode && !previewMode && (!!item.fromPalette || (item.parentId === "root" && !!onDropSelection))
 
     const [{ isOver }, drop] = useDrop({
       accept: "component",
+      canDrop: accepts,
       drop: (item: any, monitor) => {
-        if (monitor.didDrop()) return // Prevent handling if already handled by child
+        if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
 
+        const pointer = monitor.getClientOffset()
+        const canvas = canvasInnerRef.current
+        const finalIndex = pointer && canvas ? computeDropIndex(pointer.y, canvas) : dropIndexRef.current ?? components.length
         if (item.fromPalette) {
-          // Use the drop indicator position if available, otherwise append to end
-          const dropIndex = dropIndicator?.index ?? components.length
-
-          // Create the component with proper ID
           const newComponent = {
             ...item,
-            id: Date.now().toString(),
-            // Generate unique IDs for nested components if they exist
+            id: `${item.type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             children: item.children?.map((child: any) => ({
               ...child,
               id: `${child.type}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             })),
           }
-
-          addComponent(newComponent, dropIndex)
-          setDropIndicator(null)
-          return { dropZone: "canvas", dropIndex, dropElement: ref?.current, handled: true }
+          addComponent(newComponent, finalIndex)
+          setDropIndexBoth(null)
+          onSelectComponent(newComponent.id)
+          return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
         }
-        return { dropZone: "canvas", dropElement: ref?.current }
+        onDropSelection?.(item.groupIds ?? [item.id], finalIndex)
+        setDropIndexBoth(null)
+        return { dropZone: "canvas", dropIndex: finalIndex, handled: true }
       },
       hover: (item: any, monitor) => {
-        if (!item.fromPalette) return;
+        if (!accepts(item)) return
+        const clientOffset = monitor.getClientOffset()
+        const canvasEl = canvasInnerRef.current
+        if (!clientOffset || !canvasEl) return
 
-        const clientOffset = monitor.getClientOffset();
-        if (clientOffset && ref?.current) {
-          const canvasRect = ref.current.getBoundingClientRect();
+        // Component wrappers also receive hover events for reordering.
+        // Reserve the insertion indicator for the section only over a real drop zone.
+        const target = document.elementFromPoint(clientOffset.x, clientOffset.y)
+        if (item.fromPalette && item.type !== "section" && target?.closest("[data-section-drop-zone]")) {
+          if (dropIndexRef.current !== null) setDropIndexBoth(null)
+          return
+        }
 
-          // Ignore if mouse is too far outside the canvas
-          const buffer = 50; // Optional: allow some leeway
-          if (
-            clientOffset.y < canvasRect.top - buffer ||
-            clientOffset.y > canvasRect.bottom + buffer
-          ) {
-            setDropIndicator(null);
-            return;
-          }
+        const canvasRect = canvasEl.getBoundingClientRect()
+        if (
+          clientOffset.y < canvasRect.top - 50 ||
+          clientOffset.y > canvasRect.bottom + 50
+        ) {
+          setDropIndexBoth(null)
+          return
+        }
 
-          const dropY = clientOffset.y - canvasRect.top;
-
-          let dropIndex = components.length;
-          let position: "top" | "bottom" = "top";
-
-          const componentElements = ref.current.querySelectorAll("[data-component-id]");
-
-          if (componentElements.length > 0) {
-            for (let i = 0; i < componentElements.length; i++) {
-              const element = componentElements[i] as HTMLElement;
-              const elementRect = element.getBoundingClientRect();
-              const elementMidY = elementRect.top - canvasRect.top + elementRect.height / 2;
-
-              if (dropY < elementMidY) {
-                dropIndex = i;
-                position = "top";
-                break;
-              }
-            }
-          }
-
-          // Clamp the dropIndex between 0 and components.length
-          dropIndex = Math.max(0, Math.min(dropIndex, components.length));
-
-          setDropIndicator({ index: dropIndex, position });
+        const newIndex = computeDropIndex(clientOffset.y, canvasEl)
+        if (dropIndexRef.current !== newIndex) {
+          setDropIndexBoth(newIndex)
         }
       },
       collect: (monitor) => ({
-        isOver: monitor.isOver({ shallow: true }),
+        isOver: monitor.isOver() && monitor.canDrop(),
       }),
     })
 
+    // Clear indicator when drag leaves canvas entirely
     useEffect(() => {
-  if (!isOver) {
-    setDropIndicator(null);
-  }
-}, [isOver]);
+      if (!isOver) setDropIndexBoth(null)
+    }, [isOver])
 
-    // Section operations
     const handleAddToSection = (sectionId: string, component: EmailComponent, index?: number) => {
       const newComponent = { ...component, id: Date.now().toString() }
-
-      onUpdateComponent(sectionId, {
-        children: components.find((c) => c.id === sectionId)?.children
-          ? index !== undefined
-            ? [
-                ...components.find((c) => c.id === sectionId)!.children!.slice(0, index),
-                newComponent,
-                ...components.find((c) => c.id === sectionId)!.children!.slice(index),
-              ]
-            : [...components.find((c) => c.id === sectionId)!.children!, newComponent]
-          : [newComponent],
-      })
+      
+      // Find the section/column recursively (handles nested columns in multi-column sections)
+      const targetSection = getSectionRecursively(sectionId, components)
+      const currentChildren = targetSection?.children || []
+      
+      const updatedChildren = index !== undefined
+        ? [
+            ...currentChildren.slice(0, index),
+            newComponent,
+            ...currentChildren.slice(index),
+          ]
+        : [...currentChildren, newComponent]
+      
+      onUpdateComponent(sectionId, { children: updatedChildren })
     }
 
     const handleMoveWithinSection = (sectionId: string, dragIndex: number, hoverIndex: number) => {
-      const section = components.find((c) => c.id === sectionId)
-      if (!section?.children) return
-
+      const section = getSectionRecursively(sectionId, components)
+      if (!section?.children || !section.children[dragIndex] || !section.children[hoverIndex]) return
       const newChildren = [...section.children]
       const draggedComponent = newChildren[dragIndex]
       newChildren.splice(dragIndex, 1)
       newChildren.splice(hoverIndex, 0, draggedComponent)
-
       onUpdateComponent(sectionId, { children: newChildren })
     }
 
-    const getSectionREcursively = (id: string, comps: EmailComponent[]): EmailComponent | null => {
+    const getSectionRecursively = (id: string, comps: EmailComponent[]): EmailComponent | null => {
       for (const comp of comps) {
         if (comp.id === id) return comp
         if (comp.children) {
-          const found = getSectionREcursively(id, comp.children)
+          const found = getSectionRecursively(id, comp.children)
           if (found) return found
         }
       }
@@ -155,103 +181,92 @@ export const EmailCanvas = forwardRef<HTMLDivElement, EmailCanvasProps>(
     }
 
     const handleUpdateChild = (sectionId: string, childId: string, updates: Partial<EmailComponent>) => {
-      const section = getSectionREcursively(sectionId, components)
-      
+      const section = getSectionRecursively(sectionId, components)
       if (!section?.children) return
-
-      const newChildren = section?.children.map((child) => (child.id === childId ? { ...child, ...updates } : child))
-
+      const newChildren = section.children.map((child) => (child.id === childId ? { ...child, ...updates } : child))
       onUpdateComponent(sectionId, { children: newChildren })
     }
 
     const handleDeleteChild = (sectionId: string, childId: string) => {
-      console.log(`Deleting child ${childId} from section ${sectionId}`);
-      const section = components.find((c) => c.id === sectionId)
-      
       onDeleteComponent(childId)
     }
 
     return (
-      <div className="flex justify-center">
+      <div className="flex w-full justify-center">
         <div
           ref={(node) => {
+            canvasInnerRef.current = node
             drop(node)
-            if (ref && typeof ref === "function") {
-              ref(node)
-            } else if (ref) {
-              ref.current = node
-            }
+            if (ref && typeof ref === "function") ref(node)
+            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
           }}
-          className={`
-            bg-white shadow-lg max-w-2xl w-full min-h-[600px] relative pb-10
-            ${isOver ? "ring-2 ring-blue-500" : ""}
-            ${previewMode ? "" : "border-2 border-dashed border-gray-300"}
-          `}
-          style={{ width: "600px" }}
+          className={`bg-white shadow-sm ring-1 ring-gray-200 w-full max-w-[600px] min-h-[600px] relative pb-10 rounded-md transition-shadow ${isOver ? "ring-2 ring-blue-400 shadow-lg" : ""}`}
           onClick={() => !previewMode && onSelectComponent(null)}
-          onDragLeave={() => setDropIndicator(null)}
         >
-              {
-                components.length === 0 && !isOver && <div className="h-full flex flex-col justify-center items-center text-gray-400">
-                  <p>Drag a component from component pallet to start building </p>
-                </div>
-              }
-              
+          {components.length === 0 && !isOver && (
+            <div className="flex min-h-[400px] flex-col items-center justify-center gap-3 text-center px-6 py-16">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 ring-1 ring-gray-200">
+                <Layout className="h-6 w-6 text-gray-400" />
+              </div>
+              <div>
+                <p className="font-medium text-gray-700">Your email is empty</p>
+                <p className="text-sm text-gray-400">
+                  Drag a component from the left panel to start building
+                </p>
+              </div>
+            </div>
+          )}
 
-              {components.map((component, index) => (
-                <>
-               
-                {dropIndicator?.index === index && isOver && !previewMode  && (
-                  <div className="h-2 border border-dashed border-blue-500 mx-4 min-h-[5vh] rounded-sm opacity-75 my-2 shadow-lg relative flex align-center justify-center">
-                        {/* <div className="absolute left-1/2 transform -translate-x-1/2 -top-1 w-3 h-3 bg-blue-500 rounded-full"></div> */}
-                        <p className="text-center text-sm text-blue-500 absolute top-2 left-1/2 transform -translate-x-1/2 font-medium">drop here</p>
-                      </div>
-                  )}
-                <div key={component.id} className="relative">
-                  
-                  <EmailComponentRenderer
-                    component={component}
-                    index={index}
-                    isSelected={selectedComponent === component.id}
-                    onSelect={() => !previewMode && onSelectComponent(component.id)}
-                    onUpdate={(updates) => onUpdateComponent(component.id, updates)}
-                    onDelete={() => onDeleteComponent(component.id)}
-                    onMove={onMoveComponent}
-                    onAddToSection={handleAddToSection}
-                    onMoveWithinSection={handleMoveWithinSection}
-                    onUpdateChild={handleUpdateChild}
-                    onDeleteChild={handleDeleteChild}
-                    onSelectChild={onSelectComponent}
-                    selectedComponent={selectedComponent}
-                    previewMode={previewMode}
-                    totalComponents={components.length}
-                    onDuplicate={() => duplicateComponent(component.id)}
-                  />
+          {components.map((component, index) => {
+            if (!component) return null
+            return (
+              <div
+                key={component.id || index}
+                className={`relative ${component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation" ? "" : "mb-2"}`}
+                data-component-id={component.id}
+              >
+                {/* Drop indicator line ABOVE this component */}
+                {dropIndex === index && isOver && !previewMode && (
+                  <div className="pointer-events-none absolute inset-x-3 top-0 z-10 h-[3px] -translate-y-1/2 rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
+                )}
+                <EmailComponentRenderer
+                  component={component}
+                  index={index}
+                  isSelected={selectedComponent === component.id}
+                  onSelect={() => !previewMode && onSelectComponent(component.id)}
+                  onUpdate={(updates) => onUpdateComponent(component.id, updates)}
+                  onDelete={() => onDeleteComponent(component.id)}
+                  onMove={onMoveComponent}
+                  onAddToSection={handleAddToSection}
+                  onMoveWithinSection={handleMoveWithinSection}
+                  onUpdateChild={handleUpdateChild}
+                  onDeleteChild={handleDeleteChild}
+                  onSelectChild={onSelectComponent}
+                  selectedComponent={selectedComponent}
+                  batchSelection={batchSelection}
+                  onDropSelection={onDropSelection}
+                  previewMode={previewMode}
+                  totalComponents={components.length}
+                  onDuplicate={() => duplicateComponent(component.id)}
+                  isLockedMode={isLockedMode && component.type !== "header-image"}
+                  showCopyToOption={showCopyToOption}
+                  onCopyToOptions={onCopyToOptions}
+                />
+              </div>
+            )
+          })}
 
-                  
-                  
-                </div>
-                </>
-              ))}
+          {/* Drop indicator line AFTER last component */}
+          {dropIndex === components.length && isOver && !previewMode && (
+            <div className="pointer-events-none absolute inset-x-3 z-10 h-[3px] rounded-full bg-blue-500 shadow-sm shadow-blue-300" />
+          )}
 
-              {/* Final drop indicator */}
-              {dropIndicator?.index === components.length && isOver && !previewMode && (
-                <div className="h-2 border border-dashed border-blue-500 mx-4 min-h-[5vh] rounded-sm opacity-75 my-2 shadow-lg relative flex align-center justify-center">
- 
-                      <p className="text-center text-sm text-blue-500 absolute top-2 left-1/2 transform -translate-x-1/2 font-medium">drop here </p>
-                </div>
-              )}
-
-              {/* Global drop overlay when dragging */}
-              {isOver && !previewMode && (
-                <div className="absolute inset-0 bg-blue-50 bg-opacity-30 border-2 border-blue-400 border-dashed rounded-md pointer-events-none">
-                  <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white px-3 py-1 rounded-full text-sm font-medium">
-                    Drop correctly on the dropzone indicated
-                  </div>
-                </div>
-              )}
-            
-       
+          {/* Empty canvas hint */}
+          {components.length === 0 && isOver && !previewMode && (
+            <div className="mx-4 mb-4 flex min-h-[120px] items-center justify-center rounded-lg border-2 border-dashed border-blue-400 bg-blue-50/60">
+              <p className="text-sm font-medium text-blue-500">Drop here</p>
+            </div>
+          )}
         </div>
       </div>
     )

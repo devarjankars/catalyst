@@ -1,5 +1,6 @@
 'use client'
-import React from 'react'
+import React , {useState} from 'react'
+import { useRouter } from "next/navigation"
 import {
   Table,
   TableBody,
@@ -15,8 +16,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Ellipsis, Folder } from 'lucide-react'
+import DeleteTaskDialog from '@/components/confirmation-modal'
 
-const tasks = [
+const alltasks = [
                     {
                         task_id:"01",
                         taskname:"MAT-US_ELA-930456",
@@ -25,7 +27,7 @@ const tasks = [
                         template_name:"MAT-US_ELA-930456",
                         resources:["Darshan","Kavya"],
                         createdOn:"10-02-2224",
-                        dueDtae:"10-03-2224",
+                        dueDate:"10-03-2224",
                         priority:"high",
                         type:"RTE",
                         status:"In progress"
@@ -38,14 +40,21 @@ const tasks = [
                         template_name:"MAT-US_ELA-930457",
                         resources:["Darshan","Kavya"],
                         createdOn:"15-02-2224",
-                        dueDtae:"15-03-2224",
+                        dueDate:"15-03-2224",
                         priority:"medium",
                         type:"RTE",
                         status:"In progress"
                     },
                 ]
 export default function Tasktable() {
-
+    const router = useRouter();
+    const [tasks , setTasks] = useState(alltasks);
+    const [isDialogOpen, setIsDialogOpen] = useState<{open: boolean; t_id: string;}>({open : false , t_id: "" });
+    const handleDelete = () => {
+        const newTask =  tasks.filter(task => task.task_id != isDialogOpen.t_id);
+        setTasks(newTask);
+        setIsDialogOpen({open : false , t_id:""})
+    }
   return (
     <div>
       <Table>
@@ -61,9 +70,9 @@ export default function Tasktable() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-              {tasks.map((task) => (
+              {tasks?.map((task) => (
                 <TableRow key={task.task_id}>
-                <TableCell className="flex gap-5 items-center">
+                <TableCell className="flex gap-5 items-center cursor-pointer" onClick={()=>router.push(`/dashboard/tasks/${task.task_id}`)}>
                     <Folder />
                     <p>{task.taskname}</p>
                 </TableCell>
@@ -77,14 +86,14 @@ export default function Tasktable() {
                     <p>{task.status}</p>
                 </TableCell>
                 <TableCell>{task.priority}</TableCell>
-                <TableCell>{task.dueDtae}</TableCell>
+                <TableCell>{task.dueDate}</TableCell>
                 <TableCell className='text-center'>
                     <Popover>
                     <PopoverTrigger><Ellipsis /></PopoverTrigger>
                     <PopoverContent className='w-max p-2'>
                         <div className='p-1'>Edit Details</div>
                         <div className='p-1'>Edit User</div>
-                        <div className='p-1 border-t mt-2'>Move to Trash</div>
+                        <div className='p-1 border-t mt-2' onClick={() => setIsDialogOpen({open : true , t_id :task.task_id  })}>Move to Trash</div>
                     </PopoverContent>
                     </Popover>
                 </TableCell>
@@ -119,6 +128,7 @@ export default function Tasktable() {
                 </TableRow> */}
             </TableBody>
         </Table>
+        <DeleteTaskDialog open={isDialogOpen.open} onConfirm={() => {handleDelete()}} onCancel={() => setIsDialogOpen({open : false , t_id:""})} />
     </div>
   )
 }

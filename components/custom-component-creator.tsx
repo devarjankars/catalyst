@@ -19,6 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
+import type { BrandId } from "@/types/template";
 import type { EmailComponent } from "@/types/email-builder";
 import { Textarea } from "./ui/textarea";
 import { toast } from "sonner";
@@ -26,7 +27,7 @@ import { useEmailBuilderStore } from "@/store/email-builder-store";
 
 
 
-export function CustomComponentCreator() {
+export function CustomComponentCreator({ brand }: { brand: BrandId }) {
   const [isOpen, setIsOpen] = useState(false);
   const [componentName, setComponentName] = useState("");
   const [componentType, setComponentType] = useState<
@@ -48,8 +49,8 @@ export function CustomComponentCreator() {
       
 
       const isTableHTML =
-    /^<table[\s\S]*<\/table>$/.test(html) ||
-    (html?.startsWith("<tr") && html?.includes("</tr>"));
+    /^<table[\s\S]*<\/table>$/.test(html || "") ||
+    ((html || "").startsWith("<tr") && (html || "").includes("</tr>"));
 
         if(html && !isTableHTML){
           toast.error("Enter valid code")
@@ -65,8 +66,9 @@ export function CustomComponentCreator() {
       name: componentName,
       isCustom: true,
       padding: "16px",
+      category: "user-created",
       ...componentProps,
-    };
+    } as unknown as EmailComponent;
 
     // Set default props based on type
     switch (componentType) {
@@ -94,7 +96,7 @@ export function CustomComponentCreator() {
     }
 
 
-    addCustomComponent(newComponent)
+    addCustomComponent(newComponent, brand)
     setIsOpen(false);
     setComponentName("");
     setComponentProps({});

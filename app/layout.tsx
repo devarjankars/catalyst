@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
-import { GeistSans } from 'geist/font/sans'
-import { GeistMono } from 'geist/font/mono'
 import './globals.css'
+import { getEmailFontFaceCss } from '@/lib/email-fonts'
 import { Toaster } from 'sonner'
+import AppShell from '@/components/app-shell'
 
 export const metadata: Metadata = {
-  title: 'Email Builder',
-  description: 'Build responsive email templates with ease using our intuitive drag-and-drop interface.',
-
+  title: 'Cipher | AI-Enabled Content Platform for Healthcare | MedTrix',
+  description: 'Cipher is MedTrix’s AI-enabled platform for pharma and healthcare content creation, digital production, and review workflows.',
+  icons: {
+    icon: '/Medtrixlogo.png',
+  },
 }
 
 export default function RootLayout({
@@ -16,13 +18,13 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
-        <style></style>
+        <style dangerouslySetInnerHTML={{ __html: getEmailFontFaceCss("") }} />
       </head>
-      <body>
-        {children}
-        <Toaster richColors={true} position='top-center'/>
+      <body suppressHydrationWarning className="h-screen overflow-hidden">
+        <AppShell>{children}</AppShell>
+        <Toaster richColors={true} position='top-center' />
       </body>
     </html>
   )

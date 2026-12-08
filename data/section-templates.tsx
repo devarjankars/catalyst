@@ -1,4 +1,4 @@
-import { Layout, Columns, LayoutGrid } from "lucide-react"
+import { Layout, Columns2, Columns3, Columns4, Grid2X2, Grid3X3, LayoutGrid } from "lucide-react"
 
 export const sectionTemplates = [
   {
@@ -8,7 +8,8 @@ export const sectionTemplates = [
     defaultProps: {
       children: [],
       backgroundColor: "#ffffff",
-      padding: "20px",
+      // padding: "20px",
+      // padding: "20px",
       borderRadius: "0px",
       direction: "column",
       maxWidth: "100%",
@@ -18,14 +19,14 @@ export const sectionTemplates = [
   {
     type: "section",
     label: "2 Column Section",
-    icon: Columns,
+    icon: Columns2,
     defaultProps: {
       children: [
         {
           id: "col1",
           type: "section",
           backgroundColor: "#ffffff",
-          padding: "15px",
+          // padding: "15px",
           borderRadius: "4px",
           children: [],
           direction: "column",
@@ -35,7 +36,7 @@ export const sectionTemplates = [
           id: "col2",
           type: "section",
           backgroundColor: "#ffffff",
-          padding: "15px",
+          // padding: "15px",
           borderRadius: "4px",
           children: [],
           direction: "column",
@@ -43,26 +44,26 @@ export const sectionTemplates = [
         },
       ],
       backgroundColor: "#ffffff",
-      padding: "20px",
+      // padding: "20px",
       borderRadius: "0px",
       direction: "row",
       maxWidth: "100%",
       columns: 2,
       columnsType : "equal",
-      gap : "5%"
+      gap : "0px"
     },
   },
   {
     type: "section",
     label: "3 Column Section",
-    icon: Columns,
+    icon: Columns3,
     defaultProps: {
       children: [
         {
           id: "col1",
           type: "section",
-          backgroundColor: "#f8f9fa",
-          padding: "15px",
+          backgroundColor: "#ffffff",
+          // padding: "15px",
           borderRadius: "4px",
           children: [],
           direction: "column",
@@ -71,8 +72,8 @@ export const sectionTemplates = [
         {
           id: "col2",
           type: "section",
-          backgroundColor: "#f8f9fa",
-          padding: "15px",
+          backgroundColor: "#ffffff",
+          // padding: "15px",
           borderRadius: "4px",
           children: [],
           direction: "column",
@@ -81,23 +82,85 @@ export const sectionTemplates = [
         {
           id: "col3",
           type: "section",
-          backgroundColor: "#f8f9fa",
-          padding: "15px",
+          backgroundColor: "#ffffff",
+          // padding: "15px",
           borderRadius: "4px",
           children: [],
           direction: "column",
-          isColumn: true
+          isColumn: true,
         },
       ],
       backgroundColor: "#ffffff",
-      padding: "20px",
+      // padding: "20px",
       borderRadius: "0px",
       direction: "row",
       maxWidth: "100%",
       columns: 3,
       columnType : "equal",
-      gap : "5%"
+      gap : "0px"
     },
   },
-  
+  {
+    type: "section",
+    label: "4 Column Section",
+    icon: Columns4,
+    defaultProps: {
+      children: [
+        { id: "col1", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "25%" },
+        { id: "col2", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "25%" },
+        { id: "col3", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "25%" },
+        { id: "col4", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "25%" },
+      ],
+      backgroundColor: "#ffffff",
+      borderRadius: "0px",
+      direction: "row",
+      maxWidth: "100%",
+      columns: 4,
+      columnType : "equal",
+      gap : "0px"
+    },
+  },
+  {
+    type: "section",
+    label: "5 Column Section",
+    icon: Grid2X2,
+    defaultProps: {
+      children: [
+        { id: "col1", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "20%" },
+        { id: "col2", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "20%" },
+        { id: "col3", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "20%" },
+        { id: "col4", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "20%" },
+        { id: "col5", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "20%" },
+      ],
+      backgroundColor: "#ffffff",
+      borderRadius: "0px",
+      direction: "row",
+      maxWidth: "100%",
+      columns: 5,
+      columnType : "equal",
+      gap : "0px"
+    },
+  },
+  {
+    type: "section",
+    label: "6 Column Section",
+    icon: Grid3X3,
+    defaultProps: {
+      children: [
+        { id: "col1", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+        { id: "col2", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+        { id: "col3", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+        { id: "col4", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+        { id: "col5", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+        { id: "col6", type: "section", backgroundColor: "#ffffff", borderRadius: "4px", children: [], direction: "column", isColumn: true, columnWidth: "16.66%" },
+      ],
+      backgroundColor: "#ffffff",
+      borderRadius: "0px",
+      direction: "row",
+      maxWidth: "100%",
+      columns: 6,
+      columnType : "equal",
+      gap : "0px"
+    },
+  },
 ]

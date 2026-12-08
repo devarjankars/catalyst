@@ -1,94 +1,99 @@
 "use client"
 
-import type React from "react"
-import { useEffect, useState } from "react"
+import React from "react"
+import { useEffect, useRef, useState } from "react"
 import { useDrop } from "react-dnd"
 import type { EmailComponent } from "@/types/email-builder"
 
 interface SectionDropZoneProps {
   sectionId: string
   children: EmailComponent[]
-  onAddToSection: (sectionId: string, component: EmailComponent, index?: number) => void
-  onMoveWithinSection: (sectionId: string, dragIndex: number, hoverIndex: number) => void
+  onAddToSection?: (sectionId: string, component: EmailComponent, index?: number) => void
+  onDropSelection?: (ids: string[], index: number) => void
   onSelect?: (id: string) => void
-  renderChildren: () => React.ReactNode
+  renderSectionChild: (child: EmailComponent, childIndex: number, sectionId: string) => React.ReactNode
   isSelected?: boolean
   previewMode: boolean
   isColumn?: boolean
-  columnCount?: number
+  minHeight?: string
   columnAlignment?: "left" | "center" | "right"
 }
-
 
 export function SectionDropZone({
   onSelect,
   sectionId,
   children,
   onAddToSection,
-  renderChildren,
+  onDropSelection,
+  renderSectionChild,
   previewMode,
   isColumn = false,
-  columnCount = 1,
+  minHeight,
   columnAlignment = "left",
   isSelected,
-
 }: SectionDropZoneProps) {
-  const [dropIndicator, setDropIndicator] = useState<{ index: number; position: "top" | "bottom" } | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const dropRef = useRef<HTMLDivElement | null>(null)
+  // Track last computed index to skip redundant setState calls
+  const lastDropIndex = useRef<number | null>(null)
+
+  const computeDropIndex = (clientY: number) => {
+    const cells = dropRef.current?.querySelectorAll(":scope > div > [data-section-child]");
+    if (!cells) return children.length;
+    for (let i = 0; i < cells.length; i++) {
+      const rect = cells[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) return i;
+    }
+    return children.length;
+  };
+
+  const accepts = (item: { fromPalette?: boolean; type?: string; parentId?: string }) =>
+    item.fromPalette
+      ? item.type !== "section" && !!onAddToSection
+      : item.parentId === sectionId && !!onDropSelection
 
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "component",
+    canDrop: accepts,
     drop: (item: any, monitor) => {
-      if (monitor.didDrop()) return // Prevent double drops
-
-      if (item.fromPalette && typeof onAddToSection === "function" && item.type !== "section") {
-        // Handle palette drops with positioning
-        const dropIndex = dropIndicator?.index ?? children.length
-        onAddToSection(sectionId, item, dropIndex)
-        setDropIndicator(null)
-        return { handled: true, dropZone: "section" }
-      }
+      if (monitor.getDropResult<{ handled?: boolean }>()?.handled) return
+      const pointer = monitor.getClientOffset()
+      const index = pointer ? computeDropIndex(pointer.y) : lastDropIndex.current ?? children.length
+      if (item.fromPalette) onAddToSection?.(sectionId, item, index)
+      else onDropSelection?.(item.groupIds ?? [item.id], index)
+      setDropIndex(null)
+      lastDropIndex.current = null
+      return { handled: true, dropZone: "section" }
     },
     hover: (item: any, monitor) => {
-      if (!item.fromPalette) return
+      if (!accepts(item) || !dropRef.current) return
 
-      const clientOffset = monitor.getClientOffset()
-      const dropTarget = monitor.getDropResult()
+      const pointer = monitor.getClientOffset()
+      if (!pointer || document.elementFromPoint(pointer.x, pointer.y)?.closest("[data-section-drop-zone]") !== dropRef.current) {
+        lastDropIndex.current = null
+        setDropIndex(null)
+        return
+      }
 
-      if (clientOffset && drop.current) {
-        const rect = drop.current.getBoundingClientRect()
-        const dropY = clientOffset.y - rect.top
-
-        // Calculate drop index based on Y position
-        let dropIndex = children.length
-        let position: "top" | "bottom" = "bottom"
-
-        if (children.length > 0) {
-          const childElements = drop.current.querySelectorAll(`[data-section-child="${sectionId}"]`)
-
-          for (let i = 0; i < childElements.length; i++) {
-            const element = childElements[i] as HTMLElement
-            const elementRect = element.getBoundingClientRect()
-            const elementY = elementRect.top - rect.top + elementRect.height / 2
-
-            if (dropY < elementY) {
-              dropIndex = i
-              position = "top"
-              break
-            }
-          }
-        }
-
-        setDropIndicator({ index: dropIndex, position })
+      const newIndex = computeDropIndex(pointer.y)
+      if (lastDropIndex.current !== newIndex) {
+        lastDropIndex.current = newIndex
+        setDropIndex(newIndex)
       }
     },
     collect: (monitor) => ({
-      isOver: monitor.isOver({ shallow: true }),
+      isOver: monitor.isOver({ shallow: false }),
       canDrop: monitor.canDrop(),
     }),
   })
 
+  useEffect(() => {
+    if (isOver) return
+    setDropIndex(null)
+    lastDropIndex.current = null
+  }, [isOver])
+
   if (!onAddToSection) {
-    // Fallback rendering without drop functionality
     return (
       <div className={`relative p-2 ${isColumn ? "min-h-[120px]" : "min-h-[80px]"}`}>
         {children.length === 0 && !previewMode ? (
@@ -96,70 +101,67 @@ export function SectionDropZone({
             {isColumn ? "Column" : "Section content"}
           </div>
         ) : (
-          renderChildren()
+          <div className="flex flex-col gap-2">
+            {children.map((child, i) => (
+              <div key={child.id} data-section-child={sectionId}>
+                {renderSectionChild(child, i, sectionId)}
+              </div>
+            ))}
+          </div>
         )}
       </div>
     )
   }
 
-  // Calculate minimum height based on column count and whether it's a column
-  const minHeight = isColumn ? "min-h-[150px]" : columnCount > 1 ? "min-h-[120px]" : "min-h-[80px]"
+  const minimumClass = minHeight ? "" : isColumn ? "min-h-[150px]" : "min-h-[80px]"
+  const activeColor = isColumn ? "ring-green-400 bg-green-50/40" : "ring-blue-400 bg-blue-50/40"
+  const indicatorColor = isColumn ? "bg-green-500" : "bg-blue-500"
 
   return (
     <div
-      ref={drop}
-      className={`
-        ${minHeight} relative  rounded-md transition-all 
-        ${isOver && canDrop && !previewMode ? `${isColumn ? "bg-green-50 ring-2 ring-green-400" : "bg-blue-50 ring-2 ring-blue-400"} ring-dashed` : ""}
-        ${!previewMode ? `border-2 border-dashed ${  isSelected ? "border-green-500 hover:border-green-300" : "border-gray-200 hover:border-gray-300"}` : ""}
-        ${isColumn ? "flex" : "w-full"}
-        
-      `}
-      style={{
-        textAlign: isColumn ? columnAlignment : "left",
+      ref={(node) => {
+        dropRef.current = node
+        drop(node)
       }}
-      onDragLeave={() => setDropIndicator(null)}
-
-      onClick={(e)=> { 
-        e.stopPropagation();
-        onSelect?.(sectionId)}}
-     
+      data-section-drop-zone={sectionId}
+      className={`
+        ${minimumClass} relative rounded-lg transition-colors duration-150
+        ${isOver && canDrop && !previewMode ? `ring-2 ring-dashed ${activeColor}` : ""}
+        ${!previewMode
+          ? `border border-dashed ${
+              isSelected
+                ? "border-green-400 bg-green-50/40 hover:border-green-500"
+                : "border-gray-200 bg-gray-50/50 hover:border-gray-300 hover:bg-gray-50"
+            }`
+          : ""}
+        ${isColumn ? "flex" : "w-full"}
+      `}
+      style={{ minHeight, textAlign: columnAlignment }}
+      onClick={(e) => { e.stopPropagation(); onSelect?.(sectionId) }}
     >
-        {children?.length === 0 && !previewMode && (
-            <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm font-medium">
-              <div className="text-center">
-                <div className="mb-1">Drop in Column </div>
-              </div>
-            </div> 
-        )}
-
-
-        <div className="relative w-full">
-          {/* Top drop indicator */}
-          {dropIndicator?.index === 0 && dropIndicator.position === "top" && !previewMode && (
-            <div className={`h-1 ${isColumn ? "bg-green-500" : "bg-blue-500"} rounded-full opacity-75 mb-2`} />
-          )}
-
-          {renderChildren()}
-
-          {/* Drop indicators between and after components */}
-          
-          </div>
-
-      {isOver && canDrop && !previewMode && (
-        <div
-          className={`absolute inset-0 ${isColumn ? "bg-green-100 border-green-500" : "bg-blue-100 border-blue-500"} bg-opacity-60 border-2 border-dashed rounded-md flex items-center justify-center z-10`}
-        >
-          <div className="text-center">
-            <span className={`${isColumn ? "text-green-700" : "text-blue-700"} font-semibold text-sm`}>Drop here</span>
-            {isColumn && (
-              <div className={`${isColumn ? "text-green-600" : "text-blue-600"} text-xs mt-1`}>
-                Add to this column ({columnAlignment})
-              </div>
-            )}
-          </div>
+      {children.length === 0 && !previewMode && (
+        <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm font-medium pointer-events-none">
+          <span>Drop here</span>
         </div>
       )}
+
+      <div className="relative w-full">
+        {/* Drop indicators and children rendered together */}
+        {children.map((child, i) => (
+          <React.Fragment key={child.id}>
+            <div data-section-child={sectionId} className="relative mb-2">
+              {isOver && canDrop && dropIndex === i && !previewMode && (
+                <div className={`pointer-events-none absolute inset-x-2 top-0 z-10 h-[3px] -translate-y-1/2 rounded-full ${indicatorColor}`} />
+              )}
+              {renderSectionChild(child, i, sectionId)}
+            </div>
+          </React.Fragment>
+        ))}
+        {/* Drop indicator after last child */}
+        {isOver && canDrop && dropIndex === children.length && !previewMode && (
+          <div className={`mx-2 mt-2 h-[3px] rounded-full ${indicatorColor}`} />
+        )}
+      </div>
     </div>
   )
 }

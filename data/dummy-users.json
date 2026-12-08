@@ -1,0 +1,79 @@
+{
+    "users": [
+        {
+            "userId": "admin1",
+            "userEmail": "stalin.br@medtrixhealthcare.com",
+            "userRole": "admin",
+            "userpassword": "stalin123",
+            "userPermissions": ["write", "read", "modify", "manage_users","manage_projects"],
+            "team": "tech",
+            "tasksAssigned": ["task1", "task2"],
+            "recentTask": {
+                "id": "task1",
+                "title": "Review Code"
+            }
+        },
+        {
+            "userId": "super1",
+            "userEmail": "darshan.t@medtrixhealthcare.com",
+            "userRole": "superadmin",
+             "userpassword": "darshan123",
+            "userPermissions": ["all", "system_config", "user_management"],
+            "team": "tech",
+            "tasksAssigned": ["task3"],
+            "recentTask": {
+                "id": "task3",
+                "title": "System Update"
+            }
+        },
+        {
+            "userId": "content1",
+            "userEmail": "abhishek.b@medtrixhealthcare.com",
+            "userRole": "user",
+             "userpassword": "abhishek123",
+            "userPermissions": ["read", "write"],
+            "team": "content",
+            "tasksAssigned": ["task4"],
+            "recentTask": {
+                "id": "task4",
+                "title": "Write Blog"
+            }
+        },
+        {
+            "userId": "creative1",
+            "userEmail": "bharath.kd@medtrixhealthcare.com",
+            "userRole": "user",
+            "userpassword": "bharath123",
+            "userPermissions": ["read", "asset_library"],
+            "team": "creative",
+            "tasksAssigned": ["task5"],
+            "recentTask": {
+                "id": "task5",
+                "title": "Design Logo"
+            }
+        },
+        {
+            "userId": "qa1",
+            "userEmail": "qa@example.com",
+            "userRole": "user",
+            "userpassword": "userpass",
+            "userPermissions": ["read", "test"],
+            "team": "qa",
+            "tasksAssigned": ["task6"],
+            "recentTask": {
+                "id": "task6",
+                "title": "Test Features"
+            }
+        },
+        {
+            "userId": "admin2",
+            "userEmail": "admin@gmail.com",
+            "userRole": "admin",
+            "userpassword": "admin123",
+            "userPermissions": ["write", "read", "modify", "manage_users", "manage_projects"],
+            "team": "tech",
+            "tasksAssigned": [],
+            "recentTask": null
+        }
+    ]
+}

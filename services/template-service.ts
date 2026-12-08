@@ -97,6 +97,7 @@ class TemplateService {
       name: `${template.name} (Copy)`,
       description: template.description,
       category: template.category,
+      brand: template.brand,
       components: this.deepCloneComponents(template.components),
       isUserCreated: true,
     })
@@ -111,7 +112,9 @@ class TemplateService {
     }
   }
 
-  private getSampleTemplates(): EmailTemplate[] {
+  private getSampleTemplates(): Array<
+    Omit<EmailTemplate, "components"> & { components: any[] }
+  > {
     return [
       {
         id: "sample-1",

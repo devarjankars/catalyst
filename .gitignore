@@ -9,6 +9,7 @@
 
 # production
 /build
+/tmp/
 
 # debug
 npm-debug.log*
@@ -27,3 +28,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 todos.txt
+test.htm
