@@ -24,6 +24,15 @@ export function applyElzonrisIsiSpacing(html: string): string {
   });
 }
 
+function tightenElzonrisBulletGap(html: string): string {
+  // Replace the original percentage-width marker and its extra spacer with
+  // one fixed-width cell so the indent stays the same at every output width.
+  const legacyBulletRow = /(<td\b[^>]*\swidth\s*=\s*["']2%["'][^>]*>)(\s*(?:<(?:span|font|strong|b|em|i|u)\b[^>]*>\s*)*(?:•|&bull;|&#8226;|&#x2022;)(?:\s|&nbsp;|<\/(?:span|font|strong|b|em|i|u)>)*<\/td>)\s*<td\b[^>]*\swidth\s*=\s*["']5["'][^>]*\bline-height\s*:\s*1px[^>]*>\s*(?:&nbsp;|\u00a0)\s*<\/td>(?=\s*<td\b)/gi;
+  return html.replace(legacyBulletRow, (_row, markerCell, markerContents) =>
+    markerCell.replace(/(\swidth\s*=\s*)(["'])2%\2/i, (_width: string, prefix: string, quote: string) => `${prefix}${quote}9${quote}`) + markerContents,
+  );
+}
+
 const previousIsiLinks = new Map([
   ["https://rxmenarinistemline.com/ELZONRIS_US_Full_Prescribing_Information.pdf", "http://pi.elzonris.com/"],
   ["https://www.fda.gov/safety/medwatch-fda-safety-information-and-adverse-event-reporting-program", "https://www.fda.gov/medwatch"],
@@ -35,7 +44,7 @@ export function renderElzonrisIsi(
   protectColor?: (tag: string, color: string) => string,
   editing = false,
 ): string {
-  const linkedHtml = applyElzonrisIsiSpacing(html).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
+  const linkedHtml = tightenElzonrisBulletGap(applyElzonrisIsiSpacing(html)).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
     /\sdata-email-edited-link=/.test(anchor) ? anchor : anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
       const current = previousIsiLinks.get(href);
       return current ? `${prefix}${quote}${current}${quote}` : attribute;
