@@ -96,7 +96,7 @@ interface EmailBuilderState {
   syncBodyFromOption1: () => void
   syncFooterFromOption1: () => void
   ensureThreeOptions: () => void
-  markComponentsSaved: () => void
+  acceptSavedTemplate: (template: EmailTemplate) => void
   applyOptionConfiguration: (config: {
     mode: "single" | "two" | "three"
     subMode?: "header-only" | "completely-different"
@@ -385,12 +385,17 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
           if (optionMode !== "three" && optionMode !== "two") return
           get().initializeOptions(components)
         },
-        markComponentsSaved: () => {
-          const { components, option2Components, option3Components } = get()
+        acceptSavedTemplate: (template) => {
+          // Advance the saved baseline while retaining edits made during the request.
           set({
-            originalComponents: [...components],
-            originalOption2Components: [...option2Components],
-            originalOption3Components: [...option3Components],
+            currentTemplate: template,
+            originalTemplate: template,
+            originalComponents: template.components,
+            originalOption2Components: template.option2Components ?? [],
+            originalOption3Components: template.option3Components ?? [],
+            isWorkingCopy: false,
+            workingCopySource: null,
+            isNewTemplate: false,
           })
           get().checkForChanges()
         },

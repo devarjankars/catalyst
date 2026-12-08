@@ -127,7 +127,7 @@ export default function EmailBuilder() {
     setActiveOption,
     getActiveComponents,
     ensureThreeOptions,
-    markComponentsSaved,
+    acceptSavedTemplate,
     applyOptionConfiguration,
     undo,
     redo,
@@ -161,7 +161,6 @@ export default function EmailBuilder() {
   };
 
   const addComponentToOption = useEmailBuilderStore((s) => s.addComponentToOption);
-  const renameTemplate = useEmailBuilderStore((s) => s.renameTemplate);
 
   // ── Inline rename state ───────────────────────────────────────────────────
   const [isRenaming, setIsRenaming] = useState(false);
@@ -624,16 +623,8 @@ function replaceImagesInComponents(components: any[]): any[] {
       );
 
       if (!updatedTemplate) throw new Error('Failed to save emailer');
-      const editor = useEmailBuilderStore.getState();
-      if (editor.currentTemplate?.id === currentTemplate.id) {
-        useEmailBuilderStore.setState({
-          currentTemplate: updatedTemplate,
-          originalTemplate: updatedTemplate,
-          originalComponents: components,
-          originalOption2Components: option2Components,
-          originalOption3Components: option3Components,
-        });
-        editor.checkForChanges();
+      if (useEmailBuilderStore.getState().currentTemplate?.id === currentTemplate.id) {
+        acceptSavedTemplate(updatedTemplate);
       }
 
       if (isLocalDraftId(updatedTemplate.id)) toast.info("Draft saved on this browser only.");
@@ -655,6 +646,7 @@ function replaceImagesInComponents(components: any[]): any[] {
     category: string,
     brand: BrandId
   ) => {
+    const snapshot = captureVersion();
     setSaving(true);
     try {
       const normalizedName = name.trim().toLowerCase();
@@ -680,12 +672,7 @@ function replaceImagesInComponents(components: any[]): any[] {
             description,
             category: category as any,
             brand,
-            components,
-            optionMode,
-            optionSubMode,
-            option2Components,
-            option3Components,
-            preheaderText,
+            ...snapshot,
           },
           currentTemplate.updatedAt,
         );
@@ -695,28 +682,18 @@ function replaceImagesInComponents(components: any[]): any[] {
           description,
           category: category as any,
           brand,
-          components,
-          optionMode,
-          optionSubMode,
-          option2Components,
-          option3Components,
-          preheaderText,
+          ...snapshot,
           isUserCreated: true,
         });
       }
 
-      if (!savedTemplate) throw new Error('Failed to save emailer');
-      if (savedTemplate) {
-        setCurrentTemplate(savedTemplate);
-        setOriginalTemplate(savedTemplate);
-        markComponentsSaved();
-        setSavedTemplateId(savedTemplate.id);
-        if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.");
+      if (!savedTemplate) throw new Error("Failed to save emailer");
+      acceptSavedTemplate(savedTemplate);
+      setSavedTemplateId(savedTemplate.id);
+      if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.");
 
-        // Update URL to reflect saved template
-        const newUrl = `/builder?template=${savedTemplate.id}&edit=true&brand=${brand}`;
-        window.history.replaceState({}, "", newUrl);
-      }
+      const newUrl = `/builder?template=${savedTemplate.id}&edit=true&brand=${brand}`;
+      window.history.replaceState({}, "", newUrl);
 
       if (isEdit && currentTemplate && !saveConflictCopy && hasComponentChanges) {
         await archivePreviousDraft(currentTemplate);
@@ -724,6 +701,11 @@ function replaceImagesInComponents(components: any[]): any[] {
 
       setSaveTemplateDialog(false);
       setSaveConflictCopy(false);
+      if (useEmailBuilderStore.getState().hasComponentChanges) {
+        toast.warning("The draft was saved. Newer edits are still open. Save again before leaving.");
+        return;
+      }
+
       // If there was pending navigation after save, execute it
       if (pendingNavigation) {
         clearAll();
@@ -965,6 +947,10 @@ if (activeSelectedId) {
                   setCreateVsbAfterSave(true); setSaveTemplateDialog(true); return;
                 }
                 if (hasComponentChanges && !(await handleSaveComponentChanges())) return;
+                if (useEmailBuilderStore.getState().hasComponentChanges) {
+                  toast.warning("Save your newer edits before opening VSB.");
+                  return;
+                }
                 router.push(`/vsb/${id}`);
               }}
             >

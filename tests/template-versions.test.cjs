@@ -68,3 +68,44 @@ test('named versions and recovery backups use the same history as older versions
   assert.equal(backup.kind, 'restore');
   assert.deepEqual(backup.content, content);
 });
+
+test('accepting a saved draft retains newer canvas edits and marks only the saved snapshot clean', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../store/email-builder-store.ts'), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
+  const exports = {};
+  new Function('require', 'exports', outputText)(name => {
+    if (name === '@/services/firebase-service') return { firebaseService: {} };
+    if (name === 'zustand/middleware') return { devtools: fn => fn, persist: fn => fn };
+    return require(name);
+  }, exports);
+
+  const store = exports.useEmailBuilderStore;
+  const saved = {
+    id: 'project', name: 'Saved email', components: [{ id: 'text', content: 'Captured body' }],
+    optionMode: 'two', optionSubMode: 'completely-different',
+    option2Components: [{ id: 'option-2', content: 'Captured option' }], preheaderText: 'Captured preheader',
+  };
+  const newer = {
+    components: [{ id: 'text', content: 'Newer body' }],
+    option2Components: [{ id: 'option-2', content: 'Newer option' }],
+    preheaderText: 'Newer preheader',
+  };
+  store.setState({
+    ...newer, optionMode: saved.optionMode, optionSubMode: saved.optionSubMode,
+    selectedComponent: 'option-2', activeOption: 2, isNewTemplate: true,
+  });
+  store.getState().acceptSavedTemplate(saved);
+
+  const after = store.getState();
+  assert.deepEqual(after.components, newer.components);
+  assert.deepEqual(after.option2Components, newer.option2Components);
+  assert.equal(after.preheaderText, newer.preheaderText);
+  assert.equal(after.activeOption, 2);
+  assert.equal(after.selectedComponent, 'option-2');
+  assert.deepEqual(after.originalComponents, saved.components);
+  assert.equal(after.hasUnsavedTemplate, false);
+  assert.equal(after.hasComponentChanges, true);
+
+  store.getState().acceptSavedTemplate({ ...saved, ...newer });
+  assert.equal(store.getState().hasComponentChanges, false);
+});
