@@ -188,6 +188,11 @@ export const EMAIL_DARK_MODE_CSS = `
     -webkit-text-fill-color: #a8c7fa !important;
   }
 
+  .email-dark-bullet {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
   .dm-link,
   .dm-link a {
     color: #8ab4f8 !important;
@@ -233,8 +238,50 @@ export function removeEmailDarkModeStyles(html: string): string {
   );
 }
 
+function setEmailInk(tag: string, ink: string): string {
+  const declarations = orserduInkStyle(ink);
+  const style = /(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i;
+  if (!style.test(tag)) return tag.replace(/>$/, ` style="${declarations}">`);
+  return tag.replace(style, (_style, prefix, quote, value: string) => {
+    const remaining = value.replace(/(^|;)\s*(?:color|-webkit-text-fill-color|mso-style-textfill-type|mso-style-textfill-fill-color)\s*:[^;]+/gi, "").replace(/^;+/, "");
+    return `${prefix}${quote}${declarations}${remaining}${quote}`;
+  });
+}
+
+function protectEmailLinks(html: string): string {
+  return html.replace(/(<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/a\s*>)/gi, (link, opening, content: string, closing) => {
+    if (!/\shref\s*=/i.test(opening) || !content.replace(/<[^>]*>/g, "").trim()) return link;
+    const style = opening.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "";
+    const nestedStyle = content.match(/<(?:span|font|strong|b)\b[^>]*?\sstyle\s*=\s*(["'])(.*?)\1/i)?.[2] ?? "";
+    const color = [style, nestedStyle].map(value =>
+      normalizeHighlightInk(value.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ?? ""),
+    ).find(Boolean);
+    const ink = !color || color === "#000000" ? "#0563c1" : color;
+    const copy = content.replace(/<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag => setEmailInk(tag, ink));
+    return setEmailInk(opening, ink) + copy + closing;
+  });
+}
+
+function protectBlackIsiBullets(html: string): string {
+  const bulletCell = /(<td\b[^>]*>)((?:(?:<\/?(?:span|font|b|strong|i|em|u)\b[^>]*>)|\s|&nbsp;)*)(•|&bull;|&#0*8226;|&#x0*2022;)((?:(?:<\/?(?:span|font|b|strong|i|em|u)\b[^>]*>)|\s|&nbsp;)*)(<\/td>)/gi;
+  return html.replace(bulletCell, (row, cell, before: string, bullet, after, close) => {
+    if (row.includes("orserdu-highlight-ink") || row.includes("email-dark-bullet")) return row;
+    const inks = [...(before + cell).matchAll(/(?:^|[;"'])\s*color\s*:\s*([^;!"']+)/gi)];
+    if (!inks.length || normalizeHighlightInk(inks[0][1]) !== "#000000") return row;
+    return `${cell}${before}<font color="#000000" class="email-dark-bullet" style="color:#000000;-webkit-text-fill-color:#000000;">${bullet}</font>${after}${close}`;
+  });
+}
+
+function preventPlainPhoneLinks(html: string): string {
+  const protectedMarkup = /<!--[\s\S]*?-->|<(a|style|script)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>|<[^<>]+>|[^<]+|</gi;
+  const phone = /(^|[^\w])((?:\+?1[ .–-]?)?(?:\(\d{3}\)[ .–-]?|\d{3}[ .–-])(?:\d{3}|[A-Z]{3})[ .–-]\d{4}|\d{10})\b/gi;
+  return html.replace(protectedMarkup, token => token.startsWith("<") ? token : token
+    .replace(phone, (_match, prefix, number: string) => prefix + number.replace(/\d(?=\d)/, "$&&#8203;"))
+    .replace(/(\d)-(?=\d)/g, "$1&#8288;-&#8288;"));
+}
+
 export function prepareEmailHtml(html: string): string {
-  let preparedHtml = ensureOrserduColorStyles(ensureEmailDarkModeStyles(html));
+  let preparedHtml = ensureOrserduColorStyles(ensureEmailDarkModeStyles(protectBlackIsiBullets(protectEmailLinks(html))));
   const formatDetectionMeta =
     '<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">';
   const existingFormatDetectionMeta =
@@ -246,7 +293,5 @@ export function prepareEmailHtml(html: string): string {
     preparedHtml = preparedHtml.replace(/<\/head\s*>/i, `${formatDetectionMeta}</head>`);
   }
 
-  return preparedHtml.replace(/>([^<]+)</g, (_match, text: string) =>
-    `>${text.replace(/(\d)-(?=\d)/g, "$1&#8288;-&#8288;")}<`,
-  );
+  return preventPlainPhoneLinks(preparedHtml);
 }
