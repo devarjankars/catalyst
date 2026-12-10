@@ -486,49 +486,28 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         `.trim();
       }
 
-      // ΓöÇΓöÇ Mobile layout: 2 links per row ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+      // Brackets mark the approval placeholder in VSB. The send-ready link
+      // uses the same label and destination without the annotation.
+      const isEmailPreferences = (label: string) => /^(?:email preferences|\[\s*email preferences\s*\])$/i.test(label.trim());
+      const renderRow = (row: typeof links) => row.map((link, index) => {
+        const label = link.text.trim();
+        const preferences = isEmailPreferences(label);
+        const linkText = preferences ? label.replace(/^\[\s*|\s*\]$/g, "") : label;
+        const linkColor = getOrserduFooterLinkColor(link.color || color);
+        const nextLink = row[index + 1];
+        const pipeColor = nextLink && isEmailPreferences(nextLink.text) ? nextLink.color || "#000000" : "#000000";
+        const pipe = nextLink ? `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>` : "";
+        const prefix = preferences && pdfMode ? `<span style="color:${linkColor};">[</span>` : "";
+        const suffix = preferences && pdfMode ? `<span style="color:${linkColor};">]</span>` : "";
+        return `${prefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${linkText}</a>${suffix}${pipe}`;
+      }).join("");
+
       const mobileRows: string[] = [];
       for (let i = 0; i < links.length; i += 2) {
-        const row = links.slice(i, i + 2);
-        const rowHTML = row.map((link, j) => {
-          const isLast = j === row.length - 1;
-          const linkColor = getOrserduFooterLinkColor(link.color || color);
-          const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-          const nextLink = row[j + 1];
-          const pipeColor = nextLink?.text?.trim().toLowerCase() === "email preferences"
-            ? nextLink.color || "#000000"
-            : "#000000";
-          const preferencesPrefix = isEmailPreferences
-            ? `<span style="color:${linkColor};">[</span>`
-            : "";
-          const preferencesSuffix = isEmailPreferences
-            ? `<span style="color:${linkColor};">]</span>`
-            : "";
-          const pipe = isLast ? "" : `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`;
-          return `${preferencesPrefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${link.text.trim()}</a>${preferencesSuffix}${pipe}`;
-        }).join("");
-        mobileRows.push(`<tr><td style="padding-bottom:4px;font-family:Arial,sans-serif;">${rowHTML}</td></tr>`);
+        mobileRows.push(`<tr><td style="padding-bottom:4px;font-family:Arial,sans-serif;">${renderRow(links.slice(i, i + 2))}</td></tr>`);
       }
       const mobileHTML = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tbody>${mobileRows.join("")}</tbody></table>`;
-
-      // ΓöÇΓöÇ Desktop layout: all links inline ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-      const desktopHTML = links.map((link, index) => {
-        const isLast = index === links.length - 1;
-        const linkColor = getOrserduFooterLinkColor(link.color || color);
-        const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-        const nextLink = links[index + 1];
-        const pipeColor = nextLink?.text?.trim().toLowerCase() === "email preferences"
-          ? nextLink.color || "#000000"
-          : "#000000";
-        const preferencesPrefix = isEmailPreferences
-          ? `<span style="color:${linkColor};">[</span>`
-          : "";
-        const preferencesSuffix = isEmailPreferences
-          ? `<span style="color:${linkColor};">]</span>`
-          : "";
-        const pipe = isLast ? "" : `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`;
-        return `${preferencesPrefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${link.text.trim()}</a>${preferencesSuffix}${pipe}`;
-      }).join("");
+      const desktopHTML = renderRow(links);
 
       // In pdfMode we skip show/hide CSS classes entirely and just render
       // the correct version directly ΓÇö no dual tables, no toggling needed.
