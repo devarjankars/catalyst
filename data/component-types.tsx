@@ -603,7 +603,6 @@ export const componentTypes = [
       color: "#000000",
       lineHeight: "16px",
       fontFamily: "Arial, sans-serif",
-      paddingTop: "15",
       paddingBottom: "15",
     },
   },

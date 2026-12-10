@@ -796,12 +796,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       const color = (component as any).color || "#000000";
       const lineHeight = (component as any).lineHeight || "16px";
       const fontFamily = (component as any).fontFamily || "Arial, sans-serif";
-      const paddingTop = (component as any).paddingTop ?? "15";
       const paddingBottom = (component as any).paddingBottom ?? "15";
       // Fixed left/right padding matching Orserdu ISI style
       const itemPadding = `0 15px 10px 20px`;
 
-      const spacerTop = parseInt(String(paddingTop), 10) || 15;
       const spacerBottom = parseInt(String(paddingBottom), 10) || 15;
 
       const rows = linkItems.map((item: any) => {
@@ -823,11 +821,6 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       }).join("");
 
       return `
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-          <tbody>
-            <tr><td height="${spacerTop}" style="font-size:0;line-height:${spacerTop}px;mso-line-height-rule:exactly;">&nbsp;</td></tr>
-          </tbody>
-        </table>
         ${rows}
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
           <tbody>

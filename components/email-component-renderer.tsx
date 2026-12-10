@@ -670,7 +670,6 @@ export function EmailComponentRenderer({
           color = "#000000",
           lineHeight = "16px",
           fontFamily = "Arial, sans-serif",
-          paddingTop = "15",
           paddingBottom = "15",
         } = component as any;
 
@@ -679,7 +678,6 @@ export function EmailComponentRenderer({
             style={{ ...baseStyle, padding: 0 }}
             onClick={(e) => { e.stopPropagation(); !previewMode && !isLockedMode && onSelect(); }}
           >
-            <div style={{ height: `${parseInt(String(paddingTop), 10) || 15}px` }} />
             {linkItems.map((item: any, i: number) => {
               const { linkHref, linkText, suffixText } = normalizeOrserduReportLinkItem(item);
               return (
