@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useState } from "react"
 import { useDrag } from "react-dnd"
@@ -120,9 +120,9 @@ function DraggableComponent({
         ${disabled ? "opacity-50" : "hover:border-blue-200 hover:bg-blue-50/40"}`}
     >
       <button type="button" disabled={disabled} aria-label={`Add ${label}`} title={label}
-        className="flex min-h-[64px] w-full cursor-grab flex-col items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed"
+        className="flex min-h-[60px] w-full cursor-grab flex-col items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed"
         onClick={() => addComponent()}>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md
+        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md
           ${isCustom ? "bg-violet-50 text-violet-600" : isTemplate ? "bg-teal-50 text-teal-700" : "bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-blue-700"}`}>
           <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
@@ -176,7 +176,7 @@ export function ComponentPalette({ onAddComponent, customComponents, disabled = 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-slate-100 px-3 py-3">
+      <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2">
         <div className="flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 focus-within:border-blue-500 focus-within:bg-white">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
           <input type="text" value={search} onChange={event => setSearch(event.currentTarget.value)}

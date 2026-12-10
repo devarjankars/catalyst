@@ -10,6 +10,8 @@ import {
   where,
   Timestamp,
   setDoc,
+  runTransaction,
+  orderBy,
 } from "firebase/firestore";
 import {
   ref,
@@ -20,13 +22,20 @@ import {
   getMetadata
 } from "firebase/storage";
 import { db, firebaseProjectId, storage } from "@/lib/firebase";
-import type { EmailTemplate, EmailTemplateVersion, EmailTemplateVersionContent } from "@/types/template";
+import type { EmailTemplate, EmailTemplateVersion, EmailTemplateVersionContent, EmailTemplateVersionKind } from "@/types/template";
 import { applyStandardTemplateSources, STANDARD_SOURCE_ID_PREFIX } from "@/lib/standard-template-sources";
 import { EmailComponent } from "@/types/email-builder";
 
 // Browser-only drafts created by the legacy fallback use a timestamp ID.
 export function isLocalDraftId(id: string): boolean {
   return /^\d{13}$/.test(id);
+}
+
+export class TemplateRevisionConflictError extends Error {
+  constructor() {
+    super("Someone saved a newer draft. Your edits are still open in the builder.");
+    this.name = "TemplateRevisionConflictError";
+  }
 }
 
 const GERON_STANDARD_RTE_TEMPLATE_NAME = "RTE Standard Template";
@@ -466,7 +475,8 @@ class FirebaseService {
 
   async updateTemplate(
     id: string,
-    updates: Partial<EmailTemplate>
+    updates: Partial<EmailTemplate>,
+    expectedUpdatedAt?: Date | null
   ): Promise<EmailTemplate | null> {
     if (!this.isFirebaseAvailable || isLocalDraftId(id)) {
       return this.updateLocalTemplate(id, updates);
@@ -474,6 +484,21 @@ class FirebaseService {
     const { createdAt, updatedAt, ...safeUpdates } = updates;
     try {
       const docRef = doc(db, this.templatesCollection, id);
+
+      if (expectedUpdatedAt !== undefined) {
+        const updated = await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(docRef);
+          const current = snapshot.data();
+          if (!current || parseDate(current.updatedAt)?.getTime() !== expectedUpdatedAt?.getTime()) {
+            throw new TemplateRevisionConflictError();
+          }
+          const updatedAt = new Date(Math.max(Date.now(), (expectedUpdatedAt?.getTime() ?? 0) + 1));
+          transaction.update(docRef, { ...removeUndefinedDeep(safeUpdates), updatedAt });
+          return { ...current, ...removeUndefinedDeep(safeUpdates), id, createdAt: parseDate(current.createdAt), updatedAt } as EmailTemplate;
+        });
+        this.invalidateTemplateCache();
+        return updated;
+      }
 
       await updateDoc(docRef, {
         ...removeUndefinedDeep(safeUpdates),
@@ -503,16 +528,28 @@ class FirebaseService {
 
   async listTemplateVersions(templateId: string): Promise<EmailTemplateVersion[]> {
     const versions = collection(db, this.templatesCollection, templateId, "versions");
-    const snapshot = await getDocs(versions);
-    return snapshot.docs.map(entry => {
+    const snapshot = await getDocs(query(versions, orderBy("savedAt", "desc")));
+    return snapshot.docs.flatMap(entry => {
       const data = entry.data();
-      return { id: entry.id, name: data.name, content: data.content, savedAt: parseDate(data.savedAt) };
-    }).sort((left, right) => (right.savedAt?.getTime() ?? 0) - (left.savedAt?.getTime() ?? 0));
+      if (!Array.isArray(data.content?.components)) return [];
+      return [{
+        id: entry.id,
+        name: data.name,
+        content: data.content,
+        kind: data.kind ?? (data.name === "Before draft save" ? "draft" : "named"),
+        savedAt: parseDate(data.savedAt),
+      }];
+    });
   }
 
-  async saveTemplateVersion(templateId: string, name: string, content: EmailTemplateVersionContent): Promise<void> {
+  async saveTemplateVersion(
+    templateId: string,
+    name: string,
+    content: EmailTemplateVersionContent,
+    kind: EmailTemplateVersionKind = "named",
+  ): Promise<void> {
     const versions = collection(db, this.templatesCollection, templateId, "versions");
-    await addDoc(versions, removeUndefinedDeep({ name, content, savedAt: new Date() }));
+    await addDoc(versions, removeUndefinedDeep({ name, content, kind, savedAt: new Date() }));
   }
 
   async updateTemplateName(id: string, name: string): Promise<EmailTemplate | null> {

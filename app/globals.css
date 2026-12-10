@@ -133,6 +133,16 @@ input[type=number] {
   margin: 0;
 }
 
+@layer components {
+  .eb-sidebar-heading {
+    @apply flex h-11 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3;
+  }
+
+  .eb-sidebar :is(button, input, select, textarea):focus-visible {
+    @apply outline outline-2 outline-blue-500;
+  }
+}
+
 /* Shared control metrics for the builder sidebar. Multiline editors keep their own height. */
 .eb-properties {
   --property-control-height: 2rem;
@@ -189,4 +199,41 @@ input[type=number] {
 [data-batch-selected="true"] {
   outline: 2px solid #2563eb;
   outline-offset: 1px;
+}
+
+@layer components {
+  .eb-history-button {
+    position: relative;
+    overflow: hidden;
+    border-color: #bfdbfe;
+    background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+    color: #4338ca;
+  }
+
+  .eb-history-button:not(:disabled):is(:hover, :focus-visible) {
+    border-color: #a5b4fc;
+    background: linear-gradient(135deg, #dbeafe, #ede9fe);
+    color: #3730a3;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .eb-history-button::before {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 85%) 50%, transparent 70%);
+      transform: translateX(-110%);
+    }
+
+    .eb-history-button:not(:disabled):is(:hover, :focus-visible)::before {
+      animation: eb-history-shine 650ms ease-out both;
+    }
+  }
+}
+
+@keyframes eb-history-shine {
+  to {
+    transform: translateX(110%);
+  }
 }

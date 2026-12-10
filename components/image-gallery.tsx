@@ -3,7 +3,7 @@
 import { useEmailBuilderStore } from "@/store/email-builder-store"
 import { toast } from "sonner"
 import { ImageIcon, Trash2, Loader2 } from "lucide-react"
-import { firebaseService } from "@/services/firebase-service"
+import { firebaseService, isLocalDraftId } from "@/services/firebase-service"
 import { useState } from "react"
 import {
   AlertDialog,
@@ -99,7 +99,7 @@ export function ImageGallery({ getSelectionInfo, applyUpdates }: ImageGalleryPro
   const handleDeleteFromStorage = async () => {
     if (!imageToDelete || isDeleting) return
 
-    const { components, option2Components, option3Components } = useEmailBuilderStore.getState()
+    const { components, option2Components, option3Components, currentTemplate, workingCopySource } = useEmailBuilderStore.getState()
     if (JSON.stringify([components, option2Components, option3Components]).includes(imageToDelete)) {
       toast.error("This image is still used in the current email.")
       setImageToDelete(null)
@@ -108,6 +108,18 @@ export function ImageGallery({ getSelectionInfo, applyUpdates }: ImageGalleryPro
 
     setIsDeleting(true)
     try {
+      const projectIds = new Set([currentTemplate?.id, workingCopySource?.id]);
+      for (const projectId of projectIds) {
+        if (!projectId || isLocalDraftId(projectId) || projectId.startsWith("standard-source-")) continue;
+        const [saved, versions] = await Promise.all([
+          firebaseService.getTemplate(projectId),
+          firebaseService.listTemplateVersions(projectId),
+        ]);
+        if (JSON.stringify([saved, ...versions.map(version => version.content)]).includes(imageToDelete)) {
+          toast.error("This image is still used in a saved draft or version.");
+          return;
+        }
+      }
       if (!await firebaseService.deleteImage(imageToDelete)) throw new Error("Storage deletion failed")
       removeTemplateImage(imageToDelete)
       toast.success("Image permanently deleted from storage")
