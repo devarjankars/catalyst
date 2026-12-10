@@ -80,6 +80,7 @@ export interface EmailComponent {
   statePricingHref?: string
 
   //footer-links properties
+  separatorColor?: string
   links?: { text: string; href: string; title?: string; color?: string; fontSize?: string }[]
   logoA: { altTex: string; href: string; imgSrc: string }
   logoB: { altTex: string; href: string; imgSrc: string }

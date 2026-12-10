@@ -767,7 +767,7 @@ export function EmailComponentRenderer({
                 const linkColor = isElzonris ? link.color || component.color || "#009877"
                   : getOrserduFooterLinkColor(link.color || component.color);
                 const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-                const pipeColor = !isLast ? (links[linkIndex + 1].color || "#000000") : "#000000";
+                const pipeColor = normalizeHighlightInk(component.separatorColor || "") ?? "#000000";
                 return (
                   <span key={linkIndex} style={isElzonris ? { display: "inline-block", marginRight: isLast ? 0 : 20, lineHeight: 1.8, whiteSpace: "nowrap" } : undefined}>
                     {isEmailPreferences && <span style={{ color: linkColor }}>[</span>}

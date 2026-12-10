@@ -489,17 +489,18 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       // Brackets mark the approval placeholder in VSB. The send-ready link
       // uses the same label and destination without the annotation.
       const isEmailPreferences = (label: string) => /^(?:email preferences|\[\s*email preferences\s*\])$/i.test(label.trim());
+      const pipeColor = normalizeHighlightInk(component.separatorColor || "") ?? "#000000";
+      const adaptivePipe = pipeColor === "#000000";
+      const pipeInk = formatEmailInk("|", pipeColor, adaptivePipe).copy;
+      const pipe = `<span${adaptivePipe ? ' class="orserdu-highlight-dark-white"' : ""} style="font-size:${fontSize};">&nbsp;&nbsp;${pipeInk}&nbsp;&nbsp;</span>`;
       const renderRow = (row: typeof links) => row.map((link, index) => {
         const label = link.text.trim();
         const preferences = isEmailPreferences(label);
         const linkText = preferences ? label.replace(/^\[\s*|\s*\]$/g, "") : label;
         const linkColor = getOrserduFooterLinkColor(link.color || color);
-        const nextLink = row[index + 1];
-        const pipeColor = nextLink && isEmailPreferences(nextLink.text) ? nextLink.color || "#000000" : "#000000";
-        const pipe = nextLink ? `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>` : "";
         const prefix = preferences && pdfMode ? `<span style="color:${linkColor};">[</span>` : "";
         const suffix = preferences && pdfMode ? `<span style="color:${linkColor};">]</span>` : "";
-        return `${prefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${linkText}</a>${suffix}${pipe}`;
+        return `${prefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${linkText}</a>${suffix}${index < row.length - 1 ? pipe : ""}`;
       }).join("");
 
       const mobileRows: string[] = [];

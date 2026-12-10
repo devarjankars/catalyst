@@ -2951,6 +2951,14 @@ export function PropertiesPanel({
               <Label htmlFor="color">Link Color</Label>
               <ColorInput value={component.type === "elzonris-footer-5-links" ? component.color || "#009877" : getOrserduFooterLinkColor(component.color)} onChange={(v) => onUpdateComponent({ color: v })} />
             </div>
+            {component.type === "email-footer" && (
+              <div>
+                <Label>Separator color</Label>
+                <ColorInput label="Separator color" showBrandSwatches={false}
+                  value={component.separatorColor || "#000000"}
+                  onChange={separatorColor => onUpdateComponent({ separatorColor })} />
+              </div>
+            )}
             <div>
               <Label htmlFor="backgroundColor">Background Color</Label>
               <ColorInput value={component.backgroundColor || "#ffffff"} onChange={(v) => onUpdateComponent({ backgroundColor: v })} />
