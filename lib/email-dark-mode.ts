@@ -199,6 +199,18 @@ export const EMAIL_DARK_MODE_CSS = `
     -webkit-text-fill-color: #8ab4f8 !important;
   }
 
+  /* This legal footer keeps its light gray surface and readable text. */
+  table.orserdu-legal-footer[bgcolor] {
+    background-color: #f1f1f1 !important;
+    background-image: linear-gradient(#f1f1f1, #f1f1f1) !important;
+  }
+
+  table.orserdu-legal-footer td,
+  table.orserdu-legal-footer td :is(div, p, span, strong, b, li):not(a *) {
+    color: var(--orserdu-footer-ink, #000000) !important;
+    -webkit-text-fill-color: var(--orserdu-footer-ink, #000000) !important;
+  }
+
   .dm-footer {
     background-color: #242426 !important;
   }

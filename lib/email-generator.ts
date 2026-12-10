@@ -1552,8 +1552,9 @@ case "isi": {
     case "orsedu-footer": {
       const display = (component.displayType ||
         "all") as EmailComponent["displayType"];
-      const { classAttr, innerStyle } = getDisplayAttributes(display);
+      const { innerStyle } = getDisplayAttributes(display);
 
+      const footerInk = normalizeHighlightInk(component.color || "") ?? "#000000";
       const itemStyle = `
         color: ${component.color || "#000000"};
         font-size: ${component.fontSize || "12px"};
@@ -1598,8 +1599,8 @@ case "isi": {
           border="0"
           align="center"
           bgcolor="#F1F1F1"
-           ${innerStyle ? `style="${innerStyle}"` : ""}
-        ${display === "mobile-only" ? 'class="mbl-show-table"' : display === "desktop-only" ? 'class="desk-show-table"' : ""}
+          style="--orserdu-footer-ink:${footerInk};${innerStyle || ""}"
+          class="orserdu-legal-footer${display === "mobile-only" ? " mbl-show-table" : display === "desktop-only" ? " desk-show-table" : ""}"
         >
           <tbody>
           <tr>
