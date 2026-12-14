@@ -3,20 +3,19 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLoggedInUserStore } from "@/store/logged-in-user";
-import { FileText, LogOut, Home, Loader2, ChevronDown, ArrowUpRight, Sparkles, PanelsTopLeft, RectangleHorizontal } from "lucide-react";
+import { FileText, LogOut, Home, Loader2, ArrowUpRight, MessageSquare, PanelsTopLeft, RectangleHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BrandSelectionModal, BRANDS, type Brand } from "./brand-selection-modal";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import logo from "../public/Cipher_logo.png";
 
 const menus = [
   { name: "Home", href: "/", icon: Home },
 ];
 
-const cipherAiLinks = [
-  { name: "Cipher AI", icon: Sparkles, href: "http://cipherstoryboard.medtrixtest.com/" },
-  { name: "Cipher Storyboard", icon: PanelsTopLeft, href: "http://cipherchatai.medtrixtest.com/login" },
+const cipherToolLinks = [
+  { name: "Cipher Chat", icon: MessageSquare, href: "http://cipherchatai.medtrixtest.com/login" },
+  { name: "Cipher Storyboard", icon: PanelsTopLeft, href: "http://cipherstoryboard.medtrixtest.com/" },
   { name: "Cipher Banner", icon: RectangleHorizontal, href: "https://animatedbannertool.netlify.app/#/" },
 ];
 
@@ -105,12 +104,12 @@ export default function TopNav() {
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-[#121822] shadow-sm">
-      <div className="flex h-16 items-center justify-between px-6">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 lg:flex-nowrap">
         <div className="flex items-center gap-4">
           <img src={logo.src} alt="Cipher Logo" className="h-8" />
         </div>
 
-        <nav className="flex items-center gap-2">
+        <nav className="order-last flex w-full flex-wrap items-center gap-1 lg:order-none lg:w-auto">
           {menus.map(({ name, href, icon: Icon }) => {
             const active = isActive(href);
             return (
@@ -127,41 +126,15 @@ export default function TopNav() {
             );
           })}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="group inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 data-[state=open]:border-white/15 data-[state=open]:bg-white/10"
-              >
-                <FileText className="h-4 w-4" />
-                Cipher AI
-                <ChevronDown className="h-3.5 w-3.5 text-slate-300 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              sideOffset={10}
-              collisionPadding={12}
-              className="w-64 max-w-[calc(100vw-24px)] rounded-xl border border-slate-700 bg-[#18212e] p-1.5 text-slate-100 shadow-xl"
-            >
-              {cipherAiLinks.map(({ name, href, icon: Icon }) => (
-                <DropdownMenuItem
-                  key={href}
-                  asChild
-                  className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-slate-100 data-[highlighted]:bg-slate-700 data-[highlighted]:text-white"
-                >
-                  <a href={href} target="_blank" rel="noopener noreferrer">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-white/10 bg-white/5 text-rose-300" aria-hidden="true">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">{name}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 group-data-[highlighted]:text-slate-100" aria-hidden="true" />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {cipherToolLinks.map(({ name, href, icon: Icon }) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <Icon className="h-4 w-4 text-rose-300" aria-hidden="true" />
+              {name}
+              <ArrowUpRight className="h-3 w-3 text-slate-300" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          ))}
 
           <button
             type="button"
