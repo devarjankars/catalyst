@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLoggedInUserStore } from "@/store/logged-in-user";
 import { FileText, LogOut, Home, Loader2, ArrowUpRight, MessageSquare, PanelsTopLeft, RectangleHorizontal } from "lucide-react";
 import Link from "next/link";
@@ -27,7 +27,6 @@ export default function TopNav() {
   const { logoutUser, userEmail } = useLoggedInUserStore();
   const [mlrDialogOpen, setMlrDialogOpen] = useState(false);
   const [mlrCountdown, setMlrCountdown] = useState(3);
-  const mlrTabRef = useRef<Window | null>(null);
   const [brandModalOpen, setBrandModalOpen] = useState(false);
   const searchParams = useSearchParams();
   const rawBrand = searchParams.get("brand") ?? "";
@@ -44,45 +43,19 @@ export default function TopNav() {
   const initials = userEmail ? userEmail[0].toUpperCase() : "U";
 
   function handleMLROpen() {
-    // Reserve the tab during the click so the delayed navigation can use it.
-    const tab = window.open("about:blank", "_blank");
-    if (tab) {
-      tab.opener = null;
-      tab.document.title = "Connecting to MLR";
-      tab.document.body.style.cssText = "display:grid;place-items:center;min-height:100vh;margin:0;font:16px system-ui";
-      tab.document.body.textContent = "Opening the MLR dashboard in 3…";
-    }
-    mlrTabRef.current = tab;
     setMlrCountdown(3);
     setMlrDialogOpen(true);
   }
 
   useEffect(() => {
     if (!mlrDialogOpen) return;
-    const tab = mlrTabRef.current;
-    const waitingPage = tab?.document;
-    const isWaiting = () => tab && !tab.closed && waitingPage?.defaultView === tab;
-    const countdownTimers = [2, 1].map(seconds => window.setTimeout(() => {
-      setMlrCountdown(seconds);
-      if (isWaiting() && tab) {
-        if (waitingPage) waitingPage.body.textContent = `Opening the MLR dashboard in ${seconds}…`;
-      }
-    }, (3 - seconds) * 1000));
-    const redirect = window.setTimeout(() => {
-      setMlrCountdown(0);
-      if (isWaiting() && tab) {
-        tab.location.replace(mlrDashboardUrl);
-        mlrTabRef.current = null;
-        setMlrDialogOpen(false);
-      }
-    }, 3000);
+    const countdownTimers = [2, 1].map(seconds =>
+      window.setTimeout(() => setMlrCountdown(seconds), (3 - seconds) * 1000),
+    );
+    const redirect = window.setTimeout(() => window.location.assign(mlrDashboardUrl), 3000);
     return () => {
       countdownTimers.forEach(timer => window.clearTimeout(timer));
       window.clearTimeout(redirect);
-      if (mlrTabRef.current === tab) {
-        mlrTabRef.current = null;
-        if (isWaiting()) tab?.close();
-      }
     };
   }, [mlrDialogOpen]);
 
@@ -184,17 +157,10 @@ export default function TopNav() {
               Connecting to MLR
             </DialogTitle>
             <DialogDescription>
-              {mlrCountdown > 0 ? <>Opening the MLR dashboard in <strong className="tabular-nums">{mlrCountdown}</strong>…</> : "Open the dashboard in a new tab."}
+              Opening the MLR dashboard in <strong className="tabular-nums" role="timer">{mlrCountdown}</strong>…
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            {mlrCountdown === 0 && (
-              <a href={mlrDashboardUrl} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white"
-                onClick={() => setMlrDialogOpen(false)}>
-                Open dashboard
-              </a>
-            )}
             <button
               type="button"
               onClick={() => setMlrDialogOpen(false)}
