@@ -3,16 +3,21 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLoggedInUserStore } from "@/store/logged-in-user";
-import { FileText, LogOut, Home, Loader2 } from "lucide-react";
+import { FileText, LogOut, Home, Loader2, ChevronDown, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BrandSelectionModal, BRANDS, type Brand } from "./brand-selection-modal";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import logo from "../public/Cipher_logo.png";
 
 const menus = [
-  { name: "Home", href: "/", icon: Home, },
-  { name: "Cipher Storyboard", href: "http://192.168.1.20/static/emailer.html", icon: FileText , target: "_blank" },
-  { name: "Cipher Banner", href: "http://192.168.1.20:8004", icon: FileText , target: "_blank" },
+  { name: "Home", href: "/", icon: Home },
+];
+
+const cipherAiLinks = [
+  { name: "Cipher AI", href: "http://cipherstoryboard.medtrixtest.com/" },
+  { name: "Cipher Storyboard", href: "http://cipherchatai.medtrixtest.com/login" },
+  { name: "Cipher Banner", href: "https://animatedbannertool.netlify.app/#/" },
 ];
 
 export default function TopNav() {
@@ -112,7 +117,6 @@ export default function TopNav() {
               <Link
                 key={href}
                 href={href}
-                target={href.startsWith("http") ? "_blank" : undefined}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition ${
                   active ? "bg-[#BC2030] text-white" : "text-white hover:bg-red-400"
                 }`}
@@ -122,6 +126,34 @@ export default function TopNav() {
               </Link>
             );
           })}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white transition hover:bg-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                <FileText className="h-4 w-4" />
+                Cipher AI
+                <ChevronDown className="h-4 w-4 opacity-75 transition-transform group-data-[state=open]:rotate-180" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              sideOffset={8}
+              className="w-56 rounded-xl border border-white/10 bg-[#121822] p-1.5 text-white shadow-xl"
+            >
+              {cipherAiLinks.map(({ name, href }) => (
+                <DropdownMenuItem key={href} asChild className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-white/85 focus:bg-white/10 focus:text-white">
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <FileText className="mr-2 h-4 w-4 text-white/60" />
+                    <span>{name}</span>
+                    <ExternalLink className="ml-auto h-3.5 w-3.5 text-white/40" />
+                  </a>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <button
             type="button"
