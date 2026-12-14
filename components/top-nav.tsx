@@ -14,8 +14,8 @@ const menus = [
 ];
 
 const cipherToolLinks = [
-  { name: "Cipher Chat", icon: MessageSquare, href: "http://cipherchatai.medtrixtest.com/login" },
   { name: "Cipher Storyboard", icon: PanelsTopLeft, href: "http://cipherstoryboard.medtrixtest.com/" },
+  { name: "Cipher Chat", icon: MessageSquare, href: "http://cipherchatai.medtrixtest.com/login" },
   { name: "Cipher Banner", icon: RectangleHorizontal, href: "https://animatedbannertool.netlify.app/#/" },
 ];
 
@@ -129,9 +129,9 @@ export default function TopNav() {
           {cipherToolLinks.map(({ name, href, icon: Icon }) => (
             <a key={href} href={href} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-              <Icon className="h-4 w-4 text-rose-300" aria-hidden="true" />
+               <FileText className="h-4 w-4" />
               {name}
-              <ArrowUpRight className="h-3 w-3 text-slate-300" aria-hidden="true" />
+              {/* <ArrowUpRight className="h-3 w-3 text-slate-300" aria-hidden="true" /> */}
               <span className="sr-only">(opens in a new tab)</span>
             </a>
           ))}
