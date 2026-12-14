@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLoggedInUserStore } from "@/store/logged-in-user";
-import { FileText, LogOut, Home, Loader2, ChevronDown, ExternalLink } from "lucide-react";
+import { FileText, LogOut, Home, Loader2, ChevronDown, ArrowUpRight, Sparkles, PanelsTopLeft, RectangleHorizontal } from "lucide-react";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BrandSelectionModal, BRANDS, type Brand } from "./brand-selection-modal";
@@ -15,9 +15,9 @@ const menus = [
 ];
 
 const cipherAiLinks = [
-  { name: "Cipher AI", href: "http://cipherstoryboard.medtrixtest.com/" },
-  { name: "Cipher Storyboard", href: "http://cipherchatai.medtrixtest.com/login" },
-  { name: "Cipher Banner", href: "https://animatedbannertool.netlify.app/#/" },
+  { name: "Cipher AI", icon: Sparkles, href: "http://cipherstoryboard.medtrixtest.com/" },
+  { name: "Cipher Storyboard", icon: PanelsTopLeft, href: "http://cipherchatai.medtrixtest.com/login" },
+  { name: "Cipher Banner", icon: RectangleHorizontal, href: "https://animatedbannertool.netlify.app/#/" },
 ];
 
 export default function TopNav() {
@@ -131,24 +131,32 @@ export default function TopNav() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white transition hover:bg-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="group inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 data-[state=open]:border-white/15 data-[state=open]:bg-white/10"
               >
-                <FileText className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 text-rose-300" aria-hidden="true" />
                 Cipher AI
-                <ChevronDown className="h-4 w-4 opacity-75 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="h-3.5 w-3.5 text-slate-300 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
-              sideOffset={8}
-              className="w-56 rounded-xl border border-white/10 bg-[#121822] p-1.5 text-white shadow-xl"
+              sideOffset={10}
+              collisionPadding={12}
+              className="w-64 max-w-[calc(100vw-24px)] rounded-xl border border-slate-700 bg-[#18212e] p-1.5 text-slate-100 shadow-xl"
             >
-              {cipherAiLinks.map(({ name, href }) => (
-                <DropdownMenuItem key={href} asChild className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-white/85 focus:bg-white/10 focus:text-white">
+              {cipherAiLinks.map(({ name, href, icon: Icon }) => (
+                <DropdownMenuItem
+                  key={href}
+                  asChild
+                  className="group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-slate-100 data-[highlighted]:bg-slate-700 data-[highlighted]:text-white"
+                >
                   <a href={href} target="_blank" rel="noopener noreferrer">
-                    <FileText className="mr-2 h-4 w-4 text-white/60" />
-                    <span>{name}</span>
-                    <ExternalLink className="ml-auto h-3.5 w-3.5 text-white/40" />
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-white/10 bg-white/5 text-rose-300" aria-hidden="true">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">{name}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 group-data-[highlighted]:text-slate-100" aria-hidden="true" />
+                    <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 </DropdownMenuItem>
               ))}
