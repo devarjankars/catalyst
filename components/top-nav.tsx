@@ -133,7 +133,7 @@ export default function TopNav() {
                 type="button"
                 className="group inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 data-[state=open]:border-white/15 data-[state=open]:bg-white/10"
               >
-                <Sparkles className="h-4 w-4 text-rose-300" aria-hidden="true" />
+                <FileText className="h-4 w-4" />
                 Cipher AI
                 <ChevronDown className="h-3.5 w-3.5 text-slate-300 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
               </button>
