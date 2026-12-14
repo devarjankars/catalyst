@@ -52,7 +52,16 @@ export default function TopNav() {
     const countdownTimers = [2, 1].map(seconds =>
       window.setTimeout(() => setMlrCountdown(seconds), (3 - seconds) * 1000),
     );
-    const redirect = window.setTimeout(() => window.location.assign(mlrDashboardUrl), 3000);
+    const redirect = window.setTimeout(() => {
+      const dashboardTab = window.open("about:blank", "_blank");
+      if (!dashboardTab) {
+        setMlrCountdown(0);
+        return;
+      }
+      dashboardTab.opener = null;
+      dashboardTab.location.replace(mlrDashboardUrl);
+      setMlrDialogOpen(false);
+    }, 3000);
     return () => {
       countdownTimers.forEach(timer => window.clearTimeout(timer));
       window.clearTimeout(redirect);
@@ -157,10 +166,19 @@ export default function TopNav() {
               Connecting to MLR
             </DialogTitle>
             <DialogDescription>
-              Opening the MLR dashboard in <strong className="tabular-nums" role="timer">{mlrCountdown}</strong>…
+              {mlrCountdown > 0
+                ? <>Opening the MLR dashboard in <strong className="tabular-nums" role="timer">{mlrCountdown}</strong>…</>
+                : "Your browser blocked the new tab. Open the dashboard to continue."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
+            {mlrCountdown === 0 && (
+              <a href={mlrDashboardUrl} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                onClick={() => setMlrDialogOpen(false)}>
+                Open dashboard
+              </a>
+            )}
             <button
               type="button"
               onClick={() => setMlrDialogOpen(false)}
