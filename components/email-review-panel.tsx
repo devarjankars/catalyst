@@ -54,7 +54,7 @@ export function EmailReviewPanel({ options }: { options: ReviewOption[] }) {
       ))}
       {process.env.NODE_ENV === "development" && (
         <div className="space-y-2 border-t pt-2">
-          <p className="text-xs text-slate-600">AI copy review sends the selected options’ text to OpenAI for spelling, grammar, and placeholder checks.</p>
+          <p className="text-xs text-slate-600">Ollama reviews the selected options’ text locally for spelling, grammar, and placeholders.</p>
           {totalLength > COPY_REVIEW_LIMIT && <p className="text-xs text-slate-600">Select fewer options to stay within the 12,000-character limit.</p>}
           <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void reviewCopy()}
             disabled={busy || !totalLength || totalLength > COPY_REVIEW_LIMIT}>
