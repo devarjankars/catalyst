@@ -5,10 +5,13 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Download, Upload } from "lucide-react"
-import { exportToZip } from "@/lib/export-utils"
+import { ClipboardCheck, Download, Upload } from "lucide-react"
+import { exportToZip, prepareOptionHtml } from "@/lib/export-utils"
 import type { EmailComponent } from "@/types/email-builder"
 import { useEmailBuilderStore } from "@/store/email-builder-store"
+
+import { EmailReviewPanel } from "@/components/email-review-panel"
+import { reviewEmailHtml } from "@/lib/email-review"
 
 interface ExportPanelProps {
   components: EmailComponent[]
@@ -19,6 +22,7 @@ interface ExportPanelProps {
 export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: ExportPanelProps) {
   const [isExporting, setIsExporting] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [review, setReview] = useState<React.ComponentProps<typeof EmailReviewPanel>["options"] | null>(null)
   const [selectedOptions, setSelectedOptions] = useState<Record<1 | 2 | 3, boolean>>({ 1: true, 2: true, 3: true })
   const {
     currentTemplate,
@@ -29,24 +33,31 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
     option3Components,
   } = useEmailBuilderStore()
 
+  const isMultiMode = optionMode === "two" || optionMode === "three"
+  const allOptions = [
+    { id: 1 as const, name: "Option1", components, sourceHtml: sourceHtmlByOption?.[1] },
+    { id: 2 as const, name: "Option2", components: option2Components, sourceHtml: sourceHtmlByOption?.[2] },
+    { id: 3 as const, name: "Option3", components: option3Components, sourceHtml: sourceHtmlByOption?.[3] },
+  ]
+  const optionsToExport = isMultiMode
+    ? allOptions
+        .slice(0, optionMode === "two" ? 2 : 3)
+        .filter((option) => selectedOptions[option.id])
+        .map(({ name, components, sourceHtml }) => ({ name, components, sourceHtml }))
+    : [{ name: "index", components, sourceHtml: sourceHtmlByOption?.[1] }]
+
+  const handleReview = () => {
+    setReview(optionsToExport.map(option => ({
+      name: option.name === "index" ? "Email" : option.name.replace("Option", "Option "),
+      ...reviewEmailHtml(prepareOptionHtml(option.sourceHtml, option.components, preheaderText)),
+    })))
+  }
+
   const handleExport = async () => {
     if (!canvasRef.current) return
 
     setIsExporting(true)
     try {
-      const isMultiMode = optionMode === "two" || optionMode === "three"
-      const allOptions = [
-        { id: 1 as const, name: "Option1", components, sourceHtml: sourceHtmlByOption?.[1] },
-        { id: 2 as const, name: "Option2", components: option2Components, sourceHtml: sourceHtmlByOption?.[2] },
-        { id: 3 as const, name: "Option3", components: option3Components, sourceHtml: sourceHtmlByOption?.[3] },
-      ]
-      const optionsToExport = isMultiMode
-        ? allOptions
-            .slice(0, optionMode === "two" ? 2 : 3)
-            .filter((option) => selectedOptions[option.id])
-            .map(({ name, components, sourceHtml }) => ({ name, components, sourceHtml }))
-        : [{ name: "index", components, sourceHtml: sourceHtmlByOption?.[1] }]
-
       if (optionsToExport.length === 0) return
 
       await exportToZip(
@@ -56,6 +67,7 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
         isMultiMode && optionSubMode === "completely-different",
       )
       setIsOpen(false)
+      setReview(null)
     } catch (error) {
       console.error("Export failed:", error)
     } finally {
@@ -64,7 +76,7 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={open => { setIsOpen(open); if (!open) setReview(null) }}>
       <DialogTrigger asChild>
         <Button className="flex items-center gap-2">
           <Upload className="w-4 h-4" />
@@ -82,15 +94,22 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                 <label key={option} className="flex items-center gap-2 text-sm font-medium">
                   <Checkbox
                     checked={selectedOptions[option as 1 | 2 | 3]}
-                    onCheckedChange={(checked) =>
-                      setSelectedOptions((prev) => ({ ...prev, [option]: checked === true }))
-                    }
+                    onCheckedChange={(checked) => {
+                      setReview(null)
+                      setSelectedOptions(prev => ({ ...prev, [option]: checked === true }))
+                    }}
                   />
                   Export Option {option}
                 </label>
               ))}
             </div>
           )}
+
+          <Button type="button" variant="outline" onClick={handleReview} disabled={!optionsToExport.length || isExporting} className="w-full gap-2">
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+            Review email
+          </Button>
+          {review && <EmailReviewPanel key={JSON.stringify(review)} options={review} />}
 
           <Button
             onClick={handleExport}

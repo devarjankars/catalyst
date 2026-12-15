@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 import JSZip from "jszip"
 import { generateEmailHTML } from "./email-generator"
 import type { EmailComponent } from "@/types/email-builder"
@@ -6,7 +6,7 @@ import { cleanHtmlString } from "./html-cleaner"
 import { prepareEmailHtml } from "./email-dark-mode"
 import { normalizeHtmlImageSrcs } from "./asset-url"
 
-function prepareOptionHtml(
+export function prepareOptionHtml(
   sourceHtml: string | undefined,
   components: EmailComponent[],
   preHeaderText?: string,
