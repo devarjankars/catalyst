@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const response = await fetch(`${base.replace(/\/$/, "")}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(90000)]),
       redirect: "error",
       body: JSON.stringify({
         model,

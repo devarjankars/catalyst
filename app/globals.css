@@ -190,3 +190,14 @@ input[type=number] {
   outline: 2px solid #2563eb;
   outline-offset: 1px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .email-review-sweep {
+    animation: email-review-sweep 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes email-review-sweep {
+  from { transform: translateX(-120%) skewX(-15deg); }
+  to { transform: translateX(240%) skewX(-15deg); }
+}

@@ -37,6 +37,7 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
   const [proofreading, setProofreading] = useState<{ completed: number; total: number } | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [error, setError] = useState("")
+  const [reviewCancelled, setReviewCancelled] = useState(false)
   const reviewRequest = useRef<AbortController | null>(null)
   useEffect(() => () => reviewRequest.current?.abort(), [])
   const [selectedOptions, setSelectedOptions] = useState<Record<1 | 2 | 3, boolean>>({ 1: true, 2: true, 3: true })
@@ -77,6 +78,14 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
     setReview(null)
     setAcknowledged(false)
     setError("")
+    setReviewCancelled(false)
+  }
+
+  function cancelReview() {
+    reviewRequest.current?.abort()
+    setReviewing(false)
+    setProofreading(null)
+    setReviewCancelled(true)
   }
 
   async function handleReview(confirmations = decorations) {
@@ -135,6 +144,7 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
   const reviewStatus = isExporting ? "Packaging the reviewed HTML and images"
     : readingCopy ? "Ollama is proofreading the email copy"
     : reviewing ? "Checking the selected HTML"
+    : reviewCancelled ? "Review canceled"
     : blockingCount ? "Fix the HTML findings to continue"
     : currentReview?.complete ? (mayExport ? "Ready to download" : "Review the copy suggestions")
     : error ? "Review needs attention"
@@ -181,103 +191,130 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
           Export
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Export Email</DialogTitle>
+      <DialogContent className="!inset-0 !flex h-[100dvh] w-full !max-w-none !translate-x-0 !translate-y-0 flex-col !gap-0 overflow-hidden !rounded-none border-0 !p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
+        <DialogHeader className="shrink-0 border-b border-slate-200 bg-white px-5 py-4 pr-12 text-left sm:px-8 sm:pr-14">
+          <DialogTitle className="text-lg font-semibold text-slate-950">Export Email</DialogTitle>
           <DialogDescription>Review every selected option before downloading the HTML and images.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          {(optionMode === "two" || optionMode === "three") && (
-            <div className="rounded-md border p-3 space-y-3">
-              {(optionMode === "two" ? [1, 2] : [1, 2, 3]).map((option) => (
-                <label key={option} className="flex items-center gap-2 text-sm font-medium">
-                  <Checkbox
-                    checked={selectedOptions[option as 1 | 2 | 3]}
-                    disabled={isExporting}
-                    onCheckedChange={(checked) => {
-                      resetReview()
-                      setSelectedOptions(prev => ({ ...prev, [option]: checked === true }))
-                    }}
-                  />
-                  Export Option {option}
-                </label>
-              ))}
-            </div>
-          )}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50">
+          <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-5 sm:px-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-4 lg:sticky lg:top-0">
+              {(optionMode === "two" || optionMode === "three") && (
+                <div className="rounded-md border p-3 space-y-3">
+                  {(optionMode === "two" ? [1, 2] : [1, 2, 3]).map((option) => (
+                    <label key={option} className="flex items-center gap-2 text-sm font-medium">
+                      <Checkbox
+                        checked={selectedOptions[option as 1 | 2 | 3]}
+                        disabled={isExporting}
+                        onCheckedChange={(checked) => {
+                          resetReview()
+                          setSelectedOptions(prev => ({ ...prev, [option]: checked === true }))
+                        }}
+                      />
+                      Export Option {option}
+                    </label>
+                  ))}
+                </div>
+              )}
 
-          <section aria-label="Review progress" className="relative overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 text-white shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-300/30 bg-cyan-400/15 text-cyan-200">
-                {reviewing || isExporting
-                  ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
-                  : <Sparkles className="h-5 w-5" aria-hidden="true" />}
-              </div>
-              <div className="min-w-0" role="status" aria-live="polite">
-                <p className="text-sm font-semibold">{reviewStatus}</p>
-                <p className="mt-0.5 text-xs text-slate-300">
-                  {readingCopy && proofreading
-                    ? `Batch ${Math.min(proofreading.completed + 1, proofreading.total)} of ${proofreading.total} · ${proofreading.completed} completed`
-                    : `${optionsToExport.length} selected ${optionsToExport.length === 1 ? "option" : "options"}${currentReview ? ` · ${blockingCount} blocking · ${suggestionCount} suggestions` : ""}`}
+              <section aria-label="Review progress" className="relative isolate overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 text-white shadow-sm sm:p-5">
+                {(reviewing || isExporting) && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden motion-reduce:hidden">
+                    <div className="email-review-sweep absolute -inset-y-1/2 left-0 w-1/2 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
+                  </div>
+                )}
+                <div className="flex items-center gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-300/30 bg-cyan-400/15 text-cyan-200">
+                    {reviewing || isExporting
+                      ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
+                      : <Sparkles className="h-5 w-5" aria-hidden="true" />}
+                  </div>
+                  <div className="min-w-0" role="status" aria-live="polite">
+                    <p className="text-sm font-semibold">{reviewStatus}</p>
+                    <p className="mt-0.5 text-xs text-slate-300">
+                      {readingCopy && proofreading
+                        ? `Batch ${Math.min(proofreading.completed + 1, proofreading.total)} of ${proofreading.total} · ${proofreading.completed} completed`
+                        : `${optionsToExport.length} selected ${optionsToExport.length === 1 ? "option" : "options"}${currentReview ? ` · ${blockingCount} blocking · ${suggestionCount} suggestions` : ""}`}
+                    </p>
+                  </div>
+                </div>
+                <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
+                  {reviewSteps.map(({ label, icon: Icon, done, active }) => (
+                    <li key={label} className={`flex items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] font-medium sm:text-xs ${done
+                      ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200"
+                      : active ? "border-cyan-300/40 bg-cyan-400/15 text-cyan-100"
+                      : "border-slate-700 bg-slate-900 text-slate-300"}`}>
+                      {done ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      <span>{label}</span><span className="sr-only">{done ? " complete" : active ? " active" : " pending"}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                  {isExporting ? "Downloading images and assembling the ZIP from the reviewed HTML."
+                    : readingCopy ? "The local model is checking visible copy for spelling and grammar. Suggestions will appear under the affected option."
+                    : reviewing ? "Checking image descriptions, link destinations, and HTML structure."
+                    : reviewCancelled ? "Run the review again to finish proofreading and unlock the ZIP."
+                    : blockingCount ? "Use the findings to fix image, link, or markup issues in the editor."
+                    : currentReview?.complete ? "Review any remaining suggestions before downloading the ZIP."
+                    : "The review checks image descriptions, links, and markup before Ollama proofreads the copy."}
                 </p>
-              </div>
+                {readingCopy && proofreading && (
+                  <div className="mt-3">
+                    <progress aria-label="AI proofreading batches completed" value={proofreading.completed} max={proofreading.total}
+                      className="block h-1.5 w-full accent-cyan-400" />
+                    <div aria-hidden="true" className="mt-1 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent motion-safe:animate-pulse" />
+                  </div>
+                )}
+              </section>
+
+              <Button type="button" variant="outline" onClick={() => void handleReview()} disabled={!optionsToExport.length || reviewing || isExporting} className="w-full gap-2">
+                <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                {reviewing ? "Reviewing email…" : "Review before export"}
+              </Button>
+              {reviewing && (
+                <Button type="button" variant="ghost" onClick={cancelReview} className="w-full">Cancel review</Button>
+              )}
             </div>
-            <ol className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
-              {reviewSteps.map(({ label, icon: Icon, done, active }) => (
-                <li key={label} className={`flex items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] font-medium sm:text-xs ${done
-                  ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200"
-                  : active ? "border-cyan-300/40 bg-cyan-400/15 text-cyan-100"
-                  : "border-slate-700 bg-slate-900 text-slate-300"}`}>
-                  {done ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  <span>{label}</span><span className="sr-only">{done ? " complete" : active ? " active" : " pending"}</span>
-                </li>
-              ))}
-            </ol>
-            {readingCopy && proofreading && (
-              <div className="mt-3">
-                <progress aria-label="AI proofreading batches completed" value={proofreading.completed} max={proofreading.total}
-                  className="block h-1.5 w-full accent-cyan-400" />
-                <div aria-hidden="true" className="mt-1 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent motion-safe:animate-pulse" />
-              </div>
-            )}
-          </section>
+            <div className="min-w-0 space-y-4">
+              {!review && !error && (
+                <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-sm text-slate-600">
+                  {reviewing ? "Findings will appear here as the review runs." : "Run the review to see findings for the selected email options."}
+                </p>
+              )}
+              {review && snapshotMatches && (
+                <EmailReviewPanel options={review.options} suggestions={review.suggestions} complete={review.complete}
+                  onDecorative={confirmDecorative} onEdit={name => {
+                    const option = Number(name.replace("Option", ""))
+                    if (option === 1 || option === 2 || option === 3) setActiveOption(option)
+                    setIsOpen(false)
+                    resetReview()
+                  }} />
+              )}
+              {review && !snapshotMatches && <p role="status" className="text-sm">The email changed. Run the review again.</p>}
+              {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+              {snapshotMatches && review.complete && review.suggestions.length > 0 && (
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox checked={acknowledged} onCheckedChange={value => setAcknowledged(value === true)} />
+                  I reviewed the spelling and grammar suggestions and accept the remaining findings.
+                </label>
+              )}
 
-          <Button type="button" variant="outline" onClick={() => void handleReview()} disabled={!optionsToExport.length || reviewing || isExporting} className="w-full gap-2">
-            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-            {reviewing ? "Reviewing email…" : "Review before export"}
-          </Button>
-          {review && snapshotMatches && (
-            <EmailReviewPanel options={review.options} suggestions={review.suggestions} complete={review.complete}
-              onDecorative={confirmDecorative} onEdit={name => {
-                const option = Number(name.replace("Option", ""))
-                if (option === 1 || option === 2 || option === 3) setActiveOption(option)
-                setIsOpen(false)
-                resetReview()
-              }} />
-          )}
-          {review && !snapshotMatches && <p role="status" className="text-sm">The email changed. Run the review again.</p>}
-          {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
-          {snapshotMatches && review.complete && review.suggestions.length > 0 && (
-            <label className="flex items-start gap-2 text-sm">
-              <Checkbox checked={acknowledged} onCheckedChange={value => setAcknowledged(value === true)} />
-              I reviewed the spelling and grammar suggestions and accept the remaining findings.
-            </label>
-          )}
-
-          <Button
-            onClick={handleExport}
-            disabled={isExporting || reviewing || !mayExport}
-            className="w-full flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            {isExporting ? "Exporting..." : "Download ZIP (HTML + Images)"}
-          </Button>
-
-          <p className="text-sm text-gray-600">
-            {(optionMode === "two" || optionMode === "three") && optionSubMode === "completely-different"
-              ? "The ZIP will contain a separate folder per option, each with its own HTML file and images folder."
-              : "The ZIP file will contain separate HTML files for each selected email option and a shared images folder."}
-          </p>
+            </div>
+          </div>
         </div>
+        <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3">
+            <Button
+              onClick={handleExport}
+              disabled={isExporting || reviewing || !mayExport}
+              className="inline-flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              {isExporting ? "Exporting..." : "Download ZIP (HTML + Images)"}
+            </Button>
+
+          </div>
+        </footer>
       </DialogContent>
     </Dialog>
   )
