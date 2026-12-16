@@ -1,17 +1,26 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ClipboardCheck, Download, Upload } from "lucide-react"
-import { exportToZip, prepareOptionHtml } from "@/lib/export-utils"
+import { exportToZip, prepareOptionHtml, type PreparedEmailOption } from "@/lib/export-utils"
 import type { EmailComponent } from "@/types/email-builder"
 import { useEmailBuilderStore } from "@/store/email-builder-store"
 
-import { EmailReviewPanel } from "@/components/email-review-panel"
-import { reviewEmailHtml } from "@/lib/email-review"
+import { EmailReviewPanel, type OptionReview } from "@/components/email-review-panel"
+import { batchCopyReview, inspectEmailHtml, markDecorativeImage, type GrammarFinding } from "@/lib/email-review"
+
+interface ReviewResult {
+  snapshot: PreparedEmailOption[]
+  options: OptionReview[]
+  suggestions: GrammarFinding[]
+  complete: boolean
+}
+
+type Decorations = Record<string, { baseHtml: string; html: string }>
 
 interface ExportPanelProps {
   components: EmailComponent[]
@@ -22,13 +31,20 @@ interface ExportPanelProps {
 export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: ExportPanelProps) {
   const [isExporting, setIsExporting] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
-  const [review, setReview] = useState<React.ComponentProps<typeof EmailReviewPanel>["options"] | null>(null)
+  const [review, setReview] = useState<ReviewResult | null>(null)
+  const [decorations, setDecorations] = useState<Decorations>({})
+  const [reviewing, setReviewing] = useState(false)
+  const [acknowledged, setAcknowledged] = useState(false)
+  const [error, setError] = useState("")
+  const reviewRequest = useRef<AbortController | null>(null)
+  useEffect(() => () => reviewRequest.current?.abort(), [])
   const [selectedOptions, setSelectedOptions] = useState<Record<1 | 2 | 3, boolean>>({ 1: true, 2: true, 3: true })
   const {
     currentTemplate,
     preheaderText,
     optionMode,
-    optionSubMode,           // ← pull this from store
+    optionSubMode,
+    setActiveOption,
     option2Components,
     option3Components,
   } = useEmailBuilderStore()
@@ -46,40 +62,95 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
         .map(({ name, components, sourceHtml }) => ({ name, components, sourceHtml }))
     : [{ name: "index", components, sourceHtml: sourceHtmlByOption?.[1] }]
 
-  const handleReview = () => {
-    setReview(optionsToExport.map(option => ({
-      name: option.name === "index" ? "Email" : option.name.replace("Option", "Option "),
-      ...reviewEmailHtml(prepareOptionHtml(option.sourceHtml, option.components, preheaderText)),
-    })))
+  const prepare = (confirmations: Decorations) => optionsToExport.map(option => {
+    const baseHtml = prepareOptionHtml(option.sourceHtml, option.components, preheaderText)
+    const entry = confirmations[option.name]
+    const html = entry?.baseHtml === baseHtml ? entry.html : baseHtml
+    return { name: option.name, html }
+  })
+
+  function resetReview() {
+    reviewRequest.current?.abort()
+    setReviewing(false)
+    setReview(null)
+    setAcknowledged(false)
+    setError("")
   }
 
+  async function handleReview(confirmations = decorations) {
+    resetReview()
+    if (!optionsToExport.length) return
+    const request = new AbortController()
+    reviewRequest.current = request
+    setReviewing(true)
+    try {
+      const snapshot = prepare(confirmations)
+      const inspected = snapshot.map(option => ({ name: option.name, ...inspectEmailHtml(option.html) }))
+      const options = inspected.map(({ name, findings }) => ({ name, findings }))
+      setReview({ snapshot, options, suggestions: [], complete: false })
+      if (options.some(option => option.findings.length)) return
+
+      const suggestions: GrammarFinding[] = []
+      const batches = batchCopyReview(inspected.map(({ name, copy }) => ({ name, text: copy })))
+      for (const batch of batches) {
+        const response = await fetch("/api/review-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ options: batch }),
+          signal: request.signal,
+        })
+        const result = await response.json()
+        if (request.signal.aborted) return
+        if (!response.ok) throw new Error(result.error || "Ollama review could not complete.")
+        if (!Array.isArray(result.findings)) throw new Error("The proofreading response was incomplete.")
+        suggestions.push(...result.findings)
+      }
+      setReview({ snapshot, options, suggestions, complete: true })
+    } catch (error) {
+      if (!request.signal.aborted) setError(error instanceof Error ? error.message : "Could not review the email.")
+    } finally {
+      if (!request.signal.aborted) setReviewing(false)
+    }
+  }
+
+  function confirmDecorative(name: string, offset: number) {
+    const base = prepare({}).find(option => option.name === name)
+    const reviewed = review?.snapshot.find(option => option.name === name)
+    if (!base || !reviewed || !snapshotMatches) return
+    const next = { ...decorations, [name]: { baseHtml: base.html, html: markDecorativeImage(reviewed.html, offset) } }
+    setDecorations(next)
+    void handleReview(next)
+  }
+
+  const snapshotMatches = !!review && JSON.stringify(review.snapshot) === JSON.stringify(prepare(decorations))
+  const mayExport = snapshotMatches && review.complete && (!review.suggestions.length || acknowledged)
+
   const handleExport = async () => {
-    if (!canvasRef.current) return
+    if (!canvasRef.current || isExporting || !mayExport || !review) return
+    if (JSON.stringify(review.snapshot) !== JSON.stringify(prepare(decorations))) {
+      resetReview()
+      setError("The email changed. Review the current HTML before exporting.")
+      return
+    }
 
     setIsExporting(true)
+    setError("")
     try {
-      if (optionsToExport.length === 0) return
-
-      await exportToZip(
-        optionsToExport,
-        currentTemplate?.name,
-        preheaderText,
-        isMultiMode && optionSubMode === "completely-different",
-      )
+      await exportToZip(review.snapshot, currentTemplate?.name, isMultiMode && optionSubMode === "completely-different")
       setIsOpen(false)
-      setReview(null)
+      resetReview()
     } catch (error) {
-      console.error("Export failed:", error)
+      setError(error instanceof Error ? error.message : "ZIP export failed. Please try again.")
     } finally {
       setIsExporting(false)
     }
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={open => { setIsOpen(open); if (!open) setReview(null) }}>
+    <Dialog open={isOpen} onOpenChange={open => { if (!isExporting) { setIsOpen(open); if (!open) resetReview() } }}>
       <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs"
         aria-haspopup="dialog" disabled={!optionsToExport.length || isExporting}
-        onClick={() => { handleReview(); setIsOpen(true) }}>
+        onClick={() => { setIsOpen(true); void handleReview() }}>
         <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
         Review email
       </Button>
@@ -89,7 +160,7 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
           Export
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Export Email</DialogTitle>
         </DialogHeader>
@@ -100,8 +171,9 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                 <label key={option} className="flex items-center gap-2 text-sm font-medium">
                   <Checkbox
                     checked={selectedOptions[option as 1 | 2 | 3]}
+                    disabled={isExporting}
                     onCheckedChange={(checked) => {
-                      setReview(null)
+                      resetReview()
                       setSelectedOptions(prev => ({ ...prev, [option]: checked === true }))
                     }}
                   />
@@ -111,19 +183,31 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
             </div>
           )}
 
-          <Button type="button" variant="outline" onClick={handleReview} disabled={!optionsToExport.length || isExporting} className="w-full gap-2">
+          <Button type="button" variant="outline" onClick={() => void handleReview()} disabled={!optionsToExport.length || reviewing || isExporting} className="w-full gap-2">
             <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-            Review email
+            {reviewing ? "Reviewing email…" : "Review before export"}
           </Button>
-          {review && <EmailReviewPanel key={JSON.stringify(review)} options={review} />}
+          {review && snapshotMatches && (
+            <EmailReviewPanel options={review.options} suggestions={review.suggestions}
+              onDecorative={confirmDecorative} onEdit={name => {
+                const option = Number(name.replace("Option", ""))
+                if (option === 1 || option === 2 || option === 3) setActiveOption(option)
+                setIsOpen(false)
+                resetReview()
+              }} />
+          )}
+          {review && !snapshotMatches && <p role="status" className="text-sm">The email changed. Run the review again.</p>}
+          {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+          {snapshotMatches && review.complete && review.suggestions.length > 0 && (
+            <label className="flex items-start gap-2 text-sm">
+              <Checkbox checked={acknowledged} onCheckedChange={value => setAcknowledged(value === true)} />
+              I reviewed the spelling and grammar suggestions and accept the remaining findings.
+            </label>
+          )}
 
           <Button
             onClick={handleExport}
-            disabled={
-              isExporting ||
-              ((optionMode === "two" || optionMode === "three") && !Object.values(selectedOptions).some(Boolean)) ||
-              (components.length === 0 && option2Components.length === 0 && option3Components.length === 0)
-            }
+            disabled={isExporting || reviewing || !mayExport}
             className="w-full flex items-center gap-2"
           >
             <Download className="w-4 h-4" />

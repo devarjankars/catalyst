@@ -1,84 +1,79 @@
 "use client";
 
-import { useState } from "react";
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { COPY_REVIEW_LIMIT, DEFAULT_REVIEW_MODEL } from "@/lib/email-review";
+import type { GrammarFinding, ReviewFinding } from "@/lib/email-review";
 
-interface ReviewOption {
+export interface OptionReview {
   name: string;
-  copy: string;
-  findings: string[];
+  findings: ReviewFinding[];
 }
 
-export function EmailReviewPanel({ options }: { options: ReviewOption[] }) {
-  const [busy, setBusy] = useState(false);
-  const [findings, setFindings] = useState<string[] | null>(null);
-  const [error, setError] = useState("");
-  const totalLength = options.reduce((length, option) => length + option.copy.length, 0);
+interface EmailReviewPanelProps {
+  options: OptionReview[];
+  suggestions: GrammarFinding[];
+  onEdit: (name: string) => void;
+  onDecorative: (name: string, offset: number) => void;
+}
 
-  async function reviewCopy() {
-    setBusy(true);
-    setFindings(null);
-    setError("");
-    try {
-      const response = await fetch("/api/review-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ options: options.map(({ name, copy }) => ({ name, text: copy })) }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        setError(result.error || "AI copy review couldn’t finish.");
-        return;
-      }
-      setFindings(result.findings);
-    } catch {
-      setError("AI copy review couldn’t finish. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
+export function EmailReviewPanel({ options, suggestions, onEdit, onDecorative }: EmailReviewPanelProps) {
   return (
-    <section aria-label="Email review results" className="max-h-64 space-y-3 overflow-y-auto rounded-lg border bg-slate-50 p-3 text-sm">
-      {options.map(option => (
-        <div key={option.name}>
-          <h3 className="font-semibold text-slate-900">{option.name}</h3>
-          {option.findings.length ? (
-            <ul className="ml-4 list-disc space-y-1 text-slate-700">
-              {option.findings.map(finding => <li key={finding}>{finding}</li>)}
-            </ul>
-          ) : <p className="text-slate-600">No issues found by the built-in checks.</p>}
-        </div>
-      ))}
-      {process.env.NODE_ENV === "development" ? (
-        <div className="space-y-2 border-t pt-2">
-          <p className="text-xs text-slate-600">Local AI model defaults to <code>{DEFAULT_REVIEW_MODEL}</code> in Ollama. It checks spelling, grammar, and placeholders.</p>
-          {totalLength > COPY_REVIEW_LIMIT && <p className="text-xs text-slate-600">Select fewer options to stay within the 12,000-character limit.</p>}
-          <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void reviewCopy()}
-            disabled={busy || !totalLength || totalLength > COPY_REVIEW_LIMIT}>
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            {busy ? "Reviewing copy…" : "Run AI copy review"}
-          </Button>
-          {error && <p role="alert" className="text-red-700">{error}</p>}
-          {findings && (
-            <div role="status">
-              {findings.length
-                ? <ul className="ml-4 list-disc space-y-1">{findings.map((finding, index) => <li key={index}>{finding}</li>)}</ul>
-                : <p>No additional copy issues found.</p>}
+    <section aria-label="Email review results" className="space-y-3 rounded-lg border bg-slate-50 p-3 text-sm">
+      {options.map(option => {
+        const copySuggestions = suggestions.filter(finding => finding.option === option.name);
+        return (
+          <section key={option.name} className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-slate-900">{option.name === "index" ? "Email" : option.name.replace("Option", "Option ")}</h3>
+              {(option.findings.length > 0 || copySuggestions.length > 0) && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => onEdit(option.name)}>Back to editor</Button>
+              )}
             </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-1 border-t pt-2">
-          <h3 className="font-semibold text-slate-900">AI copy review</h3>
-          <p className="text-xs text-slate-600">
-            Run this branch locally with Ollama and <code>{DEFAULT_REVIEW_MODEL}</code> to use AI copy review.
-            This hosted build offers the built-in checks above.
-          </p>
-        </div>
-      )}
+            {option.findings.length > 0 && (
+              <>
+                <h4 className="text-xs font-semibold text-red-800">Fix before exporting</h4>
+                <ul className="space-y-2">
+                  {option.findings.map((finding, index) => (
+                    <li className="rounded-md border border-red-200 bg-white p-2" key={index}>
+                      {finding.line && <span className="mr-1 text-xs text-slate-600">HTML line {finding.line} ·</span>}
+                      <span className="break-words">{finding.message}</span>
+                      {finding.imageOffset !== undefined && (
+                        <div className="mt-2 space-y-1">
+                          {finding.imageSrc && /^(?:https?:\/\/|\/(?!\/))/i.test(finding.imageSrc) && (
+                            <img src={finding.imageSrc} alt="Image flagged in review" loading="lazy"
+                              className="h-12 max-w-28 rounded border object-contain" />
+                          )}
+                          <p className="break-all text-xs text-slate-600">{finding.imageSrc?.slice(0, 200) || "Image has no source"}</p>
+                          <Button type="button" variant="outline" size="sm"
+                            onClick={() => onDecorative(option.name, finding.imageOffset!)}>
+                            Confirm decorative
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {copySuggestions.length > 0 && (
+              <>
+                <h4 className="text-xs font-semibold text-amber-800">Spelling and grammar suggestions</h4>
+                <ul className="space-y-2">
+                  {copySuggestions.map((finding, index) => (
+                    <li className="space-y-1 rounded-md border border-amber-200 bg-white p-2" key={index}>
+                      <blockquote className="break-words font-medium">“{finding.quote}”</blockquote>
+                      <p>{finding.issue}</p>
+                      <p className="break-words text-slate-700">Suggested wording <q>{finding.correction}</q></p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {option.findings.length === 0 && copySuggestions.length === 0 && (
+              <p className="text-slate-600">No findings for this option so far.</p>
+            )}
+          </section>
+        );
+      })}
     </section>
   );
 }

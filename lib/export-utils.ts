@@ -2,7 +2,8 @@
 import JSZip from "jszip"
 import { generateEmailHTML } from "./email-generator"
 import type { EmailComponent } from "@/types/email-builder"
-import { cleanHtmlString } from "./html-cleaner"
+import { DomUtils, parseDocument } from "htmlparser2"
+import { reviewMarkup } from "./email-review"
 import { prepareEmailHtml } from "./email-dark-mode"
 import { normalizeHtmlImageSrcs } from "./asset-url"
 
@@ -55,97 +56,95 @@ async function fetchImageAsBlob(url: string): Promise<Blob> {
   return await response.blob()
 }
 
+export interface PreparedEmailOption {
+  name: string
+  html: string
+}
+
 export async function exportToZip(
-  options: { name: string; components: EmailComponent[]; sourceHtml?: string }[],
+  options: PreparedEmailOption[],
   templateName: string = "email-template",
-  preHeaderText?: string,
-  separateFolders = false, // true when optionSubMode === "completely-different"
+  separateFolders = false,
 ) {
   const zip = new JSZip()
-
   const folderName = templateName.replace(/\.zip$/i, "")
   const rootFolder = zip.folder(folderName)!
-
+  const sharedImages = new Map<string, string>()
   let imageCounter = 0
 
-  if (separateFolders) {
-    // Each option gets its own subfolder with its own images/ inside it
-    // Structure: folderName/Option1/index.html
-    //            folderName/Option1/images/
-    //            folderName/Option2/index.html
-    //            folderName/Option2/images/
-    for (const option of options) {
-      const optionFolder = rootFolder.folder(option.name)!
-      const imageFolder = optionFolder.folder("images")!
+  for (const option of options) {
+    const folder = separateFolders ? rootFolder.folder(option.name)! : rootFolder
+    const images = folder.folder("images")!
+    const downloaded = separateFolders ? new Map<string, string>() : sharedImages
+    const doc = parseDocument(reviewMarkup(option.html), { withStartIndices: true })
+    const imageNodes = DomUtils.findAll(node => node.name === "img" ||
+      (node.name === "source" && !!node.attribs.srcset &&
+        node.parent !== null && "name" in node.parent && node.parent.name === "picture"), doc.children)
+    const replacements: { offset: number; original: string; local: string }[] = []
 
-      // Images are scoped per-option — no cross-option deduplication
-      const downloadedImages = new Map<string, string>()
-
-      let html = prepareOptionHtml(option.sourceHtml, option.components, preHeaderText)
-
-      const imageRegex = /<img[^>]+src="([^">]+)"/g
-      const srcMatches = [...html.matchAll(imageRegex)]
-
-      for (const match of srcMatches) {
-        const srcUrl = match[1]
-        if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
-        try {
-          if (!downloadedImages.has(srcUrl)) {
-            const imageBlob = await fetchImageAsBlob(srcUrl)
-            const imageExt = getImageExtension(srcUrl)
-            const imageFileName = `image-${imageCounter++}.${imageExt}`
-
-            imageFolder.file(imageFileName, imageBlob)
-            downloadedImages.set(srcUrl, `./images/${imageFileName}`)
+    async function packageSource(src: string, offset: number) {
+      if (/^data:image\//i.test(src)) return src
+      try {
+        const base = process.env.NEXT_PUBLIC_EMAIL_ASSET_BASE_URL || window.location.origin
+        const source = new URL(src, base).href
+        if (!src || !isFetchableUrl(source)) throw new Error("Unsupported image source")
+        if (!downloaded.has(source)) {
+          const blob = await fetchImageAsBlob(source)
+          if (!blob.size || (blob.type && !/^(?:image\/|application\/octet-stream$)/i.test(blob.type))) {
+            throw new Error("The download did not contain an image")
           }
-
-          const localPath = downloadedImages.get(srcUrl)!
-          html = html.replaceAll(srcUrl, localPath)
-          html = cleanHtmlString(html)
-        } catch (err) {
-          console.warn(`Skipping image ${srcUrl}`, err)
+          const name = `image-${imageCounter++}.${getImageExtension(source)}`
+          images.file(name, blob)
+          downloaded.set(source, `./images/${name}`)
         }
+        return downloaded.get(source)!
+      } catch {
+        throw new Error(`Could not package image in ${option.name} (line ${option.html.slice(0, offset).split("\n").length}): ${src || "missing source"}. Check the image and try again.`)
       }
-
-      optionFolder.file("index.html", html)
     }
-  } else {
-    // Original behaviour: shared images/ at root level
-    // Structure: folderName/Option1.html (or index.html)
-    //            folderName/images/  ← shared
-    const imageFolder = rootFolder.folder("images")!
-    const downloadedImages = new Map<string, string>()
 
-    for (const option of options) {
-      let html = prepareOptionHtml(option.sourceHtml, option.components, preHeaderText)
+    for (const image of imageNodes) {
+      const offset = image.startIndex ?? 0
+      const original = option.html.slice(offset).match(/^<(?:img|source)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/i)?.[0]
+      if (!original) throw new Error(`Could not locate an image in the reviewed HTML for ${option.name}.`)
 
-      const imageRegex = /<img[^>]+src="([^">]+)"/g
-      const srcMatches = [...html.matchAll(imageRegex)]
-
-      for (const match of srcMatches) {
-        const srcUrl = match[1]
-        if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
-        try {
-          if (!downloadedImages.has(srcUrl)) {
-            const imageBlob = await fetchImageAsBlob(srcUrl)
-            const imageExt = getImageExtension(srcUrl)
-            const imageFileName = `image-${imageCounter++}.${imageExt}`
-
-            imageFolder.file(imageFileName, imageBlob)
-            downloadedImages.set(srcUrl, `./images/${imageFileName}`)
+      const attributes: Record<string, string> = {}
+      const src = image.attribs.src?.trim() ?? ""
+      if (image.name === "img" && !/^data:image\//i.test(src)) attributes.src = await packageSource(src, offset)
+      if (image.attribs.srcset) {
+        const candidates: string[] = []
+        // URLs may contain commas, including data URLs. A trailing comma
+        // terminates a URL with no density descriptor.
+        const sourceSet = /[^\s,][^\s]*|,/g
+        const list = image.attribs.srcset
+        let match: RegExpExecArray | null
+        while ((match = sourceSet.exec(list))) {
+          if (match[0] === ",") continue
+          const url = match[0].replace(/,+$/, "")
+          let descriptor = ""
+          if (url === match[0]) {
+            const separator = list.indexOf(",", sourceSet.lastIndex)
+            const end = separator === -1 ? list.length : separator
+            descriptor = list.slice(sourceSet.lastIndex, end).trim()
+            sourceSet.lastIndex = end + 1
           }
-
-          const localPath = downloadedImages.get(srcUrl)!
-          html = html.replaceAll(srcUrl, localPath)
-          html = cleanHtmlString(html)
-        } catch (err) {
-          console.warn(`Skipping image ${srcUrl}`, err)
+          candidates.push([await packageSource(url, offset), descriptor].filter(Boolean).join(" "))
         }
+        attributes.srcset = candidates.join(", ")
       }
-
-      const htmlFileName = options.length > 1 ? `${option.name}.html` : "index.html"
-      rootFolder.file(htmlFileName, html)
+      const local = original.replace(/("[^"]*"|'[^']*')|(\s+(src|srcset)\s*=\s*)(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+        (match, quoted, prefix, name: string) => {
+          const value = quoted ? undefined : attributes[name.toLowerCase()]
+          return value === undefined ? match : `${prefix}"${value.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`
+        })
+      replacements.push({ offset, original, local })
     }
+
+    let html = option.html
+    for (const { offset, original, local } of replacements.reverse()) {
+      html = html.slice(0, offset) + local + html.slice(offset + original.length)
+    }
+    folder.file(separateFolders || options.length === 1 ? "index.html" : `${option.name}.html`, html)
   }
 
   // Generate ZIP and trigger download
