@@ -24,9 +24,18 @@ export async function POST(request: Request) {
   }
 
   const model = process.env.OLLAMA_MODEL || process.env.OLLAMA_REVIEW_MODEL || DEFAULT_REVIEW_MODEL;
-  const base = process.env.OLLAMA_BASE_URL || "http://localhost:11434";
+  let endpoint: string;
   try {
-    const response = await fetch(`${base.replace(/\/$/, "")}/api/chat`, {
+    const base = new URL(process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434");
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+      throw new Error("Invalid Ollama URL");
+    }
+    endpoint = `${base.href.replace(/\/$/, "")}/api/chat`;
+  } catch {
+    return NextResponse.json({ error: "Set the server’s OLLAMA_BASE_URL to a valid HTTP or HTTPS Ollama base URL, then restart the app." }, { status: 503 });
+  }
+  try {
+    const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(90000)]),
@@ -56,9 +65,11 @@ export async function POST(request: Request) {
       }),
     });
     if (response.status === 404) {
-      return NextResponse.json({ error: `Ollama could not find model ${model}. Install it using ollama pull ${model}, then run the review again.` }, { status: 503 });
+      return NextResponse.json({ error: `Ollama returned HTTP 404. Check that OLLAMA_BASE_URL points to the Ollama server and run ollama pull ${model} on that server.` }, { status: 503 });
     }
-    if (!response.ok) throw new Error("Ollama request failed");
+    if (!response.ok) {
+      return NextResponse.json({ error: `Ollama returned HTTP ${response.status}. Check the Ollama server logs and run the review again.` }, { status: 502 });
+    }
 
     try {
       const result = await response.json();
@@ -73,10 +84,14 @@ export async function POST(request: Request) {
           )) throw new Error("Incomplete or malformed review");
 
       return NextResponse.json({ findings: parsed.findings });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") throw error;
       return NextResponse.json({ error: "Ollama returned an invalid or incomplete review. Run the review again before exporting." }, { status: 502 });
     }
-  } catch {
-    return NextResponse.json({ error: "Could not complete proofreading with local Ollama. Check that Ollama is reachable and run the review again." }, { status: 503 });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      return NextResponse.json({ error: "Ollama did not finish proofreading within 90 seconds. Try reviewing fewer options at a time or configure a faster local model." }, { status: 504 });
+    }
+    return NextResponse.json({ error: "The Emailer server could not connect to Ollama. Start Ollama on the Emailer server with ollama serve, or set OLLAMA_BASE_URL to an Ollama server it can reach." }, { status: 503 });
   }
 }

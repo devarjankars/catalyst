@@ -11,7 +11,7 @@ npm run dev
 These optional server-side settings go in `.env.local` for local development.
 
 ```dotenv
-OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_BASE_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=qwen2.5:3b
 ```
 

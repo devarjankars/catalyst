@@ -91,3 +91,18 @@ test('long copy is split into bounded batches and every selected option is submi
   assert.equal(batches.flat().filter(item => item.name === 'Option1').map(item => item.text).join(' '), long);
   assert.deepEqual(batches.flat().find(item => item.name === 'Option2'), options[1]);
 });
+
+test('Ollama configuration, connection, timeout, and HTTP failures give distinct instructions', async () => {
+  const cases = [
+    [{ OLLAMA_BASE_URL: 'invalid' }, async () => assert.fail('Invalid configuration must not fetch'), 503, /valid HTTP or HTTPS/],
+    [{}, async () => { throw new TypeError('fetch failed'); }, 503, /ollama serve/],
+    [{}, async () => { throw new DOMException('Timed out', 'TimeoutError'); }, 504, /90 seconds/],
+    [{ OLLAMA_MODEL: 'test-local' }, async () => ({ status: 404 }), 503, /ollama pull test-local/],
+    [{}, async () => ({ status: 500 }), 502, /HTTP 500/],
+  ];
+  for (const [env, fetch, status, message] of cases) {
+    const result = await load('app/api/review-email/route.ts', { env, fetch }).POST(request(options));
+    assert.equal(result.status, status);
+    assert.match(result.data.error, message);
+  }
+});
