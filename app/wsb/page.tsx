@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +9,7 @@ import MessageBubble from "@/components/wsb/MessageBubble";
 import TraceLog from "@/components/wsb/TraceLog";
 import ResultCard from "@/components/wsb/ResultCard";
 import OptionPicker from "@/components/wsb/OptionPicker";
+import { getClarifyingQuestion } from "@/lib/wsb/aiProvider";
 import { detectSlots } from "@/lib/wsb/slotDetection";
 import { matchDocument } from "@/lib/wsb/documentMatcher";
 import { buildMockWsbDraft } from "@/lib/wsb/wsbGenerator";
@@ -28,13 +29,6 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const INTRO =
   "Tell me what you need — for example, \"create a WSB for an Orserdu SFMC emailer.\"";
-
-// Question labels shown above the option pills (used only if we fall back to slot-picker UI)
-const SLOT_QUESTIONS = {
-  product: "Which product is this for?",
-  type: "What type of email is this?",
-  topic: "What topic should the emailer focus on?",
-};
 
 // ─── Interview step definitions ───────────────────────────────────────────────
 // Each step has:
@@ -351,27 +345,11 @@ export default function Wsb() {
     const resolvedProduct = resolvedRef.current.product;
     const resolvedType = resolvedRef.current.type;
 
-    if (!resolvedProduct && !resolvedType) {
+    if (!resolvedProduct || !resolvedType) {
+      const slot = !resolvedProduct ? "product" : "type";
       await pushTrace("awaiting clarification…", "miss", 200);
-      await sleep(300);
-      addAiMessage("I need a couple of details to get started.");
-      setPendingClarification({ slot: "product", options: PRODUCTS });
-      setBusy(false);
-      return;
-    }
-
-    if (!resolvedProduct) {
-      await pushTrace("awaiting clarification…", "miss", 200);
-      await sleep(300);
-      setPendingClarification({ slot: "product", options: PRODUCTS });
-      setBusy(false);
-      return;
-    }
-
-    if (!resolvedType) {
-      await pushTrace("awaiting clarification…", "miss", 200);
-      await sleep(300);
-      setPendingClarification({ slot: "type", options: TYPES });
+      const question = await getClarifyingQuestion(text, slot);
+      setPendingClarification({ slot, question, options: slot === "product" ? PRODUCTS : TYPES });
       setBusy(false);
       return;
     }
@@ -409,8 +387,10 @@ export default function Wsb() {
     const otherOptions = slot === "product" ? TYPES : PRODUCTS;
 
     if (!resolvedRef.current[otherSlot]) {
-      // Still need the other slot
-      setPendingClarification({ slot: otherSlot, options: otherOptions });
+      setBusy(true);
+      const question = await getClarifyingQuestion(contextRef.current.join("\n"), otherSlot);
+      setPendingClarification({ slot: otherSlot, question, options: otherOptions });
+      setBusy(false);
     } else {
       if (
         !DOCUMENTS.some(
@@ -474,7 +454,7 @@ export default function Wsb() {
           {/* ── Legacy slot option picker (product / type) ── */}
           {pendingClarification && !busy && (
             <OptionPicker
-              question={SLOT_QUESTIONS[pendingClarification.slot]}
+              question={pendingClarification.question}
               options={pendingClarification.options}
               onPick={(opt) => handleOptionPick(pendingClarification.slot, opt)}
             />
