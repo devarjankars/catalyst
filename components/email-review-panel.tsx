@@ -11,11 +11,12 @@ export interface OptionReview {
 interface EmailReviewPanelProps {
   options: OptionReview[];
   suggestions: GrammarFinding[];
+  complete: boolean;
   onEdit: (name: string) => void;
   onDecorative: (name: string, offset: number) => void;
 }
 
-export function EmailReviewPanel({ options, suggestions, onEdit, onDecorative }: EmailReviewPanelProps) {
+export function EmailReviewPanel({ options, suggestions, complete, onEdit, onDecorative }: EmailReviewPanelProps) {
   return (
     <section aria-label="Email review results" className="space-y-3 rounded-lg border bg-slate-50 p-3 text-sm">
       {options.map(option => {
@@ -69,7 +70,7 @@ export function EmailReviewPanel({ options, suggestions, onEdit, onDecorative }:
               </>
             )}
             {option.findings.length === 0 && copySuggestions.length === 0 && (
-              <p className="text-slate-600">No findings for this option so far.</p>
+              <p className="text-slate-600">{complete ? "No blocking issues or copy suggestions." : "HTML checks passed for this option."}</p>
             )}
           </section>
         );
