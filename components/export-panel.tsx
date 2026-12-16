@@ -90,7 +90,6 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
       const inspected = snapshot.map(option => ({ name: option.name, ...inspectEmailHtml(option.html) }))
       const options = inspected.map(({ name, findings }) => ({ name, findings }))
       setReview({ snapshot, options, suggestions: [], complete: false })
-      if (options.some(option => option.findings.length)) return
 
       const suggestions: GrammarFinding[] = []
       const batches = batchCopyReview(inspected.map(({ name, copy }) => ({ name, text: copy })))
@@ -127,10 +126,10 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
   }
 
   const snapshotMatches = !!review && JSON.stringify(review.snapshot) === JSON.stringify(prepare(decorations))
-  const mayExport = snapshotMatches && review.complete && (!review.suggestions.length || acknowledged)
 
   const currentReview = snapshotMatches ? review : null
   const blockingCount = currentReview?.options.reduce((count, option) => count + option.findings.length, 0) ?? 0
+  const mayExport = !!currentReview?.complete && blockingCount === 0 && (!currentReview.suggestions.length || acknowledged)
   const suggestionCount = currentReview?.suggestions.length ?? 0
   const readingCopy = reviewing && !!proofreading
   const reviewStatus = isExporting ? "Packaging the reviewed HTML and images"
