@@ -191,16 +191,19 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
           Export
         </Button>
       </DialogTrigger>
-      <DialogContent className="!inset-0 !flex h-[100dvh] w-full !max-w-none !translate-x-0 !translate-y-0 flex-col !gap-0 overflow-hidden !rounded-none border-0 !p-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
-        <DialogHeader className="shrink-0 border-b border-slate-200 bg-white px-5 py-4 pr-12 text-left sm:px-8 sm:pr-14">
-          <DialogTitle className="text-lg font-semibold text-slate-950">Export Email</DialogTitle>
-          <DialogDescription>Review every selected option before downloading the HTML and images.</DialogDescription>
+      <DialogContent className="!inset-0 !flex h-[100dvh] w-full !max-w-none !translate-x-0 !translate-y-0 flex-col !gap-0 overflow-hidden !rounded-none border-0 !bg-[#101018] !p-0 text-slate-100 [color-scheme:dark] [&>button:last-child]:text-slate-300 [&>button:last-child]:!bg-white/10 [&>button:last-child]:ring-violet-400 [&>button:last-child]:ring-offset-[#15151f] data-[state=open]:animate-none data-[state=closed]:animate-none">
+        <DialogHeader className="shrink-0 border-b border-white/10 bg-[#15151f] px-5 py-5 pr-12 text-left sm:px-8 sm:pr-14">
+          <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-tight text-white sm:text-2xl">
+            <ClipboardCheck className="h-6 w-6 text-violet-300" aria-hidden="true" />
+            Review email
+          </DialogTitle>
+          <DialogDescription className="text-slate-400">Review every selected option before downloading the HTML and images.</DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50">
-          <div className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-5 sm:px-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top_left,#24203c_0%,transparent_52%)]">
+          <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-4 lg:sticky lg:top-0">
               {(optionMode === "two" || optionMode === "three") && (
-                <div className="rounded-md border p-3 space-y-3">
+                <div className="space-y-3 rounded-xl border border-white/10 bg-[#191923] p-4">
                   {(optionMode === "two" ? [1, 2] : [1, 2, 3]).map((option) => (
                     <label key={option} className="flex items-center gap-2 text-sm font-medium">
                       <Checkbox
@@ -217,14 +220,14 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                 </div>
               )}
 
-              <section aria-label="Review progress" className="relative isolate overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 text-white shadow-sm sm:p-5">
+              <section aria-label="Review progress" className="relative isolate overflow-hidden rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#26213d] to-[#191925] p-4 text-white shadow-lg shadow-black/20 sm:p-5">
                 {(reviewing || isExporting) && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden motion-reduce:hidden">
-                    <div className="email-review-sweep absolute -inset-y-1/2 left-0 w-1/2 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
+                    <div className="email-review-sweep absolute -inset-y-1/2 left-0 w-1/2 bg-gradient-to-r from-transparent via-violet-400/20 to-transparent" />
                   </div>
                 )}
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-300/30 bg-cyan-400/15 text-cyan-200">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-violet-300/30 bg-violet-400/15 text-violet-200">
                     {reviewing || isExporting
                       ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
                       : <Sparkles className="h-5 w-5" aria-hidden="true" />}
@@ -242,8 +245,8 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                   {reviewSteps.map(({ label, icon: Icon, done, active }) => (
                     <li key={label} className={`flex items-center gap-1.5 rounded-md border px-2 py-2 text-[11px] font-medium sm:text-xs ${done
                       ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200"
-                      : active ? "border-cyan-300/40 bg-cyan-400/15 text-cyan-100"
-                      : "border-slate-700 bg-slate-900 text-slate-300"}`}>
+                      : active ? "border-violet-300/40 bg-violet-400/15 text-violet-100"
+                      : "border-white/10 bg-black/20 text-slate-300"}`}>
                       {done ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                       <span>{label}</span><span className="sr-only">{done ? " complete" : active ? " active" : " pending"}</span>
                     </li>
@@ -261,23 +264,24 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                 {readingCopy && proofreading && (
                   <div className="mt-3">
                     <progress aria-label="AI proofreading batches completed" value={proofreading.completed} max={proofreading.total}
-                      className="block h-1.5 w-full accent-cyan-400" />
-                    <div aria-hidden="true" className="mt-1 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent motion-safe:animate-pulse" />
+                      className="block h-1.5 w-full accent-violet-400" />
+                    <div aria-hidden="true" className="mt-1 h-px bg-gradient-to-r from-transparent via-violet-300 to-transparent motion-safe:animate-pulse" />
                   </div>
                 )}
               </section>
 
-              <Button type="button" variant="outline" onClick={() => void handleReview()} disabled={!optionsToExport.length || reviewing || isExporting} className="w-full gap-2">
+              <Button type="button" variant="outline" onClick={() => void handleReview()} disabled={!optionsToExport.length || reviewing || isExporting} className="w-full gap-2 border-white/15 bg-[#232133] text-violet-100 hover:bg-[#302749] hover:text-white">
                 <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                 {reviewing ? "Reviewing email…" : "Review before export"}
               </Button>
               {reviewing && (
-                <Button type="button" variant="ghost" onClick={cancelReview} className="w-full">Cancel review</Button>
+                <Button type="button" variant="ghost" onClick={cancelReview} className="w-full text-slate-300 hover:bg-white/10 hover:text-white">Cancel review</Button>
               )}
             </div>
-            <div className="min-w-0 space-y-4">
+            <section aria-labelledby="review-results-title" className="min-w-0 space-y-4">
+              <h2 id="review-results-title" className="text-lg font-semibold tracking-tight text-white">Review results</h2>
               {!review && !error && (
-                <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-sm text-slate-600">
+                <p className="rounded-xl border border-dashed border-white/15 bg-[#191923] px-5 py-8 text-sm text-slate-300">
                   {reviewing ? "Findings will appear here as the review runs." : "Run the review to see findings for the selected email options."}
                 </p>
               )}
@@ -291,23 +295,24 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
                   }} />
               )}
               {review && !snapshotMatches && <p role="status" className="text-sm">The email changed. Run the review again.</p>}
-              {error && <p role="alert" className="break-words text-sm text-red-700">{error}</p>}
+              {error && <p role="alert" className="break-words rounded-xl border border-rose-400/25 bg-rose-400/10 p-4 text-sm text-rose-200">{error}</p>}
               {snapshotMatches && review.complete && review.suggestions.length > 0 && (
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex items-start gap-3 rounded-xl border border-violet-400/25 bg-violet-400/10 p-4 text-sm text-violet-100">
                   <Checkbox checked={acknowledged} onCheckedChange={value => setAcknowledged(value === true)} />
                   I reviewed the spelling and grammar suggestions and accept the remaining findings.
                 </label>
               )}
 
-            </div>
+            </section>
           </div>
         </div>
-        <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-8">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-3">
+        <footer className="shrink-0 border-t border-white/10 bg-[#15151f] px-4 py-3 sm:px-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-400">{mayExport ? "Reviewed HTML and images are ready to package." : "Complete the review to unlock your ZIP."}</p>
             <Button
               onClick={handleExport}
               disabled={isExporting || reviewing || !mayExport}
-              className="inline-flex items-center gap-2"
+              className="ml-auto inline-flex items-center gap-2 bg-violet-400 text-slate-950 hover:bg-violet-300 disabled:bg-white/10 disabled:text-slate-300 disabled:opacity-100"
             >
               <Download className="w-4 h-4" />
               {isExporting ? "Exporting..." : "Download ZIP (HTML + Images)"}
