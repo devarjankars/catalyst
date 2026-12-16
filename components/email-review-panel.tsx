@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { COPY_REVIEW_LIMIT } from "@/lib/email-review";
+import { COPY_REVIEW_LIMIT, DEFAULT_REVIEW_MODEL } from "@/lib/email-review";
 
 interface ReviewOption {
   name: string;
@@ -52,9 +52,9 @@ export function EmailReviewPanel({ options }: { options: ReviewOption[] }) {
           ) : <p className="text-slate-600">No issues found by the built-in checks.</p>}
         </div>
       ))}
-      {process.env.NODE_ENV === "development" && (
+      {process.env.NODE_ENV === "development" ? (
         <div className="space-y-2 border-t pt-2">
-          <p className="text-xs text-slate-600">Ollama reviews the selected options’ text locally for spelling, grammar, and placeholders.</p>
+          <p className="text-xs text-slate-600">Local AI model defaults to <code>{DEFAULT_REVIEW_MODEL}</code> in Ollama. It checks spelling, grammar, and placeholders.</p>
           {totalLength > COPY_REVIEW_LIMIT && <p className="text-xs text-slate-600">Select fewer options to stay within the 12,000-character limit.</p>}
           <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => void reviewCopy()}
             disabled={busy || !totalLength || totalLength > COPY_REVIEW_LIMIT}>
@@ -69,6 +69,14 @@ export function EmailReviewPanel({ options }: { options: ReviewOption[] }) {
                 : <p>No additional copy issues found.</p>}
             </div>
           )}
+        </div>
+      ) : (
+        <div className="space-y-1 border-t pt-2">
+          <h3 className="font-semibold text-slate-900">AI copy review</h3>
+          <p className="text-xs text-slate-600">
+            Run this branch locally with Ollama and <code>{DEFAULT_REVIEW_MODEL}</code> to use AI copy review.
+            This hosted build offers the built-in checks above.
+          </p>
         </div>
       )}
     </section>

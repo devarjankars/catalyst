@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { COPY_REVIEW_LIMIT, type CopyReviewOption } from "@/lib/email-review";
+import { COPY_REVIEW_LIMIT, DEFAULT_REVIEW_MODEL, type CopyReviewOption } from "@/lib/email-review";
 
 export const runtime = "nodejs";
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Select up to three options with a combined maximum of 12,000 characters." }, { status: 400 });
     }
 
-    const model = process.env.OLLAMA_REVIEW_MODEL || "qwen2.5:3b";
+    const model = process.env.OLLAMA_REVIEW_MODEL || DEFAULT_REVIEW_MODEL;
     const response = await fetch("http://127.0.0.1:11434/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

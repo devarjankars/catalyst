@@ -1,3 +1,4 @@
+export const DEFAULT_REVIEW_MODEL = "qwen2.5:3b";
 export const COPY_REVIEW_LIMIT = 12000;
 
 export interface CopyReviewOption {

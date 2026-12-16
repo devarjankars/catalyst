@@ -77,6 +77,12 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
 
   return (
     <Dialog open={isOpen} onOpenChange={open => { setIsOpen(open); if (!open) setReview(null) }}>
+      <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs"
+        aria-haspopup="dialog" disabled={!optionsToExport.length || isExporting}
+        onClick={() => { handleReview(); setIsOpen(true) }}>
+        <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        Review email
+      </Button>
       <DialogTrigger asChild>
         <Button className="flex items-center gap-2">
           <Upload className="w-4 h-4" />
