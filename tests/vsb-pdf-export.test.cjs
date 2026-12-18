@@ -53,3 +53,32 @@ test('Chromium PDF export measures a tall email and merges desktop options and c
     assert.ok(Math.abs(pages[index].getWidth() - expected * 0.75) <= 1, `page ${index + 1} width`);
   }
 });
+
+test('ELZONRIS ISI retains green links and 14px body leading through email preparation', () => {
+  const { renderElzonrisIsi } = loadLib('elzonris-isi-spacing');
+  const { prepareEmailHtml } = loadLib('email-dark-mode');
+  const isi = `<td style="font-size:12px;line-height:16px">
+    <a href="http://pi.elzonris.com/" style="color:var(--elzonris-isi-linkColor, #009877);line-height:18px">Prescribing Information</a>
+    <a href="https://www.fda.gov/medwatch" style="text-decoration:underline">MedWatch</a>
+    <a href="/custom" style="color:#f15623">Custom</a>
+  </td>`;
+  const html = prepareEmailHtml(renderElzonrisIsi(isi));
+  assert.match(html, /font-size:12px;line-height:14px/);
+  assert.doesNotMatch(html, /line-height:18px/);
+  const links = html.match(/<a\b[^>]*>/g);
+  assert.equal(links.length, 3);
+  assert.match(links[0], /color:#009877 !important/);
+  assert.match(links[1], /color:#009877 !important/);
+  assert.match(links[2], /color:#f15623 !important/);
+  assert.match(renderElzonrisIsi('<a href="/">PI</a>', { linkColor: '#123456' }), /color:#123456/);
+});
+
+test('Basic text fields use brand defaults without changing other brands or image blocks', () => {
+  const { getBasicTextDefaults } = loadLib('email-text-style');
+  for (const type of ['text', 'bullet-list', 'custom-text', 'raw-html']) {
+    assert.deepEqual(getBasicTextDefaults('elzonris', type), { fontSize: '12px', lineHeight: '14px' });
+    assert.deepEqual(getBasicTextDefaults('orserdu', type), { fontSize: '14px', lineHeight: '16px' });
+    assert.equal(getBasicTextDefaults('geron', type), undefined);
+  }
+  assert.equal(getBasicTextDefaults('elzonris', 'image'), undefined);
+});

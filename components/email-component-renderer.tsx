@@ -453,7 +453,7 @@ export function EmailComponentRenderer({
         return (
           <div
             className="mt-2"
-            style={{ padding: component.padding || "0 20px 20px 20px", backgroundColor: component.backgroundColor }}
+            style={{ fontSize: component.fontSize, lineHeight: component.lineHeight, padding: component.padding || "0 20px 20px 20px", backgroundColor: component.backgroundColor }}
             dangerouslySetInnerHTML={{ __html: component.html || "" }}
           ></div>
         );
@@ -620,7 +620,7 @@ export function EmailComponentRenderer({
 
       case "elzonris-pi":
         return (
-          <div style={{ ...baseStyle, padding: component.padding || "0 20px 10px 20px", textAlign: "left", fontSize: component.fontSize || "12px", color: component.color || "#000000", fontFamily: "Arial, sans-serif" }}>
+          <div style={{ ...baseStyle, padding: component.padding || "0 20px 10px 20px", textAlign: "left", lineHeight: component.lineHeight || "14px", fontSize: component.fontSize || "12px", color: component.color || "#000000", fontFamily: "Arial, sans-serif" }}>
             <p style={{ marginBottom: "10px", fontWeight: "bold" }}>
               Please see Full <a href={component.piHref || "#"} title={component.piTitle || undefined} target="_blank" rel="noopener noreferrer" style={{ color: component.linkColor || "#009877", textDecoration: "underline", fontWeight: "bold" }} onClick={(e) => !previewMode && e.preventDefault()}>Prescribing Information</a>, including Boxed WARNING.
             </p>

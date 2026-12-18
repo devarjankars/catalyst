@@ -372,7 +372,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
     >
       <tbody>
         <tr>
-          <td  width="100%"  align="center" style="padding: ${component.padding || "0 20px 20px 20px"};background-color:${component.backgroundColor || "transparent"};" >
+          <td  width="100%"  align="center" style="${component.fontSize ? `font-size:${component.fontSize};` : ""}${component.lineHeight ? `line-height:${component.lineHeight};` : ""}padding: ${component.padding || "0 20px 20px 20px"};background-color:${component.backgroundColor || "transparent"};" >
             ${component.html}
           </td>
         </tr>
@@ -710,10 +710,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
               style="padding:${padding};${innerStyle ? innerStyle : ""}"
               ${display === "mobile-only" ? 'class="mbl-show-cell"' : display === "desktop-only" ? 'class="desk-show-cell"' : ""}
             >
-              <p style="margin:0 0 10px 0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:16px;color:${color};">
+              <p style="margin:0 0 10px 0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:${component.lineHeight || "14px"};color:${color};">
                 Please see Full <a href="${component.piHref || "http://pi.elzonris.com/"}" target="_blank"${component.piTitle ? ` title="${component.piTitle}"` : ""} style="font-weight:bold;text-decoration:underline;color:${linkColor};">Prescribing Information</a>, including Boxed WARNING.
               </p>
-              <p style="margin:0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:16px;color:${color};">
+              <p style="margin:0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:${component.lineHeight || "14px"};color:${color};">
                 Please click <a href="${component.isiHref || "#"}" target="_blank"${component.isiTitle ? ` title="${component.isiTitle}"` : ""} style="font-weight:bold;text-decoration:underline;color:${linkColor};">here</a>&nbsp;for Important Safety Information, including Boxed WARNING.
               </p>
             </td>

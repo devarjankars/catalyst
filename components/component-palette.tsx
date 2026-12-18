@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useDrag } from "react-dnd"
 import { Trash2, Type, Image as ImageIcon, Boxes, LayoutGrid, Bookmark, Search, X } from "lucide-react"
 import type { EmailComponent } from "@/types/email-builder"
+import { getBasicTextDefaults } from "@/lib/email-text-style"
 import { componentTypes } from "@/data/component-types"
 import { sectionTemplates } from "@/data/section-templates"
 import { Button } from "./ui/button"
@@ -224,6 +225,7 @@ export function ComponentPalette({ onAddComponent, customComponents, disabled = 
                 {items.length ? <div className="grid grid-cols-2 gap-1.5 px-1 pb-1">{items.map((component, index) => (
                   <DraggableComponent key={`${component.type}-${"id" in component ? component.id : index}`}
                     componentType={component} onAddComponent={onAddComponent}
+                    defaults={id === "basic" ? getBasicTextDefaults(selectedBrand, component.type) : undefined}
                     isCustom={id === "saved"} isTemplate={id === "sections"} disabled={disabled} />
                 ))}</div> : <p className="px-2 py-2 text-xs text-slate-500">{id === "saved" ? "No saved blocks for this brand yet." : "No components available."}</p>}
               </AccordionContent>

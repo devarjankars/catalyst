@@ -44,7 +44,7 @@ export function renderElzonrisIsi(
   protectColor?: (tag: string, color: string) => string,
   editing = false,
 ): string {
-  const linkedHtml = tightenElzonrisBulletGap(applyElzonrisIsiSpacing(html)).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
+  const linkedHtml = tightenElzonrisBulletGap(applyElzonrisIsiSpacing(serializeElzonrisIsi(html))).replace(/<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, anchor =>
     /\sdata-email-edited-link=/.test(anchor) ? anchor : anchor.replace(/(\shref\s*=\s*)(["'])(.*?)\2/i, (attribute, prefix, quote, href) => {
       const current = previousIsiLinks.get(href);
       return current ? `${prefix}${quote}${current}${quote}` : attribute;
@@ -57,10 +57,24 @@ export function renderElzonrisIsi(
     if (selectedColor) return protectColor ? protectColor(tag, selectedColor.toLowerCase()) : tag;
 
     const isLink = element.toLowerCase() === "a";
+    // Give pasted links a concrete brand color before shared email processing
+    // supplies its generic blue fallback. Keep explicit custom colors.
+    if (isLink && /\shref\s*=/i.test(tag)) {
+      const styleAttr = /(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i;
+      const style = tag.match(styleAttr)?.[3];
+      if (style === undefined) tag = tag.replace(/>$/, ' style="color:#009877">');
+      else if (!/(?:^|;)\s*color\s*:/i.test(style)) {
+        tag = tag.replace(styleAttr, (_attr, prefix, quote) => `${prefix}${quote}color:#009877;${style}${quote}`);
+      }
+    }
     const isBullet = element.toLowerCase() === "td" &&
       /^\s*(?:•|&bull;|&#8226;|&#x2022;)(?:\s|&nbsp;)*<\/td>/i.test(linkedHtml.slice(offset + tag.length));
 
     let appliedColor: string | undefined;
+    // Older ISI tables used taller lines on links and bullet markers.
+    if (isLink || isBullet || /font-size:\s*12px/i.test(tag)) {
+      tag = tag.replace(/line-height:\s*(?:16|18)px/gi, "line-height:14px");
+    }
     const updatedTag = tag.replace(/(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/i, (attribute, prefix, quote, style: string) => {
       const updated = style.replace(/(^|;)\s*color\s*:\s*([^;!]+?)(?=\s*(?:;|$))/gi, (declaration, separator, previous: string) => {
         const color = normalizeHighlightInk(previous);
