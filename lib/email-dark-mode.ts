@@ -266,38 +266,44 @@ function textInk(style: string): string | null {
   return normalizeHighlightInk(style.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ?? "");
 }
 
-// The editor can wrap a colored selection in a link or insert a link
-// inside a colored span. Track inheritance without reserializing email HTML.
-function inheritedLinkInks(html: string) {
-  const inks = new Map<number, string>();
-  if (!/color\s*:\s*inherit/i.test(html)) return inks;
+// Resolve color at the visible text, since an editor selection can be
+// nested inside older formatting. Keep the original email markup intact.
+function protectEmailLinks(html: string): string {
+  if (!/<a\b/i.test(html)) return html;
   const stack: (string | null)[] = [];
+  const colors = new Map<number, Set<string>>();
+  let active: Set<string> | undefined;
   const parser = new Parser({
     onopentag(name, attrs) {
-      const parent = stack[stack.length - 1];
       const style = attrs.style || "";
-      if (name === "a" && parent && /(?:^|;)\s*color\s*:\s*inherit\b/i.test(style)) {
-        inks.set(parser.startIndex, parent);
+      const isLink = name === "a" && attrs.href !== undefined;
+      if (isLink) {
+        active = new Set();
+        colors.set(parser.startIndex, active);
       }
-      stack.push(textInk(style) || parent || null);
+      const inherit = !isLink || /(?:^|;)\s*color\s*:\s*inherit\b/i.test(style);
+      const own = normalizeHighlightInk(attrs["data-email-selection-color"] || "") ||
+        textInk(style) || (name === "font" && normalizeHighlightInk(attrs.color || ""));
+      stack.push(own || (inherit && stack[stack.length - 1]) || null);
     },
-    onclosetag() { stack.pop(); },
+    ontext(text) {
+      if (!active || !text.trim()) return;
+      const color = stack[stack.length - 1];
+      active.add(!color || color === "#000000" ? "#0563c1" : color);
+    },
+    onclosetag(name) {
+      stack.pop();
+      if (name === "a") active = undefined;
+    },
   });
   parser.end(html);
-  return inks;
-}
 
-function protectEmailLinks(html: string): string {
-  const inherited = inheritedLinkInks(html);
   return html.replace(/(<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/a\s*>)/gi, (link, opening, content: string, closing, offset) => {
-    if (!/\shref\s*=/i.test(opening) || !content.replace(/<[^>]*>/g, "").trim()) return link;
-    const anchorInk = textInk(opening.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "");
-    const runs = /<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
-    const runInk = (tag: string) => textInk(tag.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "");
-    const nested = (content.match(runs) || []).map(runInk).find(Boolean);
-    const color = nested || anchorInk || inherited.get(offset);
-    const ink = !color || color === "#000000" ? "#0563c1" : color;
-    const copy = content.replace(runs, tag => setEmailInk(tag, ink));
+    const inks = colors.get(offset);
+    // Preserve image links and intentional multicolor text without flattening them.
+    if (!inks || inks.size !== 1) return link;
+    const [ink] = inks;
+    const copy = content.replace(/<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag => setEmailInk(tag, ink));
     return setEmailInk(opening, ink) + copy + closing;
   });
 }

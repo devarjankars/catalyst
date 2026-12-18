@@ -96,3 +96,15 @@ test('VSB keeps Primary Green whether the editor adds the link before or after c
   }
   assert.match(links[2], /color:#0563c1 !important/);
 });
+
+test('VSB uses the visible MedWatch text color inside older link formatting', () => {
+  const { prepareEmailHtml, removeEmailDarkModeStyles } = loadLib('email-dark-mode');
+  const link = '<a href="https://www.fda.gov/medwatch" style="color:inherit;text-decoration:underline">' +
+    '<span style="color:#0563c1"><b><span style="color:rgb(0, 152, 119)">www.fda.gov/medwatch</span></b></span></a>';
+  const preview = removeEmailDarkModeStyles(prepareEmailHtml(link));
+  assert.match(preview, /href="https:\/\/www.fda.gov\/medwatch"/);
+  assert.match(preview, /-webkit-text-fill-color:#009877 !important/);
+  assert.doesNotMatch(preview, /#0563c1/i);
+  const mixed = '<a href="/mixed"><span style="color:#009877">Green</span><span style="color:#f15623">Orange</span></a>';
+  assert.ok(prepareEmailHtml(mixed).includes(mixed));
+});
