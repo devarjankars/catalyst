@@ -1,6 +1,6 @@
 import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
-import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
+import { getReferenceLineHeight, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
 import type { EmailComponent } from "@/types/email-builder";
 import { getEmailFontFaceCss } from "./email-fonts";
 import { getDisplayAttributes } from "./style-generator";
@@ -1993,7 +1993,7 @@ case "isi": {
     case "tryvio-references": {
       const fontSize   = component.fontSize   || "10px";
       const color      = component.color      || "#000000";
-      const lineHeight = component.lineHeight || "14px";
+      const lineHeight = component.lineHeight || getReferenceLineHeight(component.type);
       const fontWeight = component.fontWeight || "normal";
       return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -2017,7 +2017,7 @@ case "isi": {
     case "tryvio-abbreviations": {
       const fontSize   = component.fontSize   || "10px";
       const color      = component.color      || "#000000";
-      const lineHeight = component.lineHeight || "14px";
+      const lineHeight = component.lineHeight || getReferenceLineHeight(component.type);
       const fontWeight = component.fontWeight || "normal";
       return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -2040,7 +2040,7 @@ case "isi": {
     case "elzonris-ref-abbr": {
       const fontSize   = component.fontSize   || "10px";
       const color      = component.color      || "#000000";
-      const lineHeight = component.lineHeight || "14px";
+      const lineHeight = component.lineHeight || getReferenceLineHeight(component.type);
       const fontWeight = component.fontWeight || "normal";
       return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">

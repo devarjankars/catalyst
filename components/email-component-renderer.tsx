@@ -3,7 +3,7 @@
 import { normalizeHighlightInk, resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { renderElzonrisIsi, serializeElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
-import { getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
+import { getReferenceLineHeight, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
 import React, { useEffect, useRef, useState, useCallback, useContext } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { GripVertical, Loader2 } from "lucide-react";
@@ -1542,7 +1542,7 @@ export function EmailComponentRenderer({
               fontFamily: "Arial, sans-serif",
               fontSize: component.fontSize || "10px",
               color: component.color || "#000000",
-              lineHeight: component.lineHeight || "14px",
+              lineHeight: component.lineHeight || getReferenceLineHeight(component.type),
               fontWeight: component.fontWeight || "normal",
               overflowWrap: "anywhere",
             }}>

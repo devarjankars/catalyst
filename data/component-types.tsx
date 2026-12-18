@@ -1072,7 +1072,7 @@ export const componentTypes = [
       fontSize: "10px",
       color: "#646464",
       fontWeight: "normal",
-      lineHeight: "14px",
+      lineHeight: "12px",
     },
   },
   {
@@ -1103,7 +1103,7 @@ export const componentTypes = [
       fontSize: "10px",
       color: "#646464",
       fontWeight: "normal",
-      lineHeight: "14px",
+      lineHeight: "12px",
     },
   },
 

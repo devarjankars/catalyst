@@ -4,6 +4,11 @@ export const DEFAULT_CUSTOM_TEXT_FONT_SIZE = "14px";
 export const DEFAULT_CUSTOM_TEXT_LINE_HEIGHT = "16px";
 export const DEFAULT_CUSTOM_TEXT_COLOR = "#ff66cc";
 
+export function getReferenceLineHeight(type: string) {
+  return type === "elzonris-references" || type === "elzonris-abbreviations" || type === "elzonris-ref-abbr"
+    ? "12px" : "14px";
+}
+
 export function getBasicTextDefaults(brand: BrandId, type: string) {
   if (!["text", "custom-text", "bullet-list", "raw-html"].includes(type)) return;
   if (brand === "elzonris") return { fontSize: "12px", lineHeight: "14px" };
