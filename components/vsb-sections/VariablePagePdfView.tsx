@@ -1,3 +1,4 @@
+import { variableOptionLabel } from '@/lib/variable-option-label';
 import React from 'react';
 import { getSenderRowSeparator } from '@/lib/sender-table-layout';
 import { resolveEmailAssetUrl } from '@/lib/asset-url';
@@ -36,21 +37,19 @@ const NormalView = ({ section }: { section: NormalSection }) => {
 
   return (
     <>
-      {section.options.map((opt, i) => {
+      {section.options.filter(opt => typeof opt !== 'string' || opt.trim()).map((opt, i) => {
         const isString = typeof opt === 'string';
         const trimmed = isString ? opt.trim() : '';
-        // Skip empty options
-        if (isString && trimmed === '') return null;
         const isImage = isString && (trimmed.startsWith('data:image') || trimmed.startsWith('http') || trimmed.startsWith('/'));
 
         return (
           <div key={i} className="text-[10px] text-black mb-[2px] w-[100%]">
-            <span className="font-bold mr-2">{listLabel} {i + 1}:</span>
+            <span className="font-bold mr-2">{variableOptionLabel(listLabel, i)}:</span>
             {isString ? (
               isImage ? (
                 <img
                   src={resolveEmailAssetUrl(opt, typeof window !== 'undefined' ? window.location.origin : undefined)}
-                  alt={`${listLabel} ${i + 1}`}
+                  alt={variableOptionLabel(listLabel, i)}
                   className="mt-2 border border-gray-100 w-[80%] max-h-[150px] inline-block max-w-[400px]"
                 />
               ) : (

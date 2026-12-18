@@ -131,3 +131,21 @@ test('ELZONRIS Highlight Box starts blank and retains selected colors in email a
     assert.doesNotMatch(html, /Connect virtually with an expert/);
   }
 });
+
+test('Variable Copy supports per-section prefixes and numbers only', () => {
+  const { buildVariableCopyHtml } = loadLib('vsb-pdf-export');
+  const section = { structure: 'normal', heading: 'Copy', options: ['First', '', 'Second'] };
+  const html = buildVariableCopyHtml([
+    section,
+    { ...section, listText: 'CLOSING' },
+    { ...section, listText: '  Visit & <Learn>  ' },
+    { ...section, listText: '' },
+    { ...section, heading: 'Header Image', options: ['/a.png', '/b.png'], listText: 'Banner' },
+  ], 'Project');
+  for (const label of ['Option', 'CLOSING', 'Visit &amp; &lt;Learn&gt;', '', 'Banner']) {
+    for (const n of [1, 2]) {
+      assert.ok(html.includes(`>${label ? label + ' ' : ''}${n}:</span>`), label + n);
+    }
+  }
+  assert.doesNotMatch(html, /<Learn>|Option 3:/);
+});

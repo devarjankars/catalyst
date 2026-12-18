@@ -1,4 +1,5 @@
-﻿import { getSenderRowSeparator } from "./sender-table-layout";
+﻿import { variableOptionLabel } from './variable-option-label';
+import { getSenderRowSeparator } from "./sender-table-layout";
 
 export interface VsbPdfColumn {
   html: string;
@@ -95,13 +96,13 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
 
       const items = validOptions.map((opt: any, i: number) => {
         const safeSrc = escAttr(opt.trim());
-        const safeAlt = escAttr(`Variable Header Image Option ${i + 1}`);
+        const safeAlt = escAttr(variableOptionLabel(listLabel, i));
         // Single image — show without label, just the image
         if (validOptions.length === 1) {
           return `<div style="box-sizing:border-box;width:100%;"><img src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:100%;max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
         }
         // Multiple images — show "Option N:" label
-        return `<div class="pdf-variable-header-image-option" style="display:flex;flex-direction:row;align-items:center;width:100%;gap:10px;box-sizing:border-box;"><span class="pdf-variable-header-image-label" style="flex:0 0 55px;width:55px;font-size:10px;font-weight:bold;color:#111827;white-space:nowrap;text-align:left;">${section.listText ?? 'Option'} ${i + 1}:</span><img class="pdf-variable-header-image" src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:calc(100% - 65px);max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
+        return `<div class="pdf-variable-header-image-option" style="display:flex;flex-direction:row;align-items:center;width:100%;gap:10px;box-sizing:border-box;"><span class="pdf-variable-header-image-label" style="flex:0 0 55px;width:55px;font-size:10px;font-weight:bold;color:#111827;overflow-wrap:anywhere;text-align:left;">${safeAlt}:</span><img class="pdf-variable-header-image" src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:calc(100% - 65px);max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
       }).join('');
 
       return `
@@ -134,7 +135,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
           const rawValue = typeof opt === 'string' ? opt : JSON.stringify(opt, null, 2);
           const nonEmptyOptions = options.filter((o: any) => typeof o !== 'string' || o.trim() !== '');
           if (nonEmptyOptions.length >= 2) {
-            return `<div style="font-size:12px;color:#111827;line-height:1.4;margin-bottom:3px;box-sizing:border-box;"><span style="font-weight:bold;margin-right:6px;">${listLabel} ${i + 1}:</span>${rawValue}</div>`;
+            return `<div style="font-size:12px;color:#111827;line-height:1.4;margin-bottom:3px;box-sizing:border-box;"><span style="font-weight:bold;margin-right:6px;">${escAttr(variableOptionLabel(listLabel, i))}:</span>${rawValue}</div>`;
           }
           return `<div style="font-size:12px;color:#111827;line-height:1.4;margin-bottom:3px;box-sizing:border-box;">${rawValue}</div>`;
         }).join('')}

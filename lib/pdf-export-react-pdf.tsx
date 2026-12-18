@@ -1,5 +1,6 @@
 "use server"
 
+import { variableOptionLabel } from './variable-option-label';
 import { Document, Page, View, Text, StyleSheet, Image, Font, pdf } from '@react-pdf/renderer'
 import { PDFDocument } from 'pdf-lib'
 import https from 'https'
@@ -262,9 +263,9 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor 
         {section.structure !== 'third-party-placeholder' && (
           <Text style={{ ...styles.heading, color: accent }}>{section.heading}</Text>
         )}
-        {options.map((opt, i) => (
+        {options.filter(opt => opt.trim()).map((opt, i) => (
           <Text key={i} style={styles.normalText}>
-            <Text style={styles.boldLabel}>{listLabel} {i + 1}:</Text>
+            <Text style={styles.boldLabel}>{variableOptionLabel(listLabel, i)}:</Text>
             <Text>{opt}</Text>
           </Text>
         ))}

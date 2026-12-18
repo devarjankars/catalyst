@@ -1,5 +1,6 @@
 "use client"
 
+import { variableOptionLabel } from '@/lib/variable-option-label';
 import React, { useRef, useState } from 'react';
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
@@ -166,20 +167,31 @@ const NormalSectionRenderer: React.FC<{
         onRemove={onRemove}
       />
 
+      <label className="mb-3 ml-4 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+        <span className="w-20 font-medium">Label prefix</span>
+        <Input
+          className="h-8 w-44 bg-white"
+          value={listLabel}
+          placeholder="Numbers only"
+          onChange={e => onUpdate({ ...section, listText: e.target.value })}
+        />
+        <span>Leave blank for 1, 2, 3. Numbers are added automatically.</span>
+      </label>
+
       <div className="space-y-3 ml-4">
         {section.options.map((opt, optIdx) => {
           const hasPreview = isImageSection && (opt.startsWith('data:image') || opt.startsWith('http') || opt.startsWith('/'));
           return (
             <div key={optIdx} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-400 w-20 shrink-0 uppercase tracking-wide">
-                  {listLabel} {optIdx + 1}
+                <label className="text-xs text-gray-400 w-20 shrink-0 break-words">
+                  {variableOptionLabel(listLabel, optIdx)}
                 </label>
                 <Input
                   value={opt}
                   onChange={(e) => updateOption(optIdx, e.target.value)}
                   className="flex-1 bg-white"
-                  placeholder={isImageSection ? 'Image URL or upload/select' : `${listLabel} ${optIdx + 1}`}
+                  placeholder={isImageSection ? 'Image URL or upload/select' : variableOptionLabel(listLabel, optIdx)}
                 />
                 {isImageSection && (
                   <>
@@ -231,7 +243,7 @@ const NormalSectionRenderer: React.FC<{
               <p className="text-gray-500 text-sm text-center py-8">No images found in this template.</p>
             ) : (
               <>
-                <p className="text-sm text-gray-500 mb-4">Click an image to select it for {listLabel} {galleryOptionIdx !== null ? galleryOptionIdx + 1 : ''}</p>
+                <p className="text-sm text-gray-500 mb-4">Click an image to select it for {galleryOptionIdx !== null ? variableOptionLabel(listLabel, galleryOptionIdx) : ''}</p>
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
                   {templateImages.map((url, i) => {
                     const label = namedTemplateImages[url];
