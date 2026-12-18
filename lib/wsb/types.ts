@@ -55,6 +55,7 @@ export interface ChatMessage {
 }
 
 export interface Clarification {
+  question: string;
   slot: Exclude<SlotKey, "topic">;
   options: WsbSlotOption[];
 }

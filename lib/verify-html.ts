@@ -1,22 +1,20 @@
+export function hasUnsafeHtml(html: string): boolean {
+    const patterns = [
+        /<script\b/i,
+        /<(?:iframe|object|embed|base)\b/i,
+        /\bon[\w-]+\s*=\s*(?:['"][^'"]*['"]|[^\s>]+)/i,
+        /(?:javascript|vbscript)\s*:|data\s*:\s*text\/html/i,
+        /\bsrcdoc\s*=/i,
+    ];
+    return patterns.some(pattern => pattern.test(html));
+}
+
 export function verifyHtml(html: string): boolean {
     if (!html || typeof html !== 'string') return false;
 
-    // 1. Security: Check for malicious content
-    const maliciousPatterns = [
-        /<script\b[^>]*>[\s\S]*?(?:<\/script\s*>|$)/gi,
-        /<(?:iframe|object|embed)\b[^>]*>/gi,
-        /\bon[\w-]+\s*=\s*(?:['"][^'"]*['"]|[^\s>]+)/gi,
-        /(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi,
-        /\bsrcdoc\s*=/gi,
-    ];
+    if (hasUnsafeHtml(html)) return false;
 
-    for (const pattern of maliciousPatterns) {
-        if (pattern.test(html)) {
-            return false;
-        }
-    }
-
-    // 2. Table Format Check: Ensure it's a valid table-based layout
+    // Table Format Check: Ensure it's a valid table-based layout
     // Minimal requirement: contains <table>, <tr>, and <td> tags
     const hasTable = /<table\b[^>]*>/i.test(html);
     const hasTr = /<tr\b[^>]*>/i.test(html);

@@ -1841,6 +1841,7 @@ case "isi": {
                         <tr bgcolor="#0083BF">
                             <td bgcolor="#0083BF">
                                 <table width="100%" bgcolor="#0083BF">
+                                    <tr>
                                     <td bgcolor="#0083BF" align="left" width="50%" style="padding: 30px 0 20px 30px;">
                                         ${logoHtml}
                                     </td>
@@ -1852,6 +1853,7 @@ case "isi": {
                                             </tr>
                                         </table>
                                     </td>
+                                    </tr>
                                 </table>
                             </td>
                         </tr>
