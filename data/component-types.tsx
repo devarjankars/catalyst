@@ -1069,7 +1069,7 @@ export const componentTypes = [
     defaultProps: {
       references: "1. Pemmaraju N, et al. <i>N Engl J Med.</i> 2019;380(17):1628-1637.",
       padding: "0 20px 10px 20px",
-      fontSize: "12px",
+      fontSize: "10px",
       color: "#646464",
       fontWeight: "normal",
       lineHeight: "14px",
@@ -1100,7 +1100,7 @@ export const componentTypes = [
     defaultProps: {
       abbreviations: "aBC: advanced breast cancer; AI: aromatase inhibitor; ALT: alanine aminotransferase; AST: aspartate aminotransferase; BIRC: blinded imaging review committee; CDK4/6i: cyclin-dependent kinase 4/6 inhibitor; CI: confidence interval; ER+: estrogen receptor-positive; ESR1: estrogen receptor 1; ESR1m: estrogen receptor 1 mutation; ET: endocrine therapy; HER2-: human epidermal growth factor receptor 2-negative; HR: hazard ratio; mBC: metastatic breast cancer; mPFS: median progression-free survival; PFS: progression-free survival.",
       padding: "0 20px 10px 20px",
-      fontSize: "12px",
+      fontSize: "10px",
       color: "#646464",
       fontWeight: "normal",
       lineHeight: "14px",
