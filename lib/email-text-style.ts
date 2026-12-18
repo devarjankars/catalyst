@@ -1,6 +1,16 @@
+import type { BrandId } from "@/types/template";
+
 export const DEFAULT_CUSTOM_TEXT_FONT_SIZE = "14px";
 export const DEFAULT_CUSTOM_TEXT_LINE_HEIGHT = "16px";
 export const DEFAULT_CUSTOM_TEXT_COLOR = "#ff66cc";
+
+export function getBasicTextDefaults(brand: BrandId, type: string) {
+  if (!["text", "custom-text", "bullet-list", "raw-html"].includes(type)) return;
+  if (brand === "elzonris") return { fontSize: "12px", lineHeight: "14px" };
+  if (brand === "orserdu") {
+    return { fontSize: DEFAULT_CUSTOM_TEXT_FONT_SIZE, lineHeight: DEFAULT_CUSTOM_TEXT_LINE_HEIGHT };
+  }
+}
 
 export const TEXT_COLOR_PRESETS = [
   { name: "Primary green", hex: "#006937" },

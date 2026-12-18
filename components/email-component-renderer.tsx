@@ -453,7 +453,7 @@ export function EmailComponentRenderer({
         return (
           <div
             className="mt-2"
-            style={{ padding: component.padding || "0 20px 20px 20px", backgroundColor: component.backgroundColor }}
+            style={{ fontSize: component.fontSize, lineHeight: component.lineHeight, padding: component.padding || "0 20px 20px 20px", backgroundColor: component.backgroundColor }}
             dangerouslySetInnerHTML={{ __html: component.html || "" }}
           ></div>
         );
@@ -620,7 +620,7 @@ export function EmailComponentRenderer({
 
       case "elzonris-pi":
         return (
-          <div style={{ ...baseStyle, padding: component.padding || "0 20px 10px 20px", textAlign: "left", fontSize: component.fontSize || "12px", color: component.color || "#000000", fontFamily: "Arial, sans-serif" }}>
+          <div style={{ ...baseStyle, padding: component.padding || "0 20px 10px 20px", textAlign: "left", lineHeight: component.lineHeight || "14px", fontSize: component.fontSize || "12px", color: component.color || "#000000", fontFamily: "Arial, sans-serif" }}>
             <p style={{ marginBottom: "10px", fontWeight: "bold" }}>
               Please see Full <a href={component.piHref || "#"} title={component.piTitle || undefined} target="_blank" rel="noopener noreferrer" style={{ color: component.linkColor || "#009877", textDecoration: "underline", fontWeight: "bold" }} onClick={(e) => !previewMode && e.preventDefault()}>Prescribing Information</a>, including Boxed WARNING.
             </p>
@@ -670,7 +670,6 @@ export function EmailComponentRenderer({
           color = "#000000",
           lineHeight = "16px",
           fontFamily = "Arial, sans-serif",
-          paddingTop = "15",
           paddingBottom = "15",
         } = component as any;
 
@@ -679,7 +678,6 @@ export function EmailComponentRenderer({
             style={{ ...baseStyle, padding: 0 }}
             onClick={(e) => { e.stopPropagation(); !previewMode && !isLockedMode && onSelect(); }}
           >
-            <div style={{ height: `${parseInt(String(paddingTop), 10) || 15}px` }} />
             {linkItems.map((item: any, i: number) => {
               const { linkHref, linkText, suffixText } = normalizeOrserduReportLinkItem(item);
               return (
@@ -769,7 +767,7 @@ export function EmailComponentRenderer({
                 const linkColor = isElzonris ? link.color || component.color || "#009877"
                   : getOrserduFooterLinkColor(link.color || component.color);
                 const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-                const pipeColor = !isLast ? (links[linkIndex + 1].color || "#000000") : "#000000";
+                const pipeColor = normalizeHighlightInk(component.separatorColor || "") ?? "#000000";
                 return (
                   <span key={linkIndex} style={isElzonris ? { display: "inline-block", marginRight: isLast ? 0 : 20, lineHeight: 1.8, whiteSpace: "nowrap" } : undefined}>
                     {isEmailPreferences && <span style={{ color: linkColor }}>[</span>}

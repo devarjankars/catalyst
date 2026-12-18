@@ -372,7 +372,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
     >
       <tbody>
         <tr>
-          <td  width="100%"  align="center" style="padding: ${component.padding || "0 20px 20px 20px"};background-color:${component.backgroundColor || "transparent"};" >
+          <td  width="100%"  align="center" style="${component.fontSize ? `font-size:${component.fontSize};` : ""}${component.lineHeight ? `line-height:${component.lineHeight};` : ""}padding: ${component.padding || "0 20px 20px 20px"};background-color:${component.backgroundColor || "transparent"};" >
             ${component.html}
           </td>
         </tr>
@@ -486,49 +486,29 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         `.trim();
       }
 
-      // ΓöÇΓöÇ Mobile layout: 2 links per row ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+      // Brackets mark the approval placeholder in VSB. The send-ready link
+      // uses the same label and destination without the annotation.
+      const isEmailPreferences = (label: string) => /^(?:email preferences|\[\s*email preferences\s*\])$/i.test(label.trim());
+      const pipeColor = normalizeHighlightInk(component.separatorColor || "") ?? "#000000";
+      const adaptivePipe = pipeColor === "#000000";
+      const pipeInk = formatEmailInk("|", pipeColor, adaptivePipe).copy;
+      const pipe = `<span${adaptivePipe ? ' class="orserdu-highlight-dark-white"' : ""} style="font-size:${fontSize};">&nbsp;&nbsp;${pipeInk}&nbsp;&nbsp;</span>`;
+      const renderRow = (row: typeof links) => row.map((link, index) => {
+        const label = link.text.trim();
+        const preferences = isEmailPreferences(label);
+        const linkText = preferences ? label.replace(/^\[\s*|\s*\]$/g, "") : label;
+        const linkColor = getOrserduFooterLinkColor(link.color || color);
+        const prefix = preferences && pdfMode ? `<span style="color:${linkColor};">[</span>` : "";
+        const suffix = preferences && pdfMode ? `<span style="color:${linkColor};">]</span>` : "";
+        return `${prefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${linkText}</a>${suffix}${index < row.length - 1 ? pipe : ""}`;
+      }).join("");
+
       const mobileRows: string[] = [];
       for (let i = 0; i < links.length; i += 2) {
-        const row = links.slice(i, i + 2);
-        const rowHTML = row.map((link, j) => {
-          const isLast = j === row.length - 1;
-          const linkColor = getOrserduFooterLinkColor(link.color || color);
-          const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-          const nextLink = row[j + 1];
-          const pipeColor = nextLink?.text?.trim().toLowerCase() === "email preferences"
-            ? nextLink.color || "#000000"
-            : "#000000";
-          const preferencesPrefix = isEmailPreferences
-            ? `<span style="color:${linkColor};">[</span>`
-            : "";
-          const preferencesSuffix = isEmailPreferences
-            ? `<span style="color:${linkColor};">]</span>`
-            : "";
-          const pipe = isLast ? "" : `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`;
-          return `${preferencesPrefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${link.text.trim()}</a>${preferencesSuffix}${pipe}`;
-        }).join("");
-        mobileRows.push(`<tr><td style="padding-bottom:4px;font-family:Arial,sans-serif;">${rowHTML}</td></tr>`);
+        mobileRows.push(`<tr><td style="padding-bottom:4px;font-family:Arial,sans-serif;">${renderRow(links.slice(i, i + 2))}</td></tr>`);
       }
       const mobileHTML = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tbody>${mobileRows.join("")}</tbody></table>`;
-
-      // ΓöÇΓöÇ Desktop layout: all links inline ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-      const desktopHTML = links.map((link, index) => {
-        const isLast = index === links.length - 1;
-        const linkColor = getOrserduFooterLinkColor(link.color || color);
-        const isEmailPreferences = link.text?.trim().toLowerCase() === "email preferences";
-        const nextLink = links[index + 1];
-        const pipeColor = nextLink?.text?.trim().toLowerCase() === "email preferences"
-          ? nextLink.color || "#000000"
-          : "#000000";
-        const preferencesPrefix = isEmailPreferences
-          ? `<span style="color:${linkColor};">[</span>`
-          : "";
-        const preferencesSuffix = isEmailPreferences
-          ? `<span style="color:${linkColor};">]</span>`
-          : "";
-        const pipe = isLast ? "" : `<span style="color:${pipeColor};font-size:${fontSize};">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`;
-        return `${preferencesPrefix}<a href="${link.href || "#"}" title="${link.title || ""}" style="color:${linkColor};font-size:${link.fontSize || fontSize};font-family:Arial,sans-serif;text-decoration:underline;">${link.text.trim()}</a>${preferencesSuffix}${pipe}`;
-      }).join("");
+      const desktopHTML = renderRow(links);
 
       // In pdfMode we skip show/hide CSS classes entirely and just render
       // the correct version directly ΓÇö no dual tables, no toggling needed.
@@ -730,10 +710,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
               style="padding:${padding};${innerStyle ? innerStyle : ""}"
               ${display === "mobile-only" ? 'class="mbl-show-cell"' : display === "desktop-only" ? 'class="desk-show-cell"' : ""}
             >
-              <p style="margin:0 0 10px 0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:16px;color:${color};">
+              <p style="margin:0 0 10px 0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:${component.lineHeight || "14px"};color:${color};">
                 Please see Full <a href="${component.piHref || "http://pi.elzonris.com/"}" target="_blank"${component.piTitle ? ` title="${component.piTitle}"` : ""} style="font-weight:bold;text-decoration:underline;color:${linkColor};">Prescribing Information</a>, including Boxed WARNING.
               </p>
-              <p style="margin:0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:16px;color:${color};">
+              <p style="margin:0;font-family:Arial,sans-serif;font-weight:bold;font-size:${fontSize};line-height:${component.lineHeight || "14px"};color:${color};">
                 Please click <a href="${component.isiHref || "#"}" target="_blank"${component.isiTitle ? ` title="${component.isiTitle}"` : ""} style="font-weight:bold;text-decoration:underline;color:${linkColor};">here</a>&nbsp;for Important Safety Information, including Boxed WARNING.
               </p>
             </td>
@@ -817,12 +797,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       const color = (component as any).color || "#000000";
       const lineHeight = (component as any).lineHeight || "16px";
       const fontFamily = (component as any).fontFamily || "Arial, sans-serif";
-      const paddingTop = (component as any).paddingTop ?? "15";
       const paddingBottom = (component as any).paddingBottom ?? "15";
       // Fixed left/right padding matching Orserdu ISI style
       const itemPadding = `0 15px 10px 20px`;
 
-      const spacerTop = parseInt(String(paddingTop), 10) || 15;
       const spacerBottom = parseInt(String(paddingBottom), 10) || 15;
 
       const rows = linkItems.map((item: any) => {
@@ -844,11 +822,6 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       }).join("");
 
       return `
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-          <tbody>
-            <tr><td height="${spacerTop}" style="font-size:0;line-height:${spacerTop}px;mso-line-height-rule:exactly;">&nbsp;</td></tr>
-          </tbody>
-        </table>
         ${rows}
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
           <tbody>
@@ -1552,7 +1525,7 @@ case "isi": {
     case "orsedu-footer": {
       const display = (component.displayType ||
         "all") as EmailComponent["displayType"];
-      const { classAttr, innerStyle } = getDisplayAttributes(display);
+      const { innerStyle } = getDisplayAttributes(display);
 
       const itemStyle = `
         color: ${component.color || "#000000"};
@@ -1598,8 +1571,8 @@ case "isi": {
           border="0"
           align="center"
           bgcolor="#F1F1F1"
-           ${innerStyle ? `style="${innerStyle}"` : ""}
-        ${display === "mobile-only" ? 'class="mbl-show-table"' : display === "desktop-only" ? 'class="desk-show-table"' : ""}
+          ${innerStyle ? `style="${innerStyle}"` : ""}
+          class="orserdu-legal-footer${display === "mobile-only" ? " mbl-show-table" : display === "desktop-only" ? " desk-show-table" : ""}"
         >
           <tbody>
           <tr>

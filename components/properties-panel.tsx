@@ -2718,8 +2718,6 @@ export function PropertiesPanel({
           onUpdateComponent({ linkItems: linkItems.filter((_, i) => i !== index) } as any);
         };
 
-        // paddingTop / paddingBottom control above+below the whole block
-        const paddingTop = parseInt(comp.paddingTop ?? "15", 10);
         const paddingBottom = parseInt(comp.paddingBottom ?? "15", 10);
 
         return (
@@ -2737,15 +2735,6 @@ export function PropertiesPanel({
               <LineHeightInput value={component.lineHeight || "16px"} onChange={(lineHeight) => onUpdateComponent({ lineHeight })} />
             </div>
             <div className="flex gap-3">
-              <div className="flex-1">
-                <Label>Space above (px)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={paddingTop}
-                  onChange={(e) => onUpdateComponent({ paddingTop: e.target.value } as any)}
-                />
-              </div>
               <div className="flex-1">
                 <Label>Space below (px)</Label>
                 <Input
@@ -2962,6 +2951,14 @@ export function PropertiesPanel({
               <Label htmlFor="color">Link Color</Label>
               <ColorInput value={component.type === "elzonris-footer-5-links" ? component.color || "#009877" : getOrserduFooterLinkColor(component.color)} onChange={(v) => onUpdateComponent({ color: v })} />
             </div>
+            {component.type === "email-footer" && (
+              <div>
+                <Label>Separator color</Label>
+                <ColorInput label="Separator color" showBrandSwatches={false}
+                  value={component.separatorColor || "#000000"}
+                  onChange={separatorColor => onUpdateComponent({ separatorColor })} />
+              </div>
+            )}
             <div>
               <Label htmlFor="backgroundColor">Background Color</Label>
               <ColorInput value={component.backgroundColor || "#ffffff"} onChange={(v) => onUpdateComponent({ backgroundColor: v })} />

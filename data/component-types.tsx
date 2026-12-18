@@ -603,7 +603,6 @@ export const componentTypes = [
       color: "#000000",
       lineHeight: "16px",
       fontFamily: "Arial, sans-serif",
-      paddingTop: "15",
       paddingBottom: "15",
     },
   },
@@ -618,6 +617,7 @@ export const componentTypes = [
       piHref: "http://pi.elzonris.com/",
       isiHref: "https://www.elzonris.com/hcp/#isi",
       fontSize: "12px",
+      lineHeight: "14px",
       color: "#000000",
       linkColor: "#009877",
 
