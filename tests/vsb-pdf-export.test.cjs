@@ -16,6 +16,7 @@ function loadTypeScript(filename) {
   function load(name) {
     // Next.js resolves the server-only marker when compiling the server bundle.
     if (name === 'server-only') return {};
+    if (name.startsWith('@/')) return loadTypeScript(path.resolve(__dirname, '..', name.slice(2) + '.ts'));
     if (name.startsWith('.')) return loadTypeScript(path.resolve(path.dirname(filename), name + '.ts'));
     return requireFromModule(name);
   }
@@ -107,4 +108,26 @@ test('VSB uses the visible MedWatch text color inside older link formatting', ()
   assert.doesNotMatch(preview, /#0563c1/i);
   const mixed = '<a href="/mixed"><span style="color:#009877">Green</span><span style="color:#f15623">Orange</span></a>';
   assert.ok(prepareEmailHtml(mixed).includes(mixed));
+});
+
+test('ELZONRIS Highlight Box starts blank and retains selected colors in email and VSB', () => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { type, category, defaultProps } = componentTypes.find(c => c.type === 'elzonris-highlight-box');
+  assert.equal(category, 'elzonris');
+  assert.equal(defaultProps.boxText, '');
+  assert.equal(defaultProps.boxFontSize, '12px');
+  assert.equal(defaultProps.boxLineHeight, '14px');
+  const linked = generateEmailHTML([{ type, ...defaultProps, boxText: '<a href="/info" style="color:inherit">Info</a>' }]);
+  assert.match(linked, /<a href="\/info" style="color:#000000 !important/);
+  const box = { type, ...defaultProps, boxBgColor: '#183559', boxTextColor: '#f15623',
+    boxText: 'Headline <span style="color:#009877">Green</span>' };
+  for (const mode of [undefined, 'desktop', 'mobile']) {
+    const html = generateEmailHTML([box], '', mode);
+    assert.match(html, /bgcolor="#183559"/);
+    assert.match(html, /linear-gradient\(#183559,#183559\)/);
+    assert.match(html, /mso-style-textfill-fill-color:#f15623/);
+    assert.match(html, /-webkit-text-fill-color:#009877 !important/);
+    assert.doesNotMatch(html, /Connect virtually with an expert/);
+  }
 });

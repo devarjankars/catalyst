@@ -133,9 +133,9 @@ function formatEmailInk(html: string, ink: string | null, whiteInDarkMode = fals
   return { copy, hasDifferentInk };
 }
 
-function formatAdaptiveBoxCopy(html: string, color: string, background?: string) {
-  const ink = resolveBoxInk(color, background ?? "#ffffff");
-  const darkWhite = !background || highlightUsesWhiteInDarkMode(background);
+function formatAdaptiveBoxCopy(html: string, color: string, background?: string, preserveColor = false) {
+  const ink = (preserveColor && normalizeHighlightInk(color)) || resolveBoxInk(color, background ?? "#ffffff");
+  const darkWhite = !preserveColor && (!background || highlightUsesWhiteInDarkMode(background));
   const textClass = orserduColorClass(ink);
   const textStyle = orserduInkStyle(ink);
   const formatted = formatEmailInk(html, ink, darkWhite);
@@ -740,6 +740,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       </table>`.trim();
     }
 
+    case "elzonris-highlight-box":
     case "orserdu-highlight-box":
     case "geron-highlight-box": {
       const {
@@ -756,7 +757,8 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       // Use the standard component.padding for the outer left/right spacing
       // so it aligns with every other component in the email.
       const outerPad = component.outerPadding ?? component.padding ?? "0 20px 10px 20px";
-      const spacerPx = parseInt(String(spacingAfterBox), 10) || 20;
+      const isElzonris = component.type === "elzonris-highlight-box";
+      const spacerPx = isElzonris && Number(spacingAfterBox) === 0 ? 0 : parseInt(String(spacingAfterBox), 10) || 20;
       const displayClass = component.displayType === "mobile-only"
         ? 'class="mbl-show-table"'
         : component.displayType === "desktop-only"
@@ -769,7 +771,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
 
       const background = normalizeHighlightInk(boxBgColor) ?? "#ffd500";
       const backgroundStyle = `background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;`;
-      const { copy, textStyle, classes } = formatAdaptiveBoxCopy(boxText, boxTextColor, background);
+      const { copy, textStyle, classes } = formatAdaptiveBoxCopy(boxText, boxTextColor, background, isElzonris);
 
       return `
 <table ${displayClass} ${displayStyle} role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -778,15 +780,15 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       <table width="100%" align="center" bgcolor="${background}" border="0" cellspacing="0" cellpadding="0"
         style="${backgroundStyle}">
         <tbody><tr>
-          <td class="orserdu-highlight-copy ${classes}" bgcolor="${background}"
+          <td class="orserdu-highlight-copy ${classes}${isElzonris ? " elzonris-highlight-copy" : ""}" bgcolor="${background}"
             style="${backgroundStyle}padding:${boxPadding};font-family:Arial,sans-serif;font-size:${boxFontSize};line-height:${boxLineHeight};font-weight:${boxFontWeight};${textStyle}mso-line-height-rule:exactly;">
             ${copy}
           </td>
         </tr></tbody>
       </table>
-      <table width="100%" border="0" cellspacing="0" cellpadding="0">
+      ${spacerPx ? `<table width="100%" border="0" cellspacing="0" cellpadding="0">
         <tbody><tr><td height="${spacerPx}" style="font-size:0px;line-height:${spacerPx}px;mso-line-height-rule:exactly;">&nbsp;</td></tr></tbody>
-      </table>
+      </table>` : ""}
     </td>
   </tr></tbody>
 </table>`.trim();

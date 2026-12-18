@@ -273,9 +273,11 @@ function protectEmailLinks(html: string): string {
   const stack: (string | null)[] = [];
   const colors = new Map<number, Set<string>>();
   let active: Set<string> | undefined;
+  let highlightDepth = 0;
   const parser = new Parser({
     onopentag(name, attrs) {
       const style = attrs.style || "";
+      if (attrs.class?.split(/\s+/).includes("elzonris-highlight-copy")) highlightDepth = stack.length + 1;
       const isLink = name === "a" && attrs.href !== undefined;
       if (isLink) {
         active = new Set();
@@ -289,9 +291,10 @@ function protectEmailLinks(html: string): string {
     ontext(text) {
       if (!active || !text.trim()) return;
       const color = stack[stack.length - 1];
-      active.add(!color || color === "#000000" ? "#0563c1" : color);
+      active.add(!color || (!highlightDepth && color === "#000000") ? "#0563c1" : color);
     },
     onclosetag(name) {
+      if (stack.length === highlightDepth) highlightDepth = 0;
       stack.pop();
       if (name === "a") active = undefined;
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import { resolveImageTextColor } from "@/lib/email-dark-mode";
+import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref } from "@/lib/orserdu-report-links";
 import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
 import { Input } from "@/components/ui/input";
@@ -2591,9 +2591,13 @@ export function PropertiesPanel({
           />
         );
             
+      case "elzonris-highlight-box":
       case "orserdu-highlight-box":
       case "geron-highlight-box": {
         const comp = component;
+        const isElzonris = comp.type === "elzonris-highlight-box";
+        const background = comp.boxBgColor || (isElzonris ? "#009877" : "#FFD500");
+        const ink = comp.boxTextColor || (isElzonris ? "#000000" : "#002E6D");
         return (
           <div className="space-y-4">
             <div>
@@ -2602,14 +2606,17 @@ export function PropertiesPanel({
                 isSelected
                 value={comp.boxText ?? ""}
                 onChange={(boxText) => onUpdateComponent({ boxText }, true)}
-                style={{ minHeight: "100px" }}
+                style={{ minHeight: "100px", ...(isElzonris && {
+                  backgroundColor: background, color: ink, fontSize: comp.boxFontSize,
+                  lineHeight: comp.boxLineHeight, fontWeight: comp.boxFontWeight === "700" ? "bold" : "normal",
+                }) }}
               />
               <p className="mt-1 text-[11px] text-gray-400">Select text to format it, change its color or size, or add a link.</p>
             </div>
             <div className="space-y-2">
               {([
-                ["Background color", "boxBgColor", "#FFD500"],
-                ["Text color", "boxTextColor", "#002E6D"],
+                ["Background color", "boxBgColor", background],
+                ["Text color", "boxTextColor", ink],
               ] as const).map(([label, property, fallback]) => (
                 <details key={property} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
                   <summary className="cursor-pointer text-sm font-medium text-slate-700">
@@ -2620,12 +2627,15 @@ export function PropertiesPanel({
                   <ColorInput label={label} showBrandSwatches={false} value={comp[property] || fallback}
                     onChange={color => onUpdateComponent({ [property]: color })} />
                   <div className="mt-2">
-                    <TextColorPresets value={comp[property] || fallback}
+                    <TextColorPresets presets={isElzonris ? ELZONRIS_TEXT_COLOR_PRESETS : TEXT_COLOR_PRESETS} value={comp[property] || fallback}
                       onChange={color => onUpdateComponent({ [property]: color })} />
                   </div>
                 </details>
               ))}
             </div>
+            {isElzonris && resolveBoxInk(ink, background) !== ink.toLowerCase() && (
+              <p role="status" className="text-xs text-amber-800">Low contrast. Choose a lighter or darker text color for readability.</p>
+            )}
             <div>
               <Label>Font Size</Label>
               <FontSizeInput value={comp.boxFontSize || "14px"} onChange={(boxFontSize) => onUpdateComponent({ boxFontSize })} />

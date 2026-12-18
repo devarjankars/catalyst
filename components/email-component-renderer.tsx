@@ -630,6 +630,7 @@ export function EmailComponentRenderer({
           </div>
         );
 
+      case "elzonris-highlight-box":
       case "orserdu-highlight-box":
       case "geron-highlight-box": {
         const {
@@ -644,18 +645,21 @@ export function EmailComponentRenderer({
 
         return (
           <div
-            style={{ padding: component.outerPadding ?? component.padding ?? "0 20px 10px 20px" }}
+            style={{
+              padding: component.outerPadding ?? component.padding ?? "0 20px 10px 20px",
+            }}
             onClick={(e) => { e.stopPropagation(); !previewMode && !isLockedMode && onSelect(); }}
           >
             <div
               style={{
                 backgroundColor: boxBgColor,
+                marginBottom: component.type === "elzonris-highlight-box" ? Number(component.spacingAfterBox ?? 0) : undefined,
                 padding: boxPadding,
                 fontFamily: "Arial, sans-serif",
                 fontSize: boxFontSize,
                 lineHeight: boxLineHeight,
                 fontWeight: boxFontWeight,
-                color: resolveBoxInk(boxTextColor, boxBgColor),
+                color: component.type === "elzonris-highlight-box" ? boxTextColor : resolveBoxInk(boxTextColor, boxBgColor),
               }}
               dangerouslySetInnerHTML={{ __html: boxText }}
             />

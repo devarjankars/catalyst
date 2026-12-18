@@ -498,6 +498,23 @@ export const componentTypes = [
     },
   },
   {
+    type: "elzonris-highlight-box",
+    label: "Highlight Box",
+    category: "elzonris",
+    icon: NotepadText,
+    defaultProps: {
+      boxText: "",
+      boxBgColor: "#009877",
+      boxTextColor: "#000000",
+      boxFontSize: "12px",
+      boxLineHeight: "14px",
+      boxFontWeight: "700",
+      boxPadding: "16px 18px",
+      padding: "0 20px 10px 20px",
+      spacingAfterBox: "0",
+    },
+  },
+  {
     type: "geron-highlight-box",
     label: "Highlight Box",
     category: "geron",
