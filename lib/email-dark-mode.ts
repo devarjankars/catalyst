@@ -1,3 +1,5 @@
+import { Parser } from "htmlparser2";
+
 export const EMAIL_DARK_MODE_STYLE_MARKER = "data-email-dark-mode-styles-v2";
 
 const ORSERDU_COLOR_STYLES = "data-orserdu-color-styles";
@@ -260,16 +262,42 @@ function setEmailInk(tag: string, ink: string): string {
   });
 }
 
+function textInk(style: string): string | null {
+  return normalizeHighlightInk(style.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ?? "");
+}
+
+// The editor can wrap a colored selection in a link or insert a link
+// inside a colored span. Track inheritance without reserializing email HTML.
+function inheritedLinkInks(html: string) {
+  const inks = new Map<number, string>();
+  if (!/color\s*:\s*inherit/i.test(html)) return inks;
+  const stack: (string | null)[] = [];
+  const parser = new Parser({
+    onopentag(name, attrs) {
+      const parent = stack[stack.length - 1];
+      const style = attrs.style || "";
+      if (name === "a" && parent && /(?:^|;)\s*color\s*:\s*inherit\b/i.test(style)) {
+        inks.set(parser.startIndex, parent);
+      }
+      stack.push(textInk(style) || parent || null);
+    },
+    onclosetag() { stack.pop(); },
+  });
+  parser.end(html);
+  return inks;
+}
+
 function protectEmailLinks(html: string): string {
-  return html.replace(/(<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/a\s*>)/gi, (link, opening, content: string, closing) => {
+  const inherited = inheritedLinkInks(html);
+  return html.replace(/(<a\b(?:[^"'<>]|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/a\s*>)/gi, (link, opening, content: string, closing, offset) => {
     if (!/\shref\s*=/i.test(opening) || !content.replace(/<[^>]*>/g, "").trim()) return link;
-    const style = opening.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "";
-    const nestedStyle = content.match(/<(?:span|font|strong|b)\b[^>]*?\sstyle\s*=\s*(["'])(.*?)\1/i)?.[2] ?? "";
-    const color = [style, nestedStyle].map(value =>
-      normalizeHighlightInk(value.match(/(?:^|;)\s*color\s*:\s*([^;!]+)/i)?.[1] ?? ""),
-    ).find(Boolean);
+    const anchorInk = textInk(opening.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "");
+    const runs = /<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+    const runInk = (tag: string) => textInk(tag.match(/\sstyle\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] ?? "");
+    const nested = (content.match(runs) || []).map(runInk).find(Boolean);
+    const color = nested || anchorInk || inherited.get(offset);
     const ink = !color || color === "#000000" ? "#0563c1" : color;
-    const copy = content.replace(/<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag => setEmailInk(tag, ink));
+    const copy = content.replace(runs, tag => setEmailInk(tag, ink));
     return setEmailInk(opening, ink) + copy + closing;
   });
 }

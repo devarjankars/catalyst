@@ -82,3 +82,17 @@ test('Basic text fields use brand defaults without changing other brands or imag
   }
   assert.equal(getBasicTextDefaults('elzonris', 'image'), undefined);
 });
+
+test('VSB keeps Primary Green whether the editor adds the link before or after coloring', () => {
+  const { prepareEmailHtml } = loadLib('email-dark-mode');
+  const html = prepareEmailHtml(`
+    <span style="color:rgb(0, 152, 119)"><a href="/one" style="color:inherit" data-email-edited-link="true">One</a></span>
+    <a href="/two" style="color:#0563c1"><strong><span style="color:#009877">Two</span></strong></a>
+    <a href="/three" style="color:inherit">Three</a>`);
+  const links = html.match(/<a href[^>]*>.*?<\/a>/g);
+  for (const link of links.slice(0, 2)) {
+    assert.match(link, /color:#009877 !important/);
+    assert.doesNotMatch(link, /#0563c1/);
+  }
+  assert.match(links[2], /color:#0563c1 !important/);
+});
