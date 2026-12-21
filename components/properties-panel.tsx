@@ -4067,7 +4067,7 @@ export function PropertiesPanel({
         </h3>
         {onDeleteComponent && (
           <Button type="button" variant="ghost" size="icon"
-            aria-label="Remove component" title="Remove component"
+            aria-label="Remove component" aria-keyshortcuts="Delete" title="Remove component (Delete)"
             className="ml-auto h-8 w-8 shrink-0 text-slate-500 hover:bg-red-50 hover:text-red-600"
             onClick={() => onDeleteComponent(component.id)}>
             <Trash2 className="h-4 w-4" />

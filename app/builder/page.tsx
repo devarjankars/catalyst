@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState, useRef, useEffect } from "react";
+import { handleBuilderDelete } from "@/lib/builder-delete-shortcut";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import nextDynamic from "next/dynamic";
 import { LoadingSpinner } from "@/components/loading-spinner";
@@ -151,10 +152,10 @@ export default function EmailBuilder() {
     return () => viewport.removeEventListener("wheel", zoom);
   }, [loading]);
 
-  const editBatch = (action: "up" | "down" | "delete") => {
+  const editBatch = useCallback((action: "up" | "down" | "delete") => {
     useEmailBuilderStore.getState().editComponentSelection(batchSelection, action);
     if (action === "delete") setBatchSelection([]);
-  };
+  }, [batchSelection]);
 
   const addComponentToOption = useEmailBuilderStore((s) => s.addComponentToOption);
   const renameTemplate = useEmailBuilderStore((s) => s.renameTemplate);
@@ -792,6 +793,23 @@ if (activeSelectedId) {
   parentId = null;
 }
 
+  const isHeaderOnlyLocked =
+    (optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1;
+
+  const deleteTargetId = selectedComponentData?.id;
+  const deleteDisabled = loading || previewMode || openPreview || isHeaderOnlyLocked ||
+    saveTemplateDialog || unsavedDialog || modeDialogOpen || copyToDialogOpen || versionDialogOpen;
+
+  useEffect(() => {
+    if (deleteDisabled || (!deleteTargetId && !batchSelection.length)) return;
+    const onDelete = (event: KeyboardEvent) => handleBuilderDelete(event, () => {
+      if (batchSelection.length) editBatch("delete");
+      else if (deleteTargetId) deleteComponent(deleteTargetId);
+    });
+    window.addEventListener("keydown", onDelete);
+    return () => window.removeEventListener("keydown", onDelete);
+  }, [deleteDisabled, deleteTargetId, batchSelection, editBatch, deleteComponent]);
+
   if (loading) {
     return (
       <div className="h-full flex flex-col bg-gray-50 animate-pulse">
@@ -858,9 +876,6 @@ if (activeSelectedId) {
     if (isNewTemplate) return "Creating new template";
     return "Template builder";
   };
-
-  const isHeaderOnlyLocked =
-    (optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1;
 
   const canSaveComponentChanges =
     currentTemplate && hasComponentChanges && !isWorkingCopy && !isNewTemplate;
@@ -1169,7 +1184,7 @@ if (activeSelectedId) {
                     <span className="mr-auto">{batchSelection.length} selected</span>
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection up" onClick={() => editBatch("up")}><ArrowUp className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Move selection down" onClick={() => editBatch("down")}><ArrowDown className="h-4 w-4" /></Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" aria-label="Delete selection" aria-keyshortcuts="Delete" title="Delete selection (Delete)" onClick={() => editBatch("delete")}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 )}
                 <div role="group" aria-label="Canvas zoom controls" className="flex items-center justify-between gap-2 px-1">
