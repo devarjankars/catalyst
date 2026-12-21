@@ -4137,6 +4137,7 @@ export function PropertiesPanel({
             <Label htmlFor="padding">Padding</Label>
             <PaddingInput
               value={(component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (
+                component.type === "chevron-divider" ? "0px" :
                 (component.type === "image" || component.type === "elzonris-isi")
                   ? "0 20px 0 20px"
                   : component.type === "orserdu-report-links" ? "0 15px 10px 20px"

@@ -1067,16 +1067,17 @@ export function EmailComponentRenderer({
             )}
           </div>
         );
-        case "chevron-divider":
+      case "chevron-divider":
         return (
-          <div className="mt-2 z-50 flex justify-center">
+          <div style={{ padding: component.padding || "0", lineHeight: 0 }}>
             <img
               src={component.src || "/chevron.png"}
-              alt={component.alt || "Header Image"}
+              alt={component.imageAlt ?? component.alt ?? ""}
               style={{
                 width: component.width || "100%",
-                height: component.height || "auto",
-                maxWidth: component.maxWidth || "600px",
+                height: "auto",
+                maxWidth: `min(100%, ${component.maxWidth || "600px"})`,
+                margin: "0 auto",
                 display: "block",
               }}
               onClick={(e) => {

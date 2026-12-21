@@ -1353,41 +1353,32 @@ case "isi": {
       `;
     }
     case "chevron-divider": {
-      const display = (component.displayType ||
-        "all") as EmailComponent["displayType"];
-      const { classAttr, innerStyle } = getDisplayAttributes(display);
+      const display = component.displayType || "all";
+      const { innerStyle } = getDisplayAttributes(display);
+      const visibility = display === "mobile-only" ? "mbl-show" : display === "desktop-only" ? "desk-show" : "";
+      const padding = component.padding || "0";
+      const width = component.width || "100%";
+      const maxWidth = component.maxWidth || "600px";
+      // Word-based Outlook needs a numeric image width within the 600px email.
+      // Nested columns have their own widths, so keep those relative.
+      const sides = padding.trim().split(/\s+/).map(value => parseFloat(value) || 0);
+      const right = sides[1] ?? sides[0];
+      const available = Math.max(1, 600 - right - (sides[3] ?? right));
+      const pixels = (size: string) => size.endsWith("%") ? available * parseFloat(size) / 100 : parseFloat(size);
+      const imageWidth = isNested ? "100%" : Math.max(1, Math.floor(Math.min(available, pixels(width), pixels(maxWidth))));
       return `
-      <table
-      role="presentation"
-      width="100%"
-      cellspacing="0"
-      cellpadding="0"
-      border="0"
-        ${innerStyle ? `style="${innerStyle}"` : ""}
-     ${display && display === "mobile-only" ? 'class="mbl-show-table"' : display && display === "desktop-only" ? 'class="desk-show-table"' : ""}
-    >
-      <tbody>
-        <tr>
-          <td 
-         ${display && display === "mobile-only" ? 'class="mbl-show-cell"' : display && display === "desktop-only" ? 'class="desk-show-cell"' : ""}
-          align="center"  ${innerStyle ? `style="${innerStyle}"` : ""} style="padding: ${component.padding || "0"}; mso-line-height-rule: exactly;">
-            <img
-              width="${(component.width || "600").toString().replace("px", "")}"
-              src="${component.src || "/header-placeholder.png"}"
-              alt="${component.imageAlt || "Header Image"}"
-              border="0"
-              style="
-                width: ${component.width || "600px"};
-                height: ${component.height || "auto"};
-                display: block;
-                max-width: 100%;
-                "
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
-      `;
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+          ${visibility ? `class="${visibility}-table"` : ""}
+          style="${innerStyle}width:100%;table-layout:fixed;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+          <tr>
+            <td align="center" ${visibility ? `class="${visibility}-cell"` : ""}
+              style="${innerStyle}padding:${padding};font-size:0;line-height:0;mso-line-height-rule:exactly;">
+              <img src="${component.src || "/chevron.png"}" alt="${escapeHtmlText(component.imageAlt ?? component.alt ?? "")}"
+                width="${imageWidth}" border="0"
+                style="display:block;width:${width};max-width:${maxWidth};height:auto;margin:0 auto;-ms-interpolation-mode:bicubic;" />
+            </td>
+          </tr>
+        </table>`;
     }
     case "custom-text": {
       const display = (component.displayType || "all") as EmailComponent["displayType"];

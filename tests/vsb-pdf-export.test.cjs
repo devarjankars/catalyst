@@ -211,3 +211,21 @@ test('Variable Copy body ink is independent of the title and heading in exported
   assert.ok(html.includes('color:#445566;font-weight:bold;margin:0 0 16px;">Test'));
   assert.equal(html.match(/color:#009877/g).length, 4);
 });
+
+test('ELZONRIS Chevron Divider preserves padding and fits the email width', () => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const divider = { type: 'chevron-divider', width: '100%', maxWidth: '600px' };
+  for (const mode of [undefined, 'desktop', 'mobile']) {
+    for (const [padding, width] of [[undefined, 600], ['0px', 600], ['8px 20px', 560], ['7px 13px 19px 31px', 556]]) {
+      const html = generateComponentHTML({ ...divider, padding }, mode);
+      assert.ok(html.includes('padding:' + (padding || '0') + ';'));
+      assert.match(html, /<img src="[^"]*\/chevron.png"/);
+      assert.ok(html.includes('width="' + width + '"'));
+      assert.ok(html.includes('width:100%;max-width:600px;height:auto'));
+    }
+  }
+  const mobile = generateComponentHTML({ ...divider, displayType: 'mobile-only', padding: '5px' });
+  const cell = mobile.match(/<td[^>]*>/)[0];
+  assert.equal(cell.match(/style=/g).length, 1);
+  assert.match(cell, /mbl-show-cell.*mso-hide: all;.*padding:5px;/s);
+});
