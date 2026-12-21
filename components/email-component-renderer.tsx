@@ -22,8 +22,8 @@ import { useEmailBuilderStore } from "@/store/email-builder-store";
 import { toast } from "sonner";
 import { DEFAULT_ORSERDU_FOOTER_LOGO } from "@/lib/asset-url";
 import { generateComponentHTML, generateEmailHTML } from "@/lib/email-generator";
-import { applyTextParagraphSpacing, removeTextParagraphSpacing } from "@/lib/text-paragraph-spacing";
-import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { ImageTextCopy } from "./image-text-copy";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING } from "@/lib/orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "@/lib/orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
@@ -1408,16 +1408,10 @@ export function EmailComponentRenderer({
 
         case "orserdu-image-text-block":
         case "elzonris-image-text-block": {
-          const isOrserdu = component.type === "orserdu-image-text-block";
           const background = normalizeHighlightInk(component.backgroundColor || "");
-          const textColor = resolveBoxInk(resolveImageTextColor(component.color, background), background ?? "#ffffff");
+          const textColor = normalizeHighlightInk(component.color || "") ?? resolveImageTextColor(undefined, background);
           const imageTextImageSrc = component.imageTextImageSrc;
           const imageTextImageAlt = component.imageTextImageAlt;
-          const imageTextText1 = isOrserdu ? getOrserduImageTextContent(component) : component.imageTextText1 || "";
-          const normalizedText = isOrserdu
-            ? applyTextParagraphSpacing(imageTextText1, component.paragraphSpacingPx ?? 0, false)
-            : imageTextText1;
-          const editorText = isOrserdu ? removeTextParagraphSpacing(imageTextText1) : imageTextText1;
           const verticalAlign = component.imageTextVerticalAlign || "top";
           const configuredImageWidth = Number(component.imageTextImageWidth);
           const imageWidth = Number.isFinite(configuredImageWidth) && configuredImageWidth > 0
@@ -1453,27 +1447,8 @@ export function EmailComponentRenderer({
                   />
                 </div>}
                 <div style={{ flex: "1 1 0", minWidth: 0, textAlign: component.textAlign || "left" }}>
-                  <div style={{ color: textColor, fontFamily: "Arial, sans-serif", fontSize: component.fontSize || "14px", lineHeight: isOrserdu ? component.lineHeight || "20px" : "20px", marginBottom: "17px" }}>
-                    {!previewMode && isSelected ? (
-                      <RichTextEditor
-                        isSelected={isSelected}
-                        useBlockColorPresets
-                        selectionColorComponentId={component.id}
-                        value={editorText}
-                        onChange={(html) => onUpdate({
-                          imageTextText1: html,
-                          ...(isOrserdu ? { imageTextSections: undefined } : {}),
-                        })}
-                        paragraphSpacingPx={component.paragraphSpacingPx ?? 0}
-                        className={isOrserdu ? "rich-text-editor-reset-block-spacing !p-0" : undefined}
-                        style={isOrserdu ? undefined : { fontSize: component.fontSize || "14px", lineHeight: component.lineHeight || "20px", color: textColor }}
-                      />
-                    ) : isOrserdu ? (
-                      <div className="rich-text-editor-reset-block-spacing" dangerouslySetInnerHTML={{ __html: normalizedText }} />
-                    ) : (
-                      <span dangerouslySetInnerHTML={{ __html: normalizedText }} />
-                    )}
-                  </div>
+                  <ImageTextCopy component={component} color={textColor}
+                    onEdit={!previewMode && isSelected && !isLockedMode ? onUpdate : undefined} />
                 </div>
               </div>
             </div>

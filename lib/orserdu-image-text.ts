@@ -13,3 +13,14 @@ export function getOrserduImageTextContent(
 
   return component.imageTextText1 || "";
 }
+
+// Keep the original rich copy as the first row for saved templates and legacy sections.
+export function imageTextRows(component: EmailComponent): string[] {
+  const first = component.type === "orserdu-image-text-block"
+    ? getOrserduImageTextContent(component) : component.imageTextText1 || "";
+  return [first, ...(component.imageTextAdditionalItems ?? [])];
+}
+
+export function imageTextMarker(component: EmailComponent): string {
+  return component.markerColor || (component.type === "elzonris-image-text-block" ? "#009877" : "#002E6D");
+}

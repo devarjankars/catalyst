@@ -29,7 +29,7 @@ import PaddingInput from "./padding -inputs";
 import { useEmailBuilderStore } from "@/store/email-builder-store";
 import { HtmlEditorModal } from "./html-editor-modal";
 import { RichTextEditor } from "./rich-text-editor";
-import { removeTextParagraphSpacing } from "@/lib/text-paragraph-spacing";
+import { ImageTextCopy } from "./image-text-copy";
 import { verifyHtml } from "@/lib/verify-html";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "@/lib/orserdu-image-text";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, imageTextMarker } from "@/lib/orserdu-image-text";
 import { getOrserduIsiOuterPadding, getOrserduIsiPadding } from "@/lib/orserdu-isi-padding";
 import {
   GERON_MEDICATION_GUIDE_URL,
@@ -1104,71 +1104,73 @@ function ImageTextBlockProperties({
         />
       </div>
       <div>
-        <Label>Text</Label>
-        <RichTextEditor
-          isSelected
-          useBlockColorPresets
-          selectionColorComponentId={component.id}
-          value={component.type === "orserdu-image-text-block"
-            ? removeTextParagraphSpacing(getOrserduImageTextContent(component))
-            : component.imageTextText1 || ""}
-          paragraphSpacingPx={component.type === "orserdu-image-text-block"
-            ? component.paragraphSpacingPx ?? 0
-            : undefined}
-          onChange={(html) => onUpdateComponent({
-            imageTextText1: html,
-            ...(component.type === "orserdu-image-text-block" ? { imageTextSections: undefined } : {}),
-          })}
-          className={component.type === "orserdu-image-text-block" ? "rich-text-editor-reset-block-spacing" : undefined}
-          style={{ minHeight: "100px", color: textColor }}
-        />
-        <p className="mt-1 text-[11px] text-gray-400">
-          Select text to format it, change its color, or add a link.
-        </p>
+        <Label>Text style</Label>
+        <Select value={component.imageTextBullets ? "bullets" : "plain"}
+          onValueChange={value => onUpdateComponent({ imageTextBullets: value === "bullets" }, true)}>
+          <SelectTrigger aria-label="Text style"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="bullets">Bullet points</SelectItem>
+            <SelectItem value="plain">Plain text</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
-      {!isOrserdu && (
-        <ColorInput label="Text color" showBrandSwatches={false} value={textColor}
-          onChange={color => onUpdateComponent({ color }, true)} />
+      {component.imageTextBullets && (
+        <div>
+          <Label>Bullet color</Label>
+          <ColorInput label="Bullet color" value={imageTextMarker(component)}
+            onChange={markerColor => onUpdateComponent({ markerColor }, true)} />
+        </div>
       )}
+      <div>
+        <Label>Text</Label>
+        <div className="rounded border p-2" style={{ backgroundColor: component.backgroundColor || "white" }}>
+          <ImageTextCopy sidebar component={component} color={textColor} onEdit={onUpdateComponent} />
+        </div>
+        <p className="mt-1 text-[11px] text-gray-500">Select text to format it, change its color, or add a link.</p>
+      </div>
+      <Label>Text color</Label>
+      <ColorInput label="Text color" showBrandSwatches={false}
+        value={selectionColor?.componentId === component.id ? selectionColor.color : textColor}
+        onChange={color => {
+          if (!applySelectionColor?.current?.(color)) onUpdateComponent({ color }, true);
+        }} />
       <TextColorPresets
         presets={isOrserdu ? TEXT_COLOR_PRESETS : ELZONRIS_TEXT_COLOR_PRESETS}
         value={selectionColor?.componentId === component.id ? selectionColor.color : textColor}
         onChange={color => {
           if (!applySelectionColor?.current?.(color)) onUpdateComponent({ color }, true);
         }} />
-      {component.type === "orserdu-image-text-block" && (
-        <div className="space-y-3">
-          <div>
-            <Label>Font Size</Label>
-            <FontSizeInput
-              value={component.fontSize || "14px"}
-              onChange={(fontSize) => onUpdateComponent({ fontSize }, true)}
-            />
-          </div>
-          <div>
-            <Label>Line Height</Label>
-            <LineHeightInput
-              value={component.lineHeight || "20px"}
-              onChange={(lineHeight) => onUpdateComponent({ lineHeight }, true)}
-            />
-            <p className="mt-1 text-[11px] text-gray-400">
-              Applies a default line height; use the text toolbar to change selected paragraphs.
-            </p>
-          </div>
-          <div>
-            <Label htmlFor={`image-text-paragraph-spacing-${component.id}`}>Paragraph Spacing (px)</Label>
-            <PropertyNumberInput
-              id={`image-text-paragraph-spacing-${component.id}`}
-              max={200}
-              value={component.paragraphSpacingPx ?? 0}
-              onCommit={paragraphSpacingPx => onUpdateComponent({ paragraphSpacingPx }, true)}
-            />
-            <p className="mt-1 text-[11px] text-gray-400">
-              Sets the extra gap between paragraphs. No extra space is added before the first or after the last paragraph.
-            </p>
-          </div>
+      <div className="space-y-3">
+        <div>
+          <Label>Font Size</Label>
+          <FontSizeInput
+            value={component.fontSize || "14px"}
+            onChange={(fontSize) => onUpdateComponent({ fontSize }, true)}
+          />
         </div>
-      )}
+        <div>
+          <Label>Line Height</Label>
+          <LineHeightInput
+            value={component.lineHeight || "20px"}
+            onChange={(lineHeight) => onUpdateComponent({ lineHeight }, true)}
+          />
+          <p className="mt-1 text-[11px] text-gray-400">
+            Applies a default line height; use the text toolbar to change selected paragraphs.
+          </p>
+        </div>
+        <div>
+          <Label htmlFor={`image-text-paragraph-spacing-${component.id}`}>Paragraph Spacing (px)</Label>
+          <PropertyNumberInput
+            id={`image-text-paragraph-spacing-${component.id}`}
+            max={200}
+            value={component.paragraphSpacingPx ?? 0}
+            onCommit={paragraphSpacingPx => onUpdateComponent({ paragraphSpacingPx }, true)}
+          />
+          <p className="mt-1 text-[11px] text-gray-400">
+            Sets the gap between bullets and between paragraphs.
+          </p>
+        </div>
+      </div>
       <div>
         <div className="flex items-center justify-between">
           <Label>Background color</Label>

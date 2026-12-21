@@ -158,6 +158,8 @@ export interface EmailComponent {
   imageTextImageSrc?: string
   imageTextImageAlt?: string
   imageTextImageWidth?: number
+  imageTextBullets?: boolean
+  imageTextAdditionalItems?: string[]
   imageTextText1?: string
   imageTextSections?: OrserduImageTextSection[]
   imageTextImagePosition?: "left" | "right"

@@ -322,3 +322,45 @@ test('ELZONRIS Highlight Box recovers each fill after simulated mail client reco
   await boxes.evaluateAll(nodes => nodes.forEach(node => node.setAttribute('data-ogsb', '')));
   assert.deepEqual(await colors(), expected);
 });
+
+test('Image + Text keeps colored bullets, rich text and alignment in email and VSB', async t => {
+  const { generateEmailHTML, generateComponentHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const type of ['elzonris-image-text-block', 'orserdu-image-text-block']) {
+    const { defaultProps } = componentTypes.find(c => c.type === type);
+    const component = { ...defaultProps, type, markerColor: '#f15623',
+      imageTextImageSrc: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+      imageTextText1: '<b>Bold</b> <i>Italic</i> <span style="color:#9845fe">Custom</span><sup>1</sup>',
+      imageTextAdditionalItems: ['H<sub>2</sub>O with enough text for a wrapped line on small screens.'],
+      imageTextImagePosition: type.startsWith('elzonris') ? 'left' : 'right',
+      fontSize: '12px', lineHeight: '16px', paragraphSpacingPx: 6 };
+    const plain = generateComponentHTML({ ...component, imageTextBullets: false });
+    assert.doesNotMatch(plain, /&bull;/);
+    assert.match(plain, /wrapped line/);
+    for (const [width, mode] of [[320, undefined], [600, undefined], [375, 'mobile'], [600, 'desktop']]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const align of ['top', 'middle', 'bottom']) {
+        await page.emulateMedia({ colorScheme: align === 'middle' ? 'dark' : 'light' });
+        const html = generateEmailHTML([{ ...component, imageTextVerticalAlign: align }], '', mode);
+        await page.setContent(html);
+        const pic = page.locator('img').first();
+        const markers = page.locator('font[color="#f15623"]');
+        assert.deepEqual(await markers.allTextContents(), ['•', '•']);
+        assert.equal(await markers.first().evaluate(el => getComputedStyle(el).color), 'rgb(241, 86, 35)');
+        assert.equal(await page.locator('sup').textContent(), '1');
+        assert.equal(await page.locator('sub').textContent(), '2');
+        assert.equal(await page.locator('b').first().textContent(), 'Bold');
+        assert.equal(await page.locator('i').first().textContent(), 'Italic');
+        assert.equal(await page.locator('font[color="#9845fe"]').textContent(), 'Custom');
+        assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+        const [image, list] = await Promise.all([pic.boundingBox(), markers.first().locator('xpath=ancestor::table[1]').boundingBox()]);
+        const edge = rect => rect.y + rect.height * ({ top: 0, middle: 0.5, bottom: 1 })[align];
+        assert.ok(Math.abs(edge(image) - edge(list)) < 2, JSON.stringify({ width, mode, align, image, list }));
+        assert.equal(image.x < list.x, component.imageTextImagePosition === 'left');
+      }
+    }
+  }
+});

@@ -1121,7 +1121,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
           setTimeout(() => {
             const active = document.activeElement
             if (active && (editorRef.current?.contains(active) || toolbarRef.current?.contains(active) ||
-                (sidebarFormatting && active.closest(".eb-properties, [data-radix-popper-content-wrapper]")))) return
+                (sidebarFormatting && !active.closest("[contenteditable=true]") && active.closest(".eb-properties, [data-radix-popper-content-wrapper]")))) return
             setFocused(false)
             if (floating) setToolbarPosition(null)
           }, 0)

@@ -426,6 +426,10 @@ export const componentTypes = [
   category: "custom",
   icon: NotepadText,
   defaultProps: {
+    imageTextBullets: true,
+    fontSize: "14px",
+    lineHeight: "16px",
+    markerColor: "#002E6D",
     imageTextImageSrc: "/MOAofORSERDU.png",
     imageTextImageAlt: "ORSERDU image",
     imageTextImageWidth: 167,
@@ -1098,6 +1102,10 @@ export const componentTypes = [
     category: "elzonris",
     icon: NotepadText,
     defaultProps: {
+      imageTextBullets: true,
+      fontSize: "12px",
+      lineHeight: "14px",
+      markerColor: "#009877",
       imageTextImageSrc: "",
       imageTextImageAlt: "Elzonris image",
       imageTextImageWidth: 167,

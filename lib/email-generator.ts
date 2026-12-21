@@ -8,7 +8,7 @@ import { generateColumnHtml } from "./column-html-generator";
 import { compareAsc } from "date-fns";
 import { DEFAULT_ORSERDU_FOOTER_LOGO, normalizeHtmlImageSrcs, resolveEmailAssetUrl } from "./asset-url";
 import { applyTextParagraphSpacing } from "./text-paragraph-spacing";
-import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, getOrserduImageTextContent } from "./orserdu-image-text";
+import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, imageTextMarker, imageTextRows } from "./orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "./orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "./job-code";
@@ -2477,7 +2477,7 @@ return `
 
     case "orserdu-image-text-block":
     case "elzonris-image-text-block": {
-      const isOrserdu = component.type === "orserdu-image-text-block";
+
       const display = component.displayType || "all";
       const explicitBackground = normalizeHighlightInk(component.backgroundColor || "");
       const visibilityClass = display === "mobile-only" ? "mbl-show-table"
@@ -2500,21 +2500,35 @@ return `
       const imageTextGap = component.imageTextGap !== undefined && Number.isFinite(component.imageTextGap)
         ? Math.max(0, component.imageTextGap)
         : 16;
+      const fluidImage = component.imageTextBullets && imageWidth > 96;
+      const mobileImage = fluidImage && pdfMode === "mobile";
+      const cellWidth = mobileImage ? "35%" : imageWidth;
       const imageCell = `
-                <td valign="${verticalAlign}" align="center" width="${imageWidth}" style="width:${imageWidth}px;padding:0;">
-                  <img width="${imageWidth}" src="${imageSrc}" alt="${imageAlt}" style="display:block;width:${imageWidth}px;max-width:100%;height:auto;" />
+                <td ${fluidImage ? 'class="image-bullet-picture"' : ""} valign="${verticalAlign}" align="center" width="${cellWidth}" style="vertical-align:${verticalAlign};width:${mobileImage ? "35%" : imageWidth + "px"};padding:0;">
+                  <img width="${imageWidth}" src="${imageSrc}" alt="${escapeHtmlText(imageAlt)}" style="display:block;width:${imageWidth}px;max-width:100%;height:auto;" />
                 </td>`;
       const gapCell = `
                 <td width="${imageTextGap}" style="width:${imageTextGap}px;font-size:0;line-height:1px;mso-line-height-rule:exactly;">&nbsp;</td>`;
-      const rawTextContent = isOrserdu ? getOrserduImageTextContent(component) : component.imageTextText1 || "";
-      const textContent = isOrserdu
-        ? applyTextParagraphSpacing(rawTextContent, component.paragraphSpacingPx ?? 0, false)
-        : rawTextContent;
-      const textColor = resolveImageTextColor(component.color, explicitBackground);
-      const { copy, textStyle, classes } = formatAdaptiveBoxCopy(textContent, textColor, explicitBackground ?? undefined);
+      const chosenColor = normalizeHighlightInk(component.color || "");
+      const textColor = chosenColor || resolveImageTextColor(undefined, explicitBackground);
+      const marker = normalizeHighlightInk(imageTextMarker(component)) || textColor;
+      const typography = `font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${component.lineHeight || "20px"};`;
+      const spacing = component.paragraphSpacingPx ?? 0;
+      // Dedicated marker cells give wrapped lines a hanging indent even in Word Outlook.
+      const rows = imageTextRows(component).map((html, index) => {
+        const content = applyTextParagraphSpacing(html, spacing, false);
+        const { copy, textStyle, classes } = formatAdaptiveBoxCopy(content, textColor, explicitBackground ?? undefined, !!chosenColor);
+        const pad = index ? spacing : 0;
+        const bullet = component.imageTextBullets
+          ? `<td valign="top" align="left" width="16" style="width:16px;padding-top:${pad}px;${typography}"><font color="${marker}" class="${orserduColorClass(marker)}" style="${orserduInkStyle(marker)}">&bull;</font></td>`
+          : "";
+        return `<tr>${bullet}<td valign="top" align="${textAlign}" class="${classes}" style="padding-top:${pad}px;${textStyle}${typography}text-align:${textAlign};overflow-wrap:anywhere;word-wrap:break-word;">${copy}</td></tr>`;
+      }).join("");
       const textCell = `
-                <td valign="${verticalAlign}" align="${textAlign}" class="${classes}" style="${textStyle}font-family:Arial,sans-serif;font-size:${component.fontSize || "14px"};line-height:${isOrserdu ? component.lineHeight || "20px" : "20px"};text-align:${textAlign};">
-                  ${copy}
+                <td valign="${verticalAlign}" style="vertical-align:${verticalAlign};">
+                  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
+                    <tbody>${rows}</tbody>
+                  </table>
                 </td>`;
       const contentCells = !imageSrc
         ? textCell
@@ -2697,6 +2711,7 @@ export function generateEmailHTML(
         }
 
         @media only screen and (max-width: 480px) {
+            .image-bullet-picture { width: 35% !important; }
 
             .mobile {
                 display: inline-block !important;
