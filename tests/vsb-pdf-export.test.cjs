@@ -293,3 +293,32 @@ test('Image + Text leaves the email background visible unless a fill is chosen',
     }
   }
 });
+
+test('ELZONRIS Highlight Box recovers each fill after simulated mail client recoloring', async t => {
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { prepareEmailHtml } = loadLib('email-dark-mode');
+  const html = prepareEmailHtml(generateEmailHTML(['#009877', '#183559'].map(boxBgColor => ({
+    type: 'elzonris-highlight-box', boxBgColor, boxTextColor: '#ffffff', boxText: 'Headline',
+  }))));
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(html);
+  const boxes = page.locator('[class*="elzonris-fill-"]');
+  const colors = () => boxes.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor));
+  const expected = ['rgb(0, 152, 119)', 'rgb(0, 152, 119)', 'rgb(24, 53, 89)', 'rgb(24, 53, 89)'];
+  assert.deepEqual(await colors(), expected);
+  await boxes.evaluateAll(nodes => nodes.forEach(node => {
+    node.style.background = '#005840';
+    node.setAttribute('bgcolor', '#005840');
+  }));
+  assert.notDeepEqual(await colors(), expected);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  assert.deepEqual(await colors(), expected);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.evaluate(() => document.body.setAttribute('data-ogsc', ''));
+  assert.deepEqual(await colors(), expected);
+  await page.evaluate(() => document.body.removeAttribute('data-ogsc'));
+  await boxes.evaluateAll(nodes => nodes.forEach(node => node.setAttribute('data-ogsb', '')));
+  assert.deepEqual(await colors(), expected);
+});

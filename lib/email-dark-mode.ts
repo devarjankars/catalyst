@@ -60,6 +60,17 @@ function ensureOrserduColorStyles(html: string): string {
     const color = `#${className.slice("orserdu-ink-".length)}`;
     return `[data-ogsc] .${className}, [data-ogsc].${className}, [data-ogsb] .${className}, [data-ogsb].${className} { ${orserduInkStyle(color)} }`;
   });
+  // Outlook can recolor the table and cell separately. Restore each box's
+  // own fill without applying it to adjacent content or the outer padding.
+  const fills = new Set(html.match(/\belzonris-fill-[a-f0-9]{6}\b/g));
+  for (const name of fills) {
+    const color = `#${name.slice("elzonris-fill-".length)}`;
+    const fill = `background-color:${color} !important;background-image:linear-gradient(${color},${color}) !important;`;
+    rules.push(
+      `@media (prefers-color-scheme: dark) { .${name} { ${fill} } }`,
+      `[data-ogsb] .${name}, .${name}[data-ogsb], [data-ogsc] .${name}, .${name}[data-ogsc] { ${fill} }`,
+    );
+  }
   if (html.includes("orserdu-highlight-dark-white")) {
     const white = orserduInkStyle("#ffffff");
     const selector = ".orserdu-highlight-dark-white .orserdu-highlight-ink";

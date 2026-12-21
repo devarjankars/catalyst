@@ -770,6 +770,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         : "";
 
       const background = normalizeHighlightInk(boxBgColor) ?? "#ffd500";
+      const fillClass = isElzonris ? `elzonris-fill-${background.slice(1)}` : "";
       const backgroundStyle = `background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;`;
       const { copy, textStyle, classes } = formatAdaptiveBoxCopy(boxText, boxTextColor, background, isElzonris);
 
@@ -777,10 +778,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
 <table ${displayClass} ${displayStyle} role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
   <tbody><tr>
     <td style="padding:${outerPad};">
-      <table width="100%" align="center" bgcolor="${background}" border="0" cellspacing="0" cellpadding="0"
+      <table ${fillClass ? `class="${fillClass}" ` : ""}width="100%" align="center" bgcolor="${background}" border="0" cellspacing="0" cellpadding="0"
         style="${backgroundStyle}">
         <tbody><tr>
-          <td class="orserdu-highlight-copy ${classes}${isElzonris ? " elzonris-highlight-copy" : ""}" bgcolor="${background}"
+          <td class="orserdu-highlight-copy ${classes}${isElzonris ? ` elzonris-highlight-copy ${fillClass}` : ""}" bgcolor="${background}"
             style="${backgroundStyle}padding:${boxPadding};font-family:Arial,sans-serif;font-size:${boxFontSize};line-height:${boxLineHeight};font-weight:${boxFontWeight};${textStyle}mso-line-height-rule:exactly;">
             ${copy}
           </td>
