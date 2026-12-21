@@ -229,3 +229,30 @@ test('ELZONRIS Chevron Divider preserves padding and fits the email width', () =
   assert.equal(cell.match(/style=/g).length, 1);
   assert.match(cell, /mbl-show-cell.*mso-hide: all;.*padding:5px;/s);
 });
+
+test('Variable Copy retains surrounding colors through edits, reset and deletion', () => {
+  const { replaceColors, editColors, colorParts, removeColorField } = loadLib('variable-colors');
+  const green = '#009877';
+  const original = replaceColors([], 0, 5, 5, green);
+  const changed = replaceColors(original, 1, 4, 3, '#112233');
+  assert.deepEqual(colorParts('Hello!', changed).map(p => p.color), [green, '#112233', green, undefined]);
+  const reset = replaceColors(changed, 1, 4, 3);
+  const shifted = editColors(reset, 'Hello!', 'Say Hello!', 4);
+  assert.deepEqual(colorParts('Say Hello!', shifted).filter(p => p.color).map(p => p.text), ['H', 'o']);
+  assert.deepEqual(removeColorField({ 0: original, 1: shifted, email: original }, 0), { 0: shifted, email: original });
+});
+
+test('Variable Copy exports only selected words in color after a saved data round trip', () => {
+  const { buildVariableCopyHtml } = loadLib('vsb-pdf-export');
+  const ranges = [{ start: 1, end: 4, color: '#009877' }];
+  const data = [
+    { structure: 'normal', heading: 'Subject', options: ['', 'Ared & <B>', 'Ared'], textColors: { 1: ranges } },
+    { structure: 'normal', heading: 'Preheader', options: ['Ared'], textColors: { 0: ranges } },
+    { structure: 'third-party-placeholder', options: ['Ared'], textColors: { 0: ranges } },
+    { structure: 'table', options: [{ friendlyNames: ['Ared'], fromEmail: 'Ared@example.org', textColors: { 0: ranges, email: ranges } }] },
+  ];
+  const html = buildVariableCopyHtml(JSON.parse(JSON.stringify(data)), 'Test', undefined, undefined, '#123456');
+  assert.equal(html.split('A<span style="color:#009877">red</span>').length - 1, 5);
+  assert.ok(html.includes('</span> &amp; &lt;B&gt;'));
+  assert.ok(html.includes('Option 2:</span>Ared'));
+});

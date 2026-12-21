@@ -1,6 +1,8 @@
 "use client"
 
 import { variableOptionLabel } from '@/lib/variable-option-label';
+import { CopyInput, CopySelection, type CopySelectionValue } from './CopyInput';
+import { removeColorField } from '@/lib/variable-colors';
 import React, { useRef, useState } from 'react';
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
@@ -17,28 +19,7 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface NormalSection {
-  heading: string;
-  options: string[];
-  structure: 'normal';
-  listText?: string | null;
-}
-
-interface TableSection {
-  heading: string;
-  options: Array<{ fromEmail: string; friendlyNames: string[] }>;
-  structure: 'table';
-  listText?: null;
-}
-
-interface ThirdPartySection {
-  heading: string;
-  options: string[];
-  structure: 'third-party-placeholder';
-  listText?: null;
-}
-
-type Section = NormalSection | TableSection | ThirdPartySection;
+import type { NormalSection, TableSection, ThirdPartySection, VariableSection as Section } from '@/types/variableSectionTemplate';
 
 interface Props {
   data: Section[];
@@ -190,13 +171,17 @@ const NormalSectionRenderer: React.FC<{
                 <label style={{ color: fontColor }} className="text-xs text-gray-400 w-20 shrink-0 break-words">
                   {variableOptionLabel(listLabel, optIdx)}
                 </label>
-                <Input
-                  style={{ color: fontColor }}
-                  value={opt}
-                  onChange={(e) => updateOption(optIdx, e.target.value)}
-                  className="flex-1 bg-white"
-                  placeholder={isImageSection ? 'Image URL or upload/select' : variableOptionLabel(listLabel, optIdx)}
-                />
+                {isImageSection ? (
+                  <Input style={{ color: fontColor }} value={opt} className="flex-1 bg-white"
+                    onChange={e => updateOption(optIdx, e.target.value)} placeholder="Image URL or upload/select" />
+                ) : (
+                  <CopyInput value={opt} fontColor={fontColor} placeholder={variableOptionLabel(listLabel, optIdx)}
+                    ranges={section.textColors?.[optIdx]}
+                    onEdit={(text, ranges) => onUpdate({ ...section,
+                      options: section.options.map((o, j) => j === optIdx ? text : o),
+                      textColors: { ...section.textColors, [optIdx]: ranges },
+                    })} />
+                )}
                 {isImageSection && (
                   <>
                     <Button
@@ -217,7 +202,7 @@ const NormalSectionRenderer: React.FC<{
                     </Button>
                   </>
                 )}
-                <Button variant="ghost" size="icon" onClick={() => onUpdate({ ...section, options: section.options.filter((_, j) => j !== optIdx) })} className="shrink-0">
+                <Button variant="ghost" size="icon" onClick={() => onUpdate({ ...section, textColors: removeColorField(section.textColors, optIdx), options: section.options.filter((_, j) => j !== optIdx) })} className="shrink-0">
                   <X size={14} />
                 </Button>
               </div>
@@ -328,11 +313,9 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
       </div>
       <div className="flex items-center gap-2 ml-4">
         <label className="text-xs text-amber-500 w-20 shrink-0 uppercase tracking-wide">Value</label>
-        <Input
-          style={{ color: fontColor }}
-          value={section.options[0] ?? ''}
-          onChange={(e) => onUpdate({ ...section, options: [e.target.value] })}
-          className="flex-1 bg-white"
+        <CopyInput fontColor={fontColor} value={section.options[0] ?? ''}
+          ranges={section.textColors?.[0]}
+          onEdit={(text, ranges) => onUpdate({ ...section, options: [text], textColors: { 0: ranges } })}
           placeholder="External placeholder value or URL"
         />
       </div>
@@ -342,6 +325,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
 
 // ─── Main component ────────────────────────────────────────────────────────────
 const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, fontColor, onFontColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
+  const [selection, setSelection] = useState<CopySelectionValue>(null);
   const variableCopy: Section[] = Array.isArray(data) ? data : [];
 
   const addSection = () =>
@@ -390,7 +374,12 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, font
   };
 
   return (
-    <div>
+    <CopySelection.Provider value={setSelection}>
+    <div onPointerDownCapture={e => {
+      if (!(e.target as HTMLElement).closest('[data-copy-color]')) setSelection(null);
+    }} onFocusCapture={e => {
+      if (e.target !== selection?.input && !e.target.closest('[data-copy-color]')) setSelection(null);
+    }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <h2 className="text-xl font-bold">Variable Copy</h2>
@@ -405,13 +394,20 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, font
               title="Change section heading color"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div data-copy-color className="flex items-center gap-2">
             <label className="flex items-center gap-2 text-sm text-gray-500 font-medium">
-              Font Color:
-              <input type="color" value={fontColor || '#111827'}
-                onChange={e => onFontColorChange?.(e.target.value)}
+              {selection ? 'Selected text color' : 'Default font color'}
+              <input type="color" value={selection?.color || fontColor || '#111827'}
+                onChange={e => {
+                  const color = e.target.value;
+                  if (!selection) return onFontColorChange?.(color);
+                  selection.apply(color);
+                  setSelection({ ...selection, color });
+                }}
                 className="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent" />
             </label>
+            {selection && <button type="button" className="text-xs underline"
+              onClick={() => { selection.apply(); setSelection(null); }}>Use default</button>}
           </div>
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-500 font-medium">Title Color:</label>
@@ -432,6 +428,7 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, font
           onChange={event => onDisplayTitleChange?.(event.currentTarget.value)} />
       </label>
 
+      <p className="mb-3 text-xs text-gray-500">Select text in a copy field to change just its color.</p>
       {/* Sections */}
       {variableCopy.length === 0 ? (
         <p className="text-gray-400 mb-4 text-sm">No variable copy added yet.</p>
@@ -455,6 +452,7 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, font
         </Button>
       </div>
     </div>
+    </CopySelection.Provider>
   );
 };
 

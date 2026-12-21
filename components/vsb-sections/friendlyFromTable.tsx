@@ -1,9 +1,10 @@
 import React from "react";
-import { Input } from "../ui/input";
+import { CopyInput } from "./CopyInput";
+import { removeColorField, type CopyColors, type ColorRange } from "@/lib/variable-colors";
 import { Button } from "../ui/button";
 import { PlusCircle, Trash2 } from "lucide-react";
 
-interface SenderRow {
+interface SenderRow extends CopyColors {
   fromEmail: string;
   friendlyNames: string[];
 }
@@ -19,19 +20,19 @@ export default function SenderTable({ data, onChange, fontColor }: Props) {
   // ── Email ──────────────────────────────────────────────────────────────────
 
 
-  const updateEmail = (rowIndex: number, email: string) => {
+  const updateEmail = (rowIndex: number, email: string, ranges: ColorRange[]) => {
     const updated = [...data];
-    updated[rowIndex] = { ...updated[rowIndex], fromEmail: email };
+    updated[rowIndex] = { ...updated[rowIndex], fromEmail: email, textColors: { ...updated[rowIndex].textColors, email: ranges } };
     onChange(updated);
   };
 
   // ── Friendly name ──────────────────────────────────────────────────────────
 
-  const updateFriendlyName = (rowIndex: number, nameIndex: number, value: string) => {
+  const updateFriendlyName = (rowIndex: number, nameIndex: number, value: string, ranges: ColorRange[]) => {
     const updated = [...data];
     const names = [...updated[rowIndex].friendlyNames];
     names[nameIndex] = value;
-    updated[rowIndex] = { ...updated[rowIndex], friendlyNames: names };
+    updated[rowIndex] = { ...updated[rowIndex], friendlyNames: names, textColors: { ...updated[rowIndex].textColors, [nameIndex]: ranges } };
     onChange(updated);
   };
 
@@ -48,6 +49,7 @@ export default function SenderTable({ data, onChange, fontColor }: Props) {
     const updated = [...data];
     updated[rowIndex] = {
       ...updated[rowIndex],
+      textColors: removeColorField(updated[rowIndex].textColors, nameIndex),
       friendlyNames: updated[rowIndex].friendlyNames.filter((_, i) => i !== nameIndex),
     };
     onChange(updated);
@@ -92,13 +94,9 @@ export default function SenderTable({ data, onChange, fontColor }: Props) {
                         <span className="text-xs text-gray-400 w-5 shrink-0 text-right">
                           {nameIndex + 1}.
                         </span>
-                        <Input
-                          style={{ color: fontColor }}
-                          value={name}
-                          placeholder="Friendly name"
-                          onChange={(e) => updateFriendlyName(rowIndex, nameIndex, e.target.value)}
-                          className="flex-1 h-8 text-sm bg-white"
-                        />
+                        <CopyInput compact fontColor={fontColor} value={name} placeholder="Friendly name"
+                          ranges={row.textColors?.[nameIndex]}
+                          onEdit={(text, ranges) => updateFriendlyName(rowIndex, nameIndex, text, ranges)} />
                         <Button
                           variant="ghost"
                           size="icon"
@@ -138,13 +136,9 @@ export default function SenderTable({ data, onChange, fontColor }: Props) {
 
                 {/* Email */}
                 <td className="px-4 py-3 align-middle text-center">
-                  <Input
-                    placeholder="noreply@example.com"
-                    style={{ color: fontColor }}
-                    value={row.fromEmail}
-                    onChange={(e) => updateEmail(rowIndex, e.target.value)}
-                    className="bg-white text-sm text-center"
-                  />
+                  <CopyInput center fontColor={fontColor} value={row.fromEmail} placeholder="noreply@example.com"
+                    ranges={row.textColors?.email}
+                    onEdit={(text, ranges) => updateEmail(rowIndex, text, ranges)} />
                 </td>
               </tr>
             ))}

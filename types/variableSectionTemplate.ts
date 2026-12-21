@@ -1,3 +1,5 @@
+import type { CopyColors } from '@/lib/variable-colors';
+
 const sfmc: VariableSection[] = [
   {
     heading: "[Variable Subject Line]",
@@ -145,7 +147,7 @@ const TPE: VariableSection[] = [
   },
 ];
 
-export interface NormalSection {
+export interface NormalSection extends CopyColors {
   heading: string;
   options: string[];
   structure: "normal";
@@ -154,7 +156,7 @@ export interface NormalSection {
 
 export interface TableSection {
   heading: string;
-  options: Array<{
+  options: Array<CopyColors & {
     fromEmail: string;
     friendlyNames: string[];
   }>;
@@ -162,7 +164,7 @@ export interface TableSection {
   listText?: null;
 }
 
-export interface ThirdPartySection {
+export interface ThirdPartySection extends CopyColors {
   heading: string;
   options: string[];
   structure: "third-party-placeholder";

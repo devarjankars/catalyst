@@ -1,3 +1,4 @@
+import { colorParts, type ColorRange } from './variable-colors';
 ﻿import { variableOptionLabel } from './variable-option-label';
 import { getSenderRowSeparator } from "./sender-table-layout";
 
@@ -69,6 +70,11 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
   const escAttr = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+  const copyHtml = (text: string, ranges?: ColorRange[]) =>
+    colorParts(text, ranges).map(part => part.color
+      ? `<span style="color:${part.color}">${escAttr(part.text)}</span>`
+      : escAttr(part.text)).join('');
+
   const renderNormalSection = (section: any) => {
     const listLabel = section.listText ?? 'Option';
     const options   = Array.isArray(section.options) ? section.options : [];
@@ -123,7 +129,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
       return `
       <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
         <div style="font-size:12px;color:${ink};line-height:14px;box-sizing:border-box;">
-          <span style="font-weight:bold;margin-right:4px;">Preheader:</span>${rawValue}
+          <span style="font-weight:bold;margin-right:4px;">Preheader:</span>${copyHtml(rawValue, section.textColors?.[0])}
         </div>
       </div>`;
     }
@@ -133,8 +139,8 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
         ${section.structure !== 'third-party-placeholder'
           ? `<div style="font-size:12px;font-weight:bold;margin-bottom:4px;color:${accent};">${section.heading}</div>`
           : ''}
-        ${options.filter((opt: any) => typeof opt !== 'string' || opt.trim() !== '').map((opt: any, i: number) => {
-          const rawValue = typeof opt === 'string' ? opt : JSON.stringify(opt, null, 2);
+        ${options.map((opt: any, index: number) => ({ opt, index })).filter(({ opt }: any) => typeof opt !== 'string' || opt.trim() !== '').map(({ opt, index }: any, i: number) => {
+          const rawValue = copyHtml(typeof opt === 'string' ? opt : JSON.stringify(opt, null, 2), section.textColors?.[index]);
           const nonEmptyOptions = options.filter((o: any) => typeof o !== 'string' || o.trim() !== '');
           if (nonEmptyOptions.length >= 2) {
             return `<div style="font-size:12px;color:${ink};line-height:1.4;margin-bottom:3px;box-sizing:border-box;"><span style="font-weight:bold;margin-right:6px;">${escAttr(variableOptionLabel(listLabel, i))}:</span>${rawValue}</div>`;
@@ -169,11 +175,11 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
               <td class="pdf-friendly-from-table__names" style="border:1px solid #d1d5db;${borderTop}${borderBottom}padding:6px 6px 6px 8px;vertical-align:top;font-size:12px;text-align:left;">
                 ${(row.friendlyNames || []).map((name: string, j: number) => `
                   <div style="margin-bottom:3px;">
-                    <span style="font-weight:bold;margin-right:4px;">${j + 1}.</span>${name}
+                    <span style="font-weight:bold;margin-right:4px;">${j + 1}.</span>${copyHtml(name, row.textColors?.[j])}
                   </div>
                 `).join('')}
               </td>
-              <td class="pdf-friendly-from-table__email" style="border:1px solid #d1d5db;${borderTop}${borderBottom}padding:6px 6px 6px 25px;font-size:12px;text-align:left;vertical-align:middle;">${row.fromEmail}</td>
+              <td class="pdf-friendly-from-table__email" style="border:1px solid #d1d5db;${borderTop}${borderBottom}padding:6px 6px 6px 25px;font-size:12px;text-align:left;vertical-align:middle;">${copyHtml(row.fromEmail, row.textColors?.email)}</td>
             </tr>
             ${separator === 'double' ? '<tr><td style="width:50%;height:17px;box-sizing:border-box;padding:0;border:1px solid #d1d5db;"></td><td style="width:50%;height:17px;box-sizing:border-box;padding:0;border:1px solid #d1d5db;"></td></tr>' : ''}
           `;
@@ -188,10 +194,10 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     if (!Array.isArray(section.options) || !section.options.length) return '';
     return `
       <div style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">
-        ${section.options.map((option: string) => `
+        ${section.options.map((option: string, index: number) => `
           <div style="display:flex;align-items:center;gap:8px;color:${customInk || '#FF66CC'};font-weight:bold;">
             <span>[</span>
-            <span>${option}</span>
+            <span>${copyHtml(option, section.textColors?.[index])}</span>
             <span>]</span>
           </div>
         `).join('')}

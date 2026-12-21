@@ -1,33 +1,10 @@
+import { coloredCopy } from './CopyInput';
 import { variableOptionLabel } from '@/lib/variable-option-label';
 import React from 'react';
 import { getSenderRowSeparator } from '@/lib/sender-table-layout';
 import { resolveEmailAssetUrl } from '@/lib/asset-url';
 
-interface NormalSection {
-  heading: string;
-  options: string[];
-  structure: 'normal';
-  listText?: string | null;
-}
-
-interface TableSection {
-  heading: string;
-  options: Array<{
-    fromEmail: string;
-    friendlyNames: string[];
-  }>;
-  structure: 'table';
-  listText?: null;
-}
-
-interface ThirdPartySection {
-  heading: string;
-  options: string[];
-  structure: 'third-party-placeholder';
-  listText?: null;
-}
-
-type Section = NormalSection | TableSection | ThirdPartySection;
+import type { NormalSection, TableSection, ThirdPartySection, VariableSection as Section } from '@/types/variableSectionTemplate';
 
 // ─── Structure renderers (read-only) ──────────────────────────────────────────
 
@@ -37,7 +14,7 @@ const NormalView = ({ section }: { section: NormalSection }) => {
 
   return (
     <>
-      {section.options.filter(opt => typeof opt !== 'string' || opt.trim()).map((opt, i) => {
+      {section.options.map((opt, index) => ({ opt, index })).filter(({ opt }) => typeof opt !== 'string' || opt.trim()).map(({ opt, index }, i) => {
         const isString = typeof opt === 'string';
         const trimmed = isString ? opt.trim() : '';
         const isImage = isString && (trimmed.startsWith('data:image') || trimmed.startsWith('http') || trimmed.startsWith('/'));
@@ -53,7 +30,7 @@ const NormalView = ({ section }: { section: NormalSection }) => {
                   className="mt-2 border border-gray-100 w-[80%] max-h-[150px] inline-block max-w-[400px]"
                 />
               ) : (
-                <span>{opt}</span>
+                <span>{coloredCopy(opt, section.textColors?.[index])}</span>
               )
             ) : (
               <pre className="mt-1 text-[9px] bg-gray-50 p-2 rounded overflow-auto">
@@ -93,12 +70,12 @@ const TableView = ({ section }: { section: TableSection }) => (
                 {row.friendlyNames.map((name, j) => (
                   <div key={j} style={{ marginBottom: 3 }}>
                     <span style={{ fontWeight: 700, marginRight: 4 }}>{j + 1}.</span>
-                    {name}
+                    {coloredCopy(name, row.textColors?.[j])}
                   </div>
                 ))}
               </td>
               <td style={{ ...cellStyle, paddingLeft: 25, verticalAlign: 'middle', textAlign: 'left' }}>
-                {row.fromEmail}
+                {coloredCopy(row.fromEmail, row.textColors?.email)}
               </td>
             </tr>
             {separator === 'double' && (
@@ -148,7 +125,7 @@ const ThirdPartyView = ({ section }: { section: ThirdPartySection }) => {
           }}
         >
           <img src={"/sqr_bracket_left.png"} width={"100%"}/>
-          <p style={{flex : 1,textAlign:"center",color : "var(--variable-copy-font, #FF66CC)"}}>{op}</p>
+          <p style={{flex : 1,textAlign:"center",color : "var(--variable-copy-font, #FF66CC)"}}>{coloredCopy(op, section.textColors?.[idx])}</p>
           <img src={"/sqr_bracket_right.png"} width={"100%"}/>
         </div>
       ))}

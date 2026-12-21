@@ -1,5 +1,6 @@
 "use server"
 
+import { colorParts, type CopyColors, type ColorRange } from './variable-colors';
 import { variableOptionLabel } from './variable-option-label';
 import { Document, Page, View, Text, StyleSheet, Image, Font, pdf } from '@react-pdf/renderer'
 import { PDFDocument } from 'pdf-lib'
@@ -219,9 +220,14 @@ interface HeaderDetail {
   value: string
 }
 
-interface VariableSection {
+function coloredText(value: string, ranges?: ColorRange[]) {
+  return colorParts(value, ranges).map((part, i) => part.color
+    ? <Text key={i} style={{ color: part.color }}>{part.text}</Text> : part.text)
+}
+
+interface VariableSection extends CopyColors {
   heading: string
-  options: string[] | Array<{ fromEmail: string; friendlyNames: string[] }>
+  options: string[] | Array<CopyColors & { fromEmail: string; friendlyNames: string[] }>
   structure: 'normal' | 'table' | 'third-party-placeholder'
   listText?: string | null
 }
@@ -263,10 +269,10 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
         {section.structure !== 'third-party-placeholder' && (
           <Text style={{ ...styles.heading, color: accent }}>{section.heading}</Text>
         )}
-        {options.filter(opt => opt.trim()).map((opt, i) => (
+        {options.map((opt, index) => ({ opt, index })).filter(({ opt }) => opt.trim()).map(({ opt, index }, i) => (
           <Text key={i} style={fontColor ? [styles.normalText, { color: fontColor }] : styles.normalText}>
             <Text style={styles.boldLabel}>{variableOptionLabel(listLabel, i)}:</Text>
-            <Text>{opt}</Text>
+            <Text>{coloredText(opt, section.textColors?.[index])}</Text>
           </Text>
         ))}
       </View>
@@ -274,7 +280,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
   }
 
   const renderTableSection = (section: VariableSection) => {
-    const options = section.options as Array<{ fromEmail: string; friendlyNames: string[] }>
+    const options = section.options as Array<CopyColors & { fromEmail: string; friendlyNames: string[] }>
     return (
       <View key={section.heading} style={styles.table}>
         <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9' }}>
@@ -296,11 +302,11 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
                   {row.friendlyNames.map((name, nameIdx) => (
                     <Text key={nameIdx} style={{ marginBottom: 3, color: fontColor }}>
                       <Text style={{ fontWeight: 'bold', marginRight: 4 }}>{nameIdx + 1}.</Text>
-                      {name}
+                      {coloredText(name, row.textColors?.[nameIdx])}
                     </Text>
                   ))}
                 </View>
-                <View style={[styles.tableCellCenter, { width: '50%', paddingLeft: 25 }, cellStyle]}><Text style={{ color: fontColor }}>{row.fromEmail}</Text></View>
+                <View style={[styles.tableCellCenter, { width: '50%', paddingLeft: 25 }, cellStyle]}><Text style={{ color: fontColor }}>{coloredText(row.fromEmail, row.textColors?.email)}</Text></View>
               </View>
               {separator === 'double' && (
                 <View style={{ width: '100%', flexDirection: 'row' }}>
@@ -323,7 +329,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
         {options.map((op, idx) => (
           <View key={idx} style={styles.thirdPartyRow}>
             <Image src="/sqr_bracket_left.png" style={styles.bracketImage} />
-            <Text style={fontColor ? [styles.thirdPartyText, { color: fontColor }] : styles.thirdPartyText}>{op}</Text>
+            <Text style={fontColor ? [styles.thirdPartyText, { color: fontColor }] : styles.thirdPartyText}>{coloredText(op, section.textColors?.[idx])}</Text>
             <Image src="/sqr_bracket_right.png" style={styles.bracketImage} />
           </View>
         ))}
