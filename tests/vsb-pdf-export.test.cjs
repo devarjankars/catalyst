@@ -256,3 +256,40 @@ test('Variable Copy exports only selected words in color after a saved data roun
   assert.ok(html.includes('</span> &amp; &lt;B&gt;'));
   assert.ok(html.includes('Option 2:</span>Ared'));
 });
+
+test('Image + Text leaves the email background visible unless a fill is chosen', async t => {
+  const { generateComponentHTML, generateEmailHTML } = loadLib('email-generator');
+  const component = { type: 'elzonris-image-text-block', imageTextText1: 'ELZONRIS therapy',
+    color: '#009877', imageTextImageWidth: 20, imageTextImageAlt: 'Shield',
+    imageTextImageSrc: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==' };
+  for (const type of [component.type, 'orserdu-image-text-block']) {
+    for (const mode of [undefined, 'desktop', 'mobile']) {
+      for (const backgroundColor of [undefined, '', 'transparent']) {
+        const html = generateComponentHTML({ ...component, type, backgroundColor }, mode);
+        assert.doesNotMatch(html, /bgcolor=|background(?:-color|-image)?:|darkmode|orserdu-adaptive-background/i);
+      }
+      const filled = generateComponentHTML({ ...component, type, backgroundColor: '#123456' }, mode);
+      assert.match(filled, /bgcolor="#123456"/);
+      assert.match(filled, /linear-gradient\(#123456,#123456\)/);
+    }
+  }
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const width of [375, 600]) {
+    await page.setViewportSize({ width, height: 500 });
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await page.setContent(generateEmailHTML([component]));
+      const fills = await page.locator('img[alt="Shield"]').evaluate(img => {
+        const paints = [];
+        for (let el = img.parentElement; el && !el.matches('.email-container'); el = el.parentElement) {
+          const style = getComputedStyle(el);
+          if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.backgroundImage !== 'none') paints.push(el.outerHTML.slice(0, 120));
+        }
+        return paints;
+      });
+      assert.deepEqual(fills, []);
+    }
+  }
+});

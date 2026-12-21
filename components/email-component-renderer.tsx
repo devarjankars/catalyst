@@ -1426,7 +1426,7 @@ export function EmailComponentRenderer({
           const imagePosition = component.imageTextImagePosition || "left";
           const imageTextGap = component.imageTextGap ?? 16;
           const block = (
-            <div style={{ padding: component.padding || "0 20px 10px 20px", backgroundColor: component.backgroundColor || "#ffffff" }}>
+            <div style={{ padding: component.padding || "0 20px 10px 20px", backgroundColor: background ?? "transparent" }}>
               <div
                 style={{
                   display: "flex",

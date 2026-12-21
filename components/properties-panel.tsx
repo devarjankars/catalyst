@@ -905,7 +905,9 @@ function ColorInput({ value, onChange, textColor = false, showBrandSwatches = tr
     <div className="mt-1.5 flex flex-wrap items-center gap-2">
       <div
         className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-200"
-        style={{ backgroundColor: toHex(text) }}
+        style={text === "transparent"
+          ? { background: "repeating-conic-gradient(#e2e8f0 0 25%, white 0 50%) 0 0 / 12px 12px" }
+          : { backgroundColor: toHex(text) }}
         title="Pick color"
       >
         <input
@@ -1168,8 +1170,16 @@ function ImageTextBlockProperties({
         </div>
       )}
       <div>
-        <Label>Background color</Label>
-        <ColorInput value={component.backgroundColor || "#ffffff"}
+        <div className="flex items-center justify-between">
+          <Label>Background color</Label>
+          <Button type="button" variant="outline" size="sm" className="h-7 text-xs"
+            aria-pressed={!component.backgroundColor || component.backgroundColor === "transparent"}
+            onClick={() => onUpdateComponent({ backgroundColor: "transparent" })}>
+            No fill
+          </Button>
+        </div>
+        <ColorInput label="Background color"
+          value={component.backgroundColor || "transparent"}
           onChange={backgroundColor => onUpdateComponent({ backgroundColor })} />
       </div>
       <div>

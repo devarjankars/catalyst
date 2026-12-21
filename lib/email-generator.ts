@@ -2481,10 +2481,10 @@ return `
       const explicitBackground = normalizeHighlightInk(component.backgroundColor || "");
       const visibilityClass = display === "mobile-only" ? "mbl-show-table"
         : display === "desktop-only" ? "desk-show-table" : "";
-      const tableClass = ["mobile-table", visibilityClass, explicitBackground ? "" : "darkmode orserdu-adaptive-background"].filter(Boolean).join(" ");
-      const background = explicitBackground || "#ffffff";
-      const backgroundStyle = explicitBackground
-        ? ` style="background-color:${background} !important;background-image:linear-gradient(${background},${background}) !important;"`
+      const tableClass = ["mobile-table", visibilityClass].filter(Boolean).join(" ");
+      // Without a fill, let the parent show through in both light and dark clients.
+      const backgroundAttributes = explicitBackground
+        ? ` bgcolor="${explicitBackground}" style="background-color:${explicitBackground} !important;background-image:linear-gradient(${explicitBackground},${explicitBackground}) !important;"`
         : "";
       const imageSrc = component.imageTextImageSrc || "";
       const imageAlt = component.imageTextImageAlt || "";
@@ -2521,7 +2521,7 @@ return `
           ? `${textCell}${gapCell}${imageCell}`
           : `${imageCell}${gapCell}${textCell}`;
       const block = `
-      <table class="${tableClass}" valign="top" width="100%" align="center" bgcolor="${background}"${backgroundStyle} border="0" cellspacing="0" cellpadding="0">
+      <table class="${tableClass}" valign="top" width="100%" align="center"${backgroundAttributes} border="0" cellspacing="0" cellpadding="0">
         <tbody><tr>
           <td valign="top" width="100%" style="padding:${innerPadding};">
             <table class="mobile-table" width="100%" align="center" border="0" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
