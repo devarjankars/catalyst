@@ -10,15 +10,14 @@ interface SenderRow {
 
 interface Props {
   data: SenderRow[];
+  fontColor?: string;
   onChange: (data: SenderRow[]) => void;
 
 }
 
-export default function SenderTable({ data, onChange}: Props) {
+export default function SenderTable({ data, onChange, fontColor }: Props) {
   // ── Email ──────────────────────────────────────────────────────────────────
 
-  console.log(data);
-  
 
   const updateEmail = (rowIndex: number, email: string) => {
     const updated = [...data];
@@ -94,6 +93,7 @@ export default function SenderTable({ data, onChange}: Props) {
                           {nameIndex + 1}.
                         </span>
                         <Input
+                          style={{ color: fontColor }}
                           value={name}
                           placeholder="Friendly name"
                           onChange={(e) => updateFriendlyName(rowIndex, nameIndex, e.target.value)}
@@ -140,6 +140,7 @@ export default function SenderTable({ data, onChange}: Props) {
                 <td className="px-4 py-3 align-middle text-center">
                   <Input
                     placeholder="noreply@example.com"
+                    style={{ color: fontColor }}
                     value={row.fromEmail}
                     onChange={(e) => updateEmail(rowIndex, e.target.value)}
                     className="bg-white text-sm text-center"

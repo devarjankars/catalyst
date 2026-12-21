@@ -52,7 +52,7 @@ const CombinedVSBView = ({ data, emailName }: Props) => {
 
       <div className="space-y-4 text-black">
         <VSBPageWrapper title="Variable Copy" number={1} showHeader={false} showFooter={false}>
-          <VariablePagePdfView emailname={data.variableCopyTitle?.trim() || emailName} data={data.variableCopy} headingColor={data.variableCopyHeadingColor} projectTitleColor={data.projectTitleColor} />
+          <VariablePagePdfView emailname={data.variableCopyTitle?.trim() || emailName} data={data.variableCopy} headingColor={data.variableCopyHeadingColor} projectTitleColor={data.projectTitleColor} fontColor={data.variableCopyFontColor} />
         </VSBPageWrapper>
 
         <VSBPageWrapper title="Desktop View" number={2} wide={currentTemplate?.optionMode === 'three'}>

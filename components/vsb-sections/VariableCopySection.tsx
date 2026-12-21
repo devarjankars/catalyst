@@ -44,6 +44,8 @@ interface Props {
   data: Section[];
   color?: string;
   onColorChange?: (color: string) => void;
+  fontColor?: string;
+  onFontColorChange?: (color: string) => void;
   projectTitleColor?: string;
   displayTitle?: string;
   onDisplayTitleChange?: (title: string) => void;
@@ -90,10 +92,11 @@ const HeadingRow: React.FC<{
 // ─── Normal section ───────────────────────────────────────────────────────────
 const NormalSectionRenderer: React.FC<{
   section: NormalSection;
+  fontColor?: string;
   idx: number;
   onUpdate: (updated: NormalSection) => void;
   onRemove: () => void;
-}> = ({ section, idx, onUpdate, onRemove }) => {
+}> = ({ section, idx, onUpdate, onRemove, fontColor }) => {
   const templateImages = useEmailBuilderStore(state => state.templateImages);
   const namedTemplateImages = useEmailBuilderStore(state => state.namedTemplateImages);
   const addTemplateImage = useEmailBuilderStore(state => state.addTemplateImage);
@@ -184,10 +187,11 @@ const NormalSectionRenderer: React.FC<{
           return (
             <div key={optIdx} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
-                <label className="text-xs text-gray-400 w-20 shrink-0 break-words">
+                <label style={{ color: fontColor }} className="text-xs text-gray-400 w-20 shrink-0 break-words">
                   {variableOptionLabel(listLabel, optIdx)}
                 </label>
                 <Input
+                  style={{ color: fontColor }}
                   value={opt}
                   onChange={(e) => updateOption(optIdx, e.target.value)}
                   className="flex-1 bg-white"
@@ -274,10 +278,11 @@ const NormalSectionRenderer: React.FC<{
 // ─── Table section ─────────────────────────────────────────────────────────────
 const TableSectionRenderer: React.FC<{
   section: TableSection;
+  fontColor?: string;
   idx: number;
   onUpdate: (updated: TableSection) => void;
   onRemove: () => void;
-}> = ({ section, idx, onUpdate, onRemove }) => {
+}> = ({ section, idx, onUpdate, onRemove, fontColor }) => {
   const mandatory = isMandatorySection(section.heading);
   return (
     <div className="border rounded-lg p-4 relative bg-gray-50">
@@ -289,6 +294,7 @@ const TableSectionRenderer: React.FC<{
       />
       <div className="ml-4">
         <SenderTable
+          fontColor={fontColor}
           data={section.options}
           onChange={(updated) => onUpdate({ ...section, options: updated })}
         />
@@ -300,10 +306,11 @@ const TableSectionRenderer: React.FC<{
 // ─── Third-party placeholder section ──────────────────────────────────────────
 const ThirdPartyPlaceholderRenderer: React.FC<{
   section: ThirdPartySection;
+  fontColor?: string;
   idx: number;
   onUpdate: (updated: ThirdPartySection) => void;
   onRemove: () => void;
-}> = ({ section, onUpdate, onRemove }) => {
+}> = ({ section, onUpdate, onRemove, fontColor }) => {
   const mandatory = isMandatorySection(section.heading);
   return (
     <div className="border rounded-lg p-4 relative bg-amber-50 border-amber-200">
@@ -322,6 +329,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
       <div className="flex items-center gap-2 ml-4">
         <label className="text-xs text-amber-500 w-20 shrink-0 uppercase tracking-wide">Value</label>
         <Input
+          style={{ color: fontColor }}
           value={section.options[0] ?? ''}
           onChange={(e) => onUpdate({ ...section, options: [e.target.value] })}
           className="flex-1 bg-white"
@@ -333,7 +341,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
 };
 
 // ─── Main component ────────────────────────────────────────────────────────────
-const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
+const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, fontColor, onFontColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
   const variableCopy: Section[] = Array.isArray(data) ? data : [];
 
   const addSection = () =>
@@ -350,6 +358,7 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
       case 'table':
         return (
           <TableSectionRenderer
+            fontColor={fontColor}
             section={section as TableSection}
             idx={idx}
             onUpdate={(updated) => updateSection(idx, updated)}
@@ -359,6 +368,7 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
       case 'third-party-placeholder':
         return (
           <ThirdPartyPlaceholderRenderer
+            fontColor={fontColor}
             section={section as ThirdPartySection}
             idx={idx}
             onUpdate={(updated) => updateSection(idx, updated)}
@@ -369,6 +379,7 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
       default:
         return (
           <NormalSectionRenderer
+            fontColor={fontColor}
             section={section as NormalSection}
             idx={idx}
             onUpdate={(updated) => updateSection(idx, updated)}
@@ -393,6 +404,14 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, proj
               className="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent"
               title="Change section heading color"
             />
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-gray-500 font-medium">
+              Font Color:
+              <input type="color" value={fontColor || '#111827'}
+                onChange={e => onFontColorChange?.(e.target.value)}
+                className="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent" />
+            </label>
           </div>
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-500 font-medium">Title Color:</label>

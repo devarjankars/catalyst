@@ -19,6 +19,7 @@ import { matchesBrand } from "@/lib/brand-filter"
 
 const CATEGORY_META: Record<string, { label: string; icon: React.ElementType; color: string; bg: string }> = {
   rte:       { label: "RTE",       icon: Mail,   color: "#BC2030", bg: "#fff5f5" },
+  tpe: { label: "Third-party", icon: Globe, color: "#b45309", bg: "#fffbeb" },
   sfmc:      { label: "SFMC",      icon: Send,   color: "#7e22ce", bg: "#faf5ff" },
   unbranded: { label: "Unbranded", icon: Globe,  color: "#1a56db", bg: "#eff6ff" },
   other:     { label: "Other",     icon: Layers, color: "#374151", bg: "#f9fafb" },

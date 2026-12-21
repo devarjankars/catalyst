@@ -18,6 +18,7 @@ import { useLoggedInUserStore } from "@/store/logged-in-user"
 const CATEGORIES = [
   { id: "rte",       label: "RTE",       description: "RTE emailers",                    color: "#BC2030", bg: "#fff5f5", icon: Mail },
   { id: "sfmc",      label: "SFMC",      description: "Salesforce Marketing Cloud",      color: "#7e22ce", bg: "#faf5ff", icon: Send },
+  { id: "tpe", label: "Third-party", description: "Third-party emailers", icon: Globe, color: "#b45309", bg: "#fffbeb" },
   { id: "unbranded", label: "Unbranded", description: "Disease-state emailers",          color: "#1a56db", bg: "#eff6ff", icon: Globe },
   { id: "other",     label: "Other",     description: "Other email formats",             color: "#374151", bg: "#f9fafb", icon: Layers },
 ] as const
@@ -34,6 +35,7 @@ function greeting(): string {
 export default function Dashboard() {
   const router = useRouter()
   const { clientId, client } = useClient()
+  const categories = CATEGORIES.filter(c => c.id !== "tpe" || clientId === "elzonris")
   const { userEmail } = useLoggedInUserStore()
 
   const [brandModalOpen, setBrandModalOpen] = useState(false)
@@ -219,9 +221,9 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${categories.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
             {loading
-              ? CATEGORIES.map(({ id, color, bg }) => (
+              ? categories.map(({ id, color, bg }) => (
                   <div
                     key={id}
                     className="animate-pulse rounded-2xl border border-white/80 bg-white p-5 shadow-sm"
@@ -233,7 +235,7 @@ export default function Dashboard() {
                     <div className="mt-5 h-6 w-20 rounded-full" style={{ backgroundColor: `${color}12` }} />
                   </div>
                 ))
-              : CATEGORIES.map(({ id, label, description, color, bg, icon: Icon }) => {
+              : categories.map(({ id, label, description, color, bg, icon: Icon }) => {
               const count = standardCountByCategory[id] ?? 0
               return (
                 <button
@@ -287,8 +289,8 @@ export default function Dashboard() {
             </h2>
           </div>
           {loading ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
-              {CATEGORIES.map(({ id }) => (
+            <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${categories.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`} aria-hidden="true">
+              {categories.map(({ id }) => (
                 <div key={id} className="animate-pulse rounded-2xl border border-gray-100 bg-white p-5">
                   <div className="mb-3 h-9 w-9 rounded-xl bg-gray-100" />
                   <div className="h-4 w-24 rounded bg-gray-200" />
@@ -298,8 +300,8 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {CATEGORIES.map(({ id, label, description, color, bg, icon: Icon }) => {
+          <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${categories.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+            {categories.map(({ id, label, description, color, bg, icon: Icon }) => {
               const count = countByCategory[id] ?? 0
               return (
                 <button

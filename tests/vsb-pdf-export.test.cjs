@@ -16,7 +16,10 @@ function loadTypeScript(filename) {
   function load(name) {
     // Next.js resolves the server-only marker when compiling the server bundle.
     if (name === 'server-only') return {};
-    if (name.startsWith('@/')) return loadTypeScript(path.resolve(__dirname, '..', name.slice(2) + '.ts'));
+    if (name.startsWith('@/')) {
+      const source = path.resolve(__dirname, '..', name.slice(2) + '.ts');
+      return loadTypeScript(fs.existsSync(source) ? source : source + 'x');
+    }
     if (name.startsWith('.')) return loadTypeScript(path.resolve(path.dirname(filename), name + '.ts'));
     return requireFromModule(name);
   }
@@ -148,4 +151,63 @@ test('Variable Copy supports per-section prefixes and numbers only', () => {
     }
   }
   assert.doesNotMatch(html, /<Learn>|Option 3:/);
+});
+
+test('SFMC removes only Title and Closing while RTE and third-party layouts stay distinct', () => {
+  const { getVaribleCopyTemplate } = loadTypeScript(path.resolve(__dirname, '../types/variableSectionTemplate.ts'));
+  assert.deepEqual(getVaribleCopyTemplate('sfmc').map(s => s.heading), [
+    '[Variable Subject Line]', '[Variable Preheader]', '[Variable Friendly from and from email address]', '[Variable Header Image]',
+  ]);
+  for (const label of ['TITLE', 'CLOSING']) {
+    assert.ok(getVaribleCopyTemplate('rte').some(s => s.listText === label));
+  }
+  assert.ok(getVaribleCopyTemplate('tpe').some(s => s.structure === 'third-party-placeholder'));
+});
+
+test('ELZONRIS third-party starter is editable without mutating other templates', () => {
+  const { withElzonrisThirdParty } = loadLib('elzonris-third-party');
+  const original = [{ id: 'saved', category: 'tpe', brand: 'elzonris', isUserCreated: true }];
+  const result = withElzonrisThirdParty(original);
+  assert.equal(original.length, 1);
+  assert.equal(result[0], original[0]);
+  assert.equal(withElzonrisThirdParty(result).length, 2);
+  const template = result[1];
+  assert.equal(template.brand, 'elzonris');
+  assert.equal(template.category, 'tpe');
+  const body = template.components.find(c => c.type === 'text');
+  assert.deepEqual([body.content, body.fontSize, body.lineHeight], ['', '12px', '14px']);
+  assert.ok(template.components.some(c => c.type === 'elzonris-isi'));
+  const footer = template.components.find(c => c.links);
+  footer.links[0].text = 'Edited';
+  assert.notEqual(withElzonrisThirdParty([])[0].components.find(c => c.links).links[0].text, 'Edited');
+});
+
+test('Explicit padding and Primary Grey persist in nested desktop and mobile copy', () => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const { ELZONRIS_TEXT_COLOR_PRESETS } = loadLib('email-text-style');
+  const color = ELZONRIS_TEXT_COLOR_PRESETS.find(p => p.name === 'Primary Grey').hex;
+  assert.equal(color, '#646464');
+  for (const mode of [undefined, 'desktop', 'mobile']) {
+    for (const padding of ['0px 12px 7px 0px', '15px 16px 15px 16px', '0px 0px 0px 0px']) {
+      const html = generateComponentHTML({ type: 'text', content: 'Sample', padding, paddingEdited: true, color }, mode, true);
+      assert.ok(html.includes('padding: ' + padding));
+      assert.ok(html.includes(color));
+    }
+    const report = generateComponentHTML({ type: 'orserdu-report-links', linkItems: [{ linkText: 'Report' }],
+      padding: '2px 4px 0px 8px', paddingBottom: '0' }, mode);
+    assert.ok(report.includes('padding:2px 4px 0px 8px'));
+    assert.ok(!report.includes('height="15"'));
+  }
+});
+
+test('Variable Copy body ink is independent of the title and heading in exported HTML', () => {
+  const { buildVariableCopyHtml } = loadLib('vsb-pdf-export');
+  const html = buildVariableCopyHtml([
+    { structure: 'normal', heading: 'Subject', options: ['One', 'Two'] },
+    { structure: 'table', heading: 'From', options: [{friendlyNames: ['A'], fromEmail: 'a@example.com'}] },
+    { structure: 'third-party-placeholder', options: ['Partner'] },
+  ], 'Test', '#112233', '#445566', '#009877');
+  assert.ok(html.includes('color:#112233;">Subject'));
+  assert.ok(html.includes('color:#445566;font-weight:bold;margin:0 0 16px;">Test'));
+  assert.equal(html.match(/color:#009877/g).length, 4);
 });

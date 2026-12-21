@@ -17,6 +17,7 @@ import { matchesBrand } from '@/lib/brand-filter'
 const CATEGORIES = [
   { id: 'rte',       label: 'RTE',       description: 'Ready-to-execute emailers',        icon: Mail,   color: '#BC2030', bg: '#fff5f5' },
   { id: 'sfmc',      label: 'SFMC',      description: 'Salesforce Marketing Cloud',       icon: Send,   color: '#7e22ce', bg: '#faf5ff' },
+  { id: "tpe", label: "Third-party", description: "Third-party emailers", icon: Globe, color: "#b45309", bg: "#fffbeb" },
   { id: 'unbranded', label: 'Unbranded', description: 'Disease-state / unbranded emails', icon: Globe,  color: '#1a56db', bg: '#eff6ff' },
   { id: 'other',     label: 'Other',     description: 'Miscellaneous emailers',           icon: Layers, color: '#374151', bg: '#f9fafb' },
 ] as const
@@ -165,7 +166,7 @@ export default function StandardTemplatesPage() {
             <span className="text-sm">Loading templates…</span>
           </div>
         ) : (
-          CATEGORIES.map(({ id, label, description, icon: Icon, color, bg }) => {
+          CATEGORIES.filter(c => c.id !== "tpe" || clientId === "elzonris").map(({ id, label, description, icon: Icon, color, bg }) => {
             const count = countByCategory[id] ?? 0
             const isOpen = expandedCategory === id
 

@@ -21,6 +21,7 @@ import {
 } from "firebase/storage";
 import { db, firebaseProjectId, storage } from "@/lib/firebase";
 import type { EmailTemplate, EmailTemplateVersion, EmailTemplateVersionContent } from "@/types/template";
+import { withElzonrisThirdParty } from "@/lib/elzonris-third-party";
 import { applyStandardTemplateSources, STANDARD_SOURCE_ID_PREFIX } from "@/lib/standard-template-sources";
 import { EmailComponent } from "@/types/email-builder";
 
@@ -127,6 +128,10 @@ class FirebaseService {
 
   // Promote the explicitly requested existing Geron RTE once; new saves remain user-created.
   async getAllTemplates(): Promise<EmailTemplate[]> {
+    return withElzonrisThirdParty(await this.loadTemplates());
+  }
+
+  private async loadTemplates(): Promise<EmailTemplate[]> {
     if (!this.isFirebaseAvailable) {
       const templates = await this.getLocalTemplates();
       const matchingTemplates = templates.filter(isGeronStandardRteTemplate);
@@ -211,7 +216,7 @@ class FirebaseService {
         );
       }
 
-      if (revision !== this.templateCacheRevision) return this.getAllTemplates();
+      if (revision !== this.templateCacheRevision) return this.loadTemplates();
 
       const resolved = applyStandardTemplateSources(templates);
       this._templateCache = { data: resolved, fetchedAt: Date.now() };

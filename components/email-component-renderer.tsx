@@ -316,7 +316,7 @@ export function EmailComponentRenderer({
       case "elzonris-trademark-info":
       case "text": {
         return (
-          <div style={{ padding: getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested) }} className="z-50">
+          <div style={{ padding: getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested, component.paddingEdited) }} className="z-50">
             <RichTextEditor
               isSelected={isSelected}
               useBlockColorPresets
@@ -692,7 +692,7 @@ export function EmailComponentRenderer({
                     color,
                     lineHeight,
                     fontFamily,
-                    padding: "0 15px 10px 20px",
+                    padding: component.padding || "0 15px 10px 20px",
                     fontWeight: item.bold ? "bold" : "normal",
                     textAlign: "left",
                   }}
@@ -711,14 +711,14 @@ export function EmailComponentRenderer({
                 </div>
               );
             })}
-            <div style={{ height: `${parseInt(String(paddingBottom), 10) || 15}px` }} />
+            <div style={{ height: `${Math.max(0, parseInt(String(paddingBottom), 10) || 0)}px` }} />
           </div>
         );
       }
 
       case "elzonris-brand-logo":
         return (
-          <div className="flex flex-row sm:flex-row sm:gap-2 flex-wrap items-center justify-between w-full" style={baseStyle}>
+          <div className="flex flex-row sm:flex-row sm:gap-2 flex-wrap items-center justify-between w-full" style={{ padding: component.padding || "10px 20px" }}>
             <div className="w-full sm:w-[45%]" style={{ minWidth: 0 }}>
               <a href={component?.logoA?.href || "#"} target="_blank" rel="noopener noreferrer" onClick={(e) => !previewMode && e.preventDefault()}>
                 <img width="100%" src={component?.logoA?.imgSrc} alt={component?.logoA?.altTex} style={{ display: "block" }} />
@@ -1133,7 +1133,7 @@ export function EmailComponentRenderer({
 
         case "Salutation":
         return (
-          <div style={{ padding: getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested) }} className="z-50">
+          <div style={{ padding: getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested, component.paddingEdited) }} className="z-50">
             <RichTextEditor
               isSelected={isSelected}
               value={component.content || ""}
@@ -1485,6 +1485,7 @@ export function EmailComponentRenderer({
           const html = renderElzonrisIsi(component.html || "", component, undefined, editing);
           const style = {
             ...baseStyle,
+            padding: component.padding || "0 20px 0 20px",
             fontFamily: component.fontFamily || "Arial, sans-serif",
             "--elzonris-isi-isiHeadingColor": component.isiHeadingColor || undefined,
             "--elzonris-isi-isiBulletColor": component.isiBulletColor || undefined,
@@ -1518,14 +1519,14 @@ export function EmailComponentRenderer({
             </div>
           );
         }
-            case "elzonris-divider":
+      case "elzonris-divider":
         return (
-          <div style={{ width: "100%", paddingBottom: "10px" }}>
-            <img src={component.src || "./footer-line.png"} alt="" style={{ display: "block", width: "100%", height: "3px" }} />
-            <div style={{ color: component.color || "#646464", fontSize: component.fontSize || "15px", fontWeight: component.fontWeight || "bold", padding: "10px 20px", textAlign: "center", fontFamily: "Arial, sans-serif" }}>
-              VISIT <a href={component.href || "#"} title={component.linkTitle || undefined} target="_blank" rel="noopener noreferrer" style={{ color: "#F15625", textDecoration: "none" }}>ELZONRIS.COM/HCP</a> FOR MORE INFORMATION.
+          <div style={{ width: "100%", padding: component.padding || "0 20px 10px 20px" }}>
+            <img src={component.src || "/footer-line.png"} alt="" style={{ display: "block", width: "100%", height: "2px" }} />
+            <div style={{ color: component.color || "#646464", fontSize: component.fontSize || "15px", fontWeight: component.fontWeight || "bold", padding: "10px 0", textAlign: "center", fontFamily: "Arial, sans-serif" }}>
+              VISIT <a href={component.href || "#"} title={component.linkTitle || undefined} target="_blank" rel="noopener noreferrer" style={{ color: "#F15623", textDecoration: "none" }}>ELZONRIS.COM/HCP</a> FOR MORE INFORMATION.
             </div>
-            <img src={component.src || "./footer-line.png"} alt="" style={{ display: "block", width: "100%", height: "3px" }} />
+            <img src={component.src || "/footer-line.png"} alt="" style={{ display: "block", width: "100%", height: "2px" }} />
           </div>
         );
 

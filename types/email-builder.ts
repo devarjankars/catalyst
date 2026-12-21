@@ -14,6 +14,7 @@ export interface EmailComponent {
 
   // Common properties
   padding?: string
+  paddingEdited?: boolean
   displayType?: "all" | "mobile-only" | "desktop-only"
 
 

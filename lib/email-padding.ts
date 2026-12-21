@@ -2,10 +2,13 @@ export function getEmailComponentPadding(
   value: unknown,
   fallback: string,
   isNested: boolean,
+  edited = false,
 ): string {
   const padding = typeof value === "string" && value.trim()
     ? value.trim().replace(/\s+/g, " ")
     : fallback;
+  // Keep legacy nested defaults until a user explicitly sets all four sides.
+  if (edited) return padding;
   const normalizedPadding = padding === "15px 16px 15px 16px"
     ? "15px 20px 15px 20px"
     : padding;

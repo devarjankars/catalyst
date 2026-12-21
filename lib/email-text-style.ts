@@ -31,6 +31,7 @@ export const TEXT_COLOR_PRESETS = [
 export const ELZONRIS_TEXT_COLOR_PRESETS = [
   { name: "Primary Green", hex: "#009877" },
   { name: "Primary Orange", hex: "#f15623" },
+  { name: "Primary Grey", hex: "#646464" },
   { name: "Secondary Grey", hex: "#787878" },
   { name: "Black", hex: "#000000" },
   { name: "Magenta", hex: DEFAULT_CUSTOM_TEXT_COLOR },

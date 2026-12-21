@@ -112,6 +112,7 @@ export function SaveTemplateDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="rte">RTE</SelectItem>
+                {brand === "elzonris" && <SelectItem value="tpe">Third-party email</SelectItem>}
                 <SelectItem value="sfmc">SFMC</SelectItem>
                 <SelectItem value="unbranded">Unbranded</SelectItem>
                 <SelectItem value="other">Other</SelectItem>
@@ -121,7 +122,10 @@ export function SaveTemplateDialog({
 
           <div>
             <Label htmlFor="brand">Brand</Label>
-            <Select value={brand} onValueChange={(v) => setBrand(v as BrandId)} disabled={isSaving}>
+            <Select value={brand} onValueChange={(v) => {
+              setBrand(v as BrandId)
+              if (v !== "elzonris" && category === "tpe") setCategory("other")
+            }} disabled={isSaving}>
               <SelectTrigger>
                 <SelectValue>
                   {activeBrand && (

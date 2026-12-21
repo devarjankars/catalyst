@@ -49,22 +49,10 @@ const sfmc: VariableSection[] = [
     listText: null,
   },
   {
-    heading: "[Variable Title]",
-    options: ["Dr.", "Mr.", "Mrs.", "Ms.", "Mx."],
-    structure: "normal",
-    listText: "TITLE",
-  },
-  {
     heading: "[Variable Header Image]",
     options: [""],
     structure: "normal",
     listText: "Option",
-  },
-  {
-    heading: "[Variable Closing]",
-    options: ["Regards,", "Sincerely,", "Thank you,", "Best,"],
-    structure: "normal",
-    listText: "CLOSING",
   },
 ];
 
@@ -144,7 +132,7 @@ const TPE: VariableSection[] = [
     listText: "Option",
   },
   {
-    heading: "extenal placeholder",
+    heading: "External placeholder",
     options: [""],
     structure: "third-party-placeholder",
     listText: null,

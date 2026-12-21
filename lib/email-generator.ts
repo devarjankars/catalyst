@@ -213,7 +213,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
           <tbody>
             <tr>
               <td
-                style="padding: ${getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested)}; background-color: ${bg};"
+                style="padding: ${getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested, component.paddingEdited)}; background-color: ${bg};"
                 ${bg !== "transparent" ? `bgcolor="${bg}"` : ""}
                 ${display === "mobile-only" ? 'class="mbl-show-cell"' : display === "desktop-only" ? 'class="desk-show-cell"' : ""}
               >
@@ -800,10 +800,9 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       const lineHeight = (component as any).lineHeight || "16px";
       const fontFamily = (component as any).fontFamily || "Arial, sans-serif";
       const paddingBottom = (component as any).paddingBottom ?? "15";
-      // Fixed left/right padding matching Orserdu ISI style
-      const itemPadding = `0 15px 10px 20px`;
+      const itemPadding = component.padding || "0 15px 10px 20px";
 
-      const spacerBottom = parseInt(String(paddingBottom), 10) || 15;
+      const spacerBottom = Math.max(0, parseInt(String(paddingBottom), 10) || 0);
 
       const rows = linkItems.map((item: any) => {
         const bold = item.bold ? "bold" : "normal";
@@ -1450,7 +1449,7 @@ case "isi": {
             <tr>
               <td width="${component.width}" ${display === "mobile-only" ? 'class="mbl-show-cell"' : display === "desktop-only" ? 'class="desk-show-cell"' : ""} align='${
                 component.textAlign || "center"
-              }' style="padding: ${getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested)}; ${itemStyle}">
+              }' style="padding: ${getEmailComponentPadding(component.padding, "15px 20px 15px 20px", isNested, component.paddingEdited)}; ${itemStyle}">
                  ${component.content || ""}
               </td>
             </tr>
@@ -1703,7 +1702,7 @@ case "isi": {
               </tr>
               <tr>
                 <td align="center" valign="center" style="color: ${component.color || "#646464"}; font-size: ${component.fontSize || "15px"}; font-family: Arial, sans-serif; font-weight: ${component.fontWeight || "bold"};padding: 10px 0 10px 0; ">
-                  VISIT <a href="${component.href}" target="_blank"${component.linkTitle ? ` title="${component.linkTitle}"` : ""} style="color:#F15625;text-decoration:none">ELZONRIS.COM/HCP</a><br class="mobile" style="display:none;"/> FOR MORE INFORMATION.
+                  VISIT <a href="${component.href}" target="_blank"${component.linkTitle ? ` title="${component.linkTitle}"` : ""} style="color:#F15623;text-decoration:none">ELZONRIS.COM/HCP</a><br class="mobile" style="display:none;"/> FOR MORE INFORMATION.
                 </td>
               </tr>
               <tr>

@@ -43,7 +43,7 @@ const NormalView = ({ section }: { section: NormalSection }) => {
         const isImage = isString && (trimmed.startsWith('data:image') || trimmed.startsWith('http') || trimmed.startsWith('/'));
 
         return (
-          <div key={i} className="text-[10px] text-black mb-[2px] w-[100%]">
+          <div key={i} className="text-[10px] mb-[2px] w-[100%]">
             <span className="font-bold mr-2">{variableOptionLabel(listLabel, i)}:</span>
             {isString ? (
               isImage ? (
@@ -56,7 +56,7 @@ const NormalView = ({ section }: { section: NormalSection }) => {
                 <span>{opt}</span>
               )
             ) : (
-              <pre className="mt-1 text-[9px] text-gray-500 bg-gray-50 p-2 rounded overflow-auto">
+              <pre className="mt-1 text-[9px] bg-gray-50 p-2 rounded overflow-auto">
                 {JSON.stringify(opt, null, 2)}
               </pre>
             )}
@@ -69,7 +69,7 @@ const NormalView = ({ section }: { section: NormalSection }) => {
 
 const TableView = ({ section }: { section: TableSection }) => (
   <table
-    style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', border: '1px solid #ddd', fontSize: 9 }}
+    style={{ color: 'inherit', width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', border: '1px solid #ddd', fontSize: 9 }}
   >
     <thead>
       <tr style={{ background: '#f9f9f9' }}>
@@ -148,7 +148,7 @@ const ThirdPartyView = ({ section }: { section: ThirdPartySection }) => {
           }}
         >
           <img src={"/sqr_bracket_left.png"} width={"100%"}/>
-          <p style={{flex : 1,textAlign:"center",color : "#FF66CC"}}>{op}</p>
+          <p style={{flex : 1,textAlign:"center",color : "var(--variable-copy-font, #FF66CC)"}}>{op}</p>
           <img src={"/sqr_bracket_right.png"} width={"100%"}/>
         </div>
       ))}
@@ -162,11 +162,13 @@ const VariablePagePdfView = ({
   emailname,
   data,
   headingColor,
+  fontColor,
   projectTitleColor,
 }: {
   emailname: string;
   data: Section[];
   headingColor?: string;
+  fontColor?: string;
   projectTitleColor?: string;
 }) => {
   const accent = headingColor || '#FF66CC';
@@ -179,7 +181,7 @@ const VariablePagePdfView = ({
       </h2>
 
       {data?.map((section, index) => (
-        <div key={index} className="mb-4">
+        <div key={index} className="mb-4" style={{ color: fontColor || "#111827", "--variable-copy-font": fontColor } as React.CSSProperties}>
           {/* Section heading */}
          {section.structure === "third-party-placeholder" ? null :<h2 className="text-[11px] font-bold mb-1" style={{ color: accent }}>
             {section.heading}

@@ -127,10 +127,11 @@ export default function ManageTemplates() {
                   {([
                     { id: "all",       label: "All",       icon: null },
                     { id: "rte",       label: "RTE",       icon: Mail },
+                    { id: "tpe", label: "Third-party", icon: Globe },
                     { id: "sfmc",      label: "SFMC",      icon: Send },
                     { id: "unbranded", label: "Unbranded", icon: Globe },
                     { id: "other",     label: "Other",     icon: null },
-                  ] as const).map(({ id, label, icon: Icon }) => (
+                  ] as const).filter(c => c.id !== "tpe" || selectedBrand === "elzonris").map(({ id, label, icon: Icon }) => (
                     <button
                       key={id}
                       onClick={() => setSelectedCategory(id)}

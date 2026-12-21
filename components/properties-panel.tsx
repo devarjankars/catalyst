@@ -875,7 +875,7 @@ function GeronFooterPanel({
 
 // Ensures value is always a valid 7-char hex string for <input type="color">
 function toHex(value: string): string {
-  const cleaned = value?.trim() ?? "";
+  const cleaned = value?.trim().replace(/^#?([0-9a-f]{6})$/i, "#$1") ?? "";
   if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) return cleaned;
   return "#000000";
 }
@@ -888,6 +888,10 @@ function ColorInput({ value, onChange, textColor = false, showBrandSwatches = tr
   label?: string;
 }) {
   const { client } = useClient();
+  const { brand } = useContext(BuilderToolbarContext);
+  const swatches = (brand || client.id) === "elzonris"
+    ? ELZONRIS_TEXT_COLOR_PRESETS.slice(0, 4).map(preset => preset.hex)
+    : [client.accentColor, client.iconBg];
   const [text, setText] = useState(value || "#000000");
 
   useEffect(() => { setText(value || "#000000"); }, [value]);
@@ -898,7 +902,7 @@ function ColorInput({ value, onChange, textColor = false, showBrandSwatches = tr
   };
 
   return (
-    <div className="mt-1.5 flex items-center gap-2">
+    <div className="mt-1.5 flex flex-wrap items-center gap-2">
       <div
         className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-200"
         style={{ backgroundColor: toHex(text) }}
@@ -918,19 +922,23 @@ function ColorInput({ value, onChange, textColor = false, showBrandSwatches = tr
         onChange={(e) => {
           const next = e.target.value;
           setText(next);
-          if (textColor) commit(next);
+          commit(next);
         }}
-        onBlur={(e) => commit(e.target.value)}
+        onBlur={(e) => {
+          const raw = e.target.value.trim();
+          if (/^#?[0-9a-f]{6}$/i.test(raw)) setText(toHex(raw));
+          else setText(value);
+        }}
         onKeyDown={event => {
           if (event.key === "Enter") {
             event.preventDefault();
             commit(event.currentTarget.value);
           }
         }}
-        className="font-mono uppercase"
+        className="min-w-24 flex-1 font-mono uppercase"
         placeholder="#000000"
       />
-      {showBrandSwatches && [client.accentColor, client.iconBg].map(color => (
+      {showBrandSwatches && swatches.map(color => (
         <button key={color} type="button" className="h-6 w-6 shrink-0 rounded border"
           style={{ backgroundColor: color }} aria-label={`Use brand color ${color}`} title={color}
           onClick={() => { setText(color); onChange(color); }} />
@@ -4128,16 +4136,23 @@ export function PropertiesPanel({
           <div>
             <Label htmlFor="padding">Padding</Label>
             <PaddingInput
-              value={component.padding || (
-                component.type === "image"
+              value={(component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (
+                (component.type === "image" || component.type === "elzonris-isi")
                   ? "0 20px 0 20px"
+                  : component.type === "orserdu-report-links" ? "0 15px 10px 20px"
+                  : component.type === "elzonris-brand-logo" ? "10px 20px"
+                  : component.type === "section" ? "0 20px"
                   : component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation"
-                    ? getEmailComponentPadding(component.padding, "15px 20px 15px 20px", false)
+                    ? getEmailComponentPadding(component.padding, "15px 20px 15px 20px", false, component.paddingEdited)
                     : component.type === "isi" || component.type === "orserdu-isi-animated"
                       ? "0 10px 10px 10px"
                       : "0 20px 10px 20px"
               )}
-              onChange={(value) => onUpdateComponent({ padding: value }, true)}
+              onChange={(value) => onUpdateComponent({
+                padding: value,
+                ...(["text", "Salutation", "elzonris-trademark-info"].includes(component.type) && { paddingEdited: true }),
+                ...(component.type.endsWith("-highlight-box") && component.outerPadding != null && { outerPadding: value }),
+              }, true)}
             />
           </div>
         </div>

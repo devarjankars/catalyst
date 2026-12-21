@@ -252,7 +252,7 @@ function HeaderDetails({ details }: { details: HeaderDetail[] }) {
   )
 }
 
-function VariableCopySection({ data, emailName, headingColor, projectTitleColor }: { data: VariableSection[]; emailName: string; headingColor?: string; projectTitleColor?: string }) {
+function VariableCopySection({ data, emailName, headingColor, projectTitleColor, fontColor }: { data: VariableSection[]; emailName: string; headingColor?: string; projectTitleColor?: string; fontColor?: string }) {
   const accent = headingColor || '#FF66CC'
 
   const renderNormalSection = (section: VariableSection) => {
@@ -264,7 +264,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor 
           <Text style={{ ...styles.heading, color: accent }}>{section.heading}</Text>
         )}
         {options.filter(opt => opt.trim()).map((opt, i) => (
-          <Text key={i} style={styles.normalText}>
+          <Text key={i} style={fontColor ? [styles.normalText, { color: fontColor }] : styles.normalText}>
             <Text style={styles.boldLabel}>{variableOptionLabel(listLabel, i)}:</Text>
             <Text>{opt}</Text>
           </Text>
@@ -278,8 +278,8 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor 
     return (
       <View key={section.heading} style={styles.table}>
         <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9' }}>
-          <View style={[styles.tableHeader, { width: '50%', boxSizing: 'border-box' }]}><Text>Friendly From Name</Text></View>
-          <View style={[styles.tableHeader, { width: '50%', boxSizing: 'border-box' }]}><Text>From email address</Text></View>
+          <View style={[styles.tableHeader, { width: '50%' }]}><Text>Friendly From Name</Text></View>
+          <View style={[styles.tableHeader, { width: '50%' }]}><Text>From email address</Text></View>
         </View>
         {options.map((row, rowIdx) => {
           const separator = getSenderRowSeparator(rowIdx, options.length)
@@ -292,20 +292,20 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor 
           return (
             <View key={rowIdx}>
               <View style={{ width: '100%', flexDirection: 'row' }}>
-                <View style={[styles.tableCell, { width: '50%', boxSizing: 'border-box', paddingLeft: 8 }, cellStyle]}>
+                <View style={[styles.tableCell, { width: '50%', paddingLeft: 8 }, cellStyle]}>
                   {row.friendlyNames.map((name, nameIdx) => (
-                    <Text key={nameIdx} style={{ marginBottom: 3 }}>
+                    <Text key={nameIdx} style={{ marginBottom: 3, color: fontColor }}>
                       <Text style={{ fontWeight: 'bold', marginRight: 4 }}>{nameIdx + 1}.</Text>
                       {name}
                     </Text>
                   ))}
                 </View>
-                <View style={[styles.tableCellCenter, { width: '50%', boxSizing: 'border-box', paddingLeft: 25 }, cellStyle]}><Text>{row.fromEmail}</Text></View>
+                <View style={[styles.tableCellCenter, { width: '50%', paddingLeft: 25 }, cellStyle]}><Text style={{ color: fontColor }}>{row.fromEmail}</Text></View>
               </View>
               {separator === 'double' && (
                 <View style={{ width: '100%', flexDirection: 'row' }}>
-                  <View style={{ width: '50%', height: 17, boxSizing: 'border-box', borderWidth: 1, borderColor: '#ddd' }} />
-                  <View style={{ width: '50%', height: 17, boxSizing: 'border-box', borderWidth: 1, borderColor: '#ddd' }} />
+                  <View style={{ width: '50%', height: 17, borderWidth: 1, borderColor: '#ddd' }} />
+                  <View style={{ width: '50%', height: 17, borderWidth: 1, borderColor: '#ddd' }} />
                 </View>
               )}
             </View>
@@ -323,7 +323,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor 
         {options.map((op, idx) => (
           <View key={idx} style={styles.thirdPartyRow}>
             <Image src="/sqr_bracket_left.png" style={styles.bracketImage} />
-            <Text style={styles.thirdPartyText}>{op}</Text>
+            <Text style={fontColor ? [styles.thirdPartyText, { color: fontColor }] : styles.thirdPartyText}>{op}</Text>
             <Image src="/sqr_bracket_right.png" style={styles.bracketImage} />
           </View>
         ))}
@@ -443,7 +443,7 @@ export async function generateCombinedPdfReactPdf(params: {
   desktopImagesBase64?: string[];
   mobileImageBase64?:   string;
   mobileImagesBase64?:  string[];
-  variableCopyData?: { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string }
+  variableCopyData?: { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string }
   altNameData?: { data: { images: AltNameImage[]; headingColor?: string } | AltNameImage[]; emailName?: string }
   emailName: string
   desktopWidthOverride?: string
@@ -493,6 +493,7 @@ export async function generateCombinedPdfReactPdf(params: {
             emailName={params.variableCopyData.emailname}
             headingColor={params.variableCopyData.headingColor}
             projectTitleColor={params.variableCopyData.projectTitleColor}
+            fontColor={params.variableCopyData.fontColor}
           />
         </Page>
       )}

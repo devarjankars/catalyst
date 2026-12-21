@@ -89,7 +89,7 @@ export default function VSBPage() {
 
     if (includeVC) {
       pages.push({
-        html: buildVariableCopyHtml(currentVsb.variableCopy, currentVsb.variableCopyTitle?.trim() || emailName, currentVsb.variableCopyHeadingColor, currentVsb.projectTitleColor),
+        html: buildVariableCopyHtml(currentVsb.variableCopy, currentVsb.variableCopyTitle?.trim() || emailName, currentVsb.variableCopyHeadingColor, currentVsb.projectTitleColor, currentVsb.variableCopyFontColor),
         width: 600,
         // Use the browser layout so spacing matches the Combined View exactly.
         mode: 'image',
@@ -539,6 +539,7 @@ export default function VSBPage() {
     section === 'Variable Copy' ? {
       variableCopy: vsb.variableCopy,
       variableCopyHeadingColor: vsb.variableCopyHeadingColor || '#FF66CC',
+      variableCopyFontColor: vsb.variableCopyFontColor || '#111827',
       projectTitleColor: vsb.projectTitleColor || '#006937',
       variableCopyTitle: vsb.variableCopyTitle ?? '',
     } : { altNamePage: vsb.altNamePage };
@@ -613,6 +614,8 @@ export default function VSBPage() {
           return <VariableCopySection 
             data={currentVsb.variableCopy} 
             color={currentVsb.variableCopyHeadingColor}
+            fontColor={currentVsb.variableCopyFontColor}
+            onFontColorChange={variableCopyFontColor => editSection('Variable Copy', { variableCopyFontColor })}
             projectTitleColor={currentVsb.projectTitleColor}
             displayTitle={currentVsb.variableCopyTitle}
             onDisplayTitleChange={variableCopyTitle => editSection('Variable Copy', { variableCopyTitle })}

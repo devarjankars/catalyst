@@ -49,7 +49,9 @@ export async function exportVsbPdf(pages: VsbPdfPageSpec[], fileName: string): P
   URL.revokeObjectURL(url);
 }
 
-export function buildVariableCopyHtml(data: any, emailName: string, headingColor?: string, projectTitleColor?: string): string {
+export function buildVariableCopyHtml(data: any, emailName: string, headingColor?: string, projectTitleColor?: string, fontColor?: string): string {
+  const customInk = fontColor && /^#[0-9a-f]{6}$/i.test(fontColor) ? fontColor : undefined;
+  const ink = customInk || '#111827';
   const accent = headingColor || '#FF66CC';
   const titleColor = projectTitleColor || '#006937';
 
@@ -102,7 +104,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
           return `<div style="box-sizing:border-box;width:100%;"><img src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:100%;max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
         }
         // Multiple images — show "Option N:" label
-        return `<div class="pdf-variable-header-image-option" style="display:flex;flex-direction:row;align-items:center;width:100%;gap:10px;box-sizing:border-box;"><span class="pdf-variable-header-image-label" style="flex:0 0 55px;width:55px;font-size:10px;font-weight:bold;color:#111827;overflow-wrap:anywhere;text-align:left;">${safeAlt}:</span><img class="pdf-variable-header-image" src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:calc(100% - 65px);max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
+        return `<div class="pdf-variable-header-image-option" style="display:flex;flex-direction:row;align-items:center;width:100%;gap:10px;box-sizing:border-box;"><span class="pdf-variable-header-image-label" style="flex:0 0 55px;width:55px;font-size:10px;font-weight:bold;color:${ink};overflow-wrap:anywhere;text-align:left;">${safeAlt}:</span><img class="pdf-variable-header-image" src="${safeSrc}" alt="${safeAlt}" style="display:block;width:auto;max-width:calc(100% - 65px);max-height:150px;height:auto;object-fit:contain;" onerror="this.style.display='none';"/></div>`;
       }).join('');
 
       return `
@@ -120,7 +122,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
       const rawValue = typeof options[0] === 'string' ? options[0] : JSON.stringify(options[0]);
       return `
       <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
-        <div style="font-size:12px;color:#111827;line-height:14px;box-sizing:border-box;">
+        <div style="font-size:12px;color:${ink};line-height:14px;box-sizing:border-box;">
           <span style="font-weight:bold;margin-right:4px;">Preheader:</span>${rawValue}
         </div>
       </div>`;
@@ -135,9 +137,9 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
           const rawValue = typeof opt === 'string' ? opt : JSON.stringify(opt, null, 2);
           const nonEmptyOptions = options.filter((o: any) => typeof o !== 'string' || o.trim() !== '');
           if (nonEmptyOptions.length >= 2) {
-            return `<div style="font-size:12px;color:#111827;line-height:1.4;margin-bottom:3px;box-sizing:border-box;"><span style="font-weight:bold;margin-right:6px;">${escAttr(variableOptionLabel(listLabel, i))}:</span>${rawValue}</div>`;
+            return `<div style="font-size:12px;color:${ink};line-height:1.4;margin-bottom:3px;box-sizing:border-box;"><span style="font-weight:bold;margin-right:6px;">${escAttr(variableOptionLabel(listLabel, i))}:</span>${rawValue}</div>`;
           }
-          return `<div style="font-size:12px;color:#111827;line-height:1.4;margin-bottom:3px;box-sizing:border-box;">${rawValue}</div>`;
+          return `<div style="font-size:12px;color:${ink};line-height:1.4;margin-bottom:3px;box-sizing:border-box;">${rawValue}</div>`;
         }).join('')}
       </div>`;
   };
@@ -147,7 +149,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     return `
     <div style="width:100%;box-sizing:border-box;margin:0 0 16px;">
       <div style="font-size:12px;font-weight:bold;margin:0 0 12px;color:${accent};">${section.heading}</div>
-      <table class="pdf-friendly-from-table" style="width:100%;table-layout:fixed;border-collapse:collapse;border:1px solid #d1d5db;box-sizing:border-box;">
+      <table class="pdf-friendly-from-table" style="color:${ink};width:100%;table-layout:fixed;border-collapse:collapse;border:1px solid #d1d5db;box-sizing:border-box;">
         <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
         <thead>
           <tr>
@@ -187,7 +189,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     return `
       <div style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">
         ${section.options.map((option: string) => `
-          <div style="display:flex;align-items:center;gap:8px;color:#FF66CC;font-weight:bold;">
+          <div style="display:flex;align-items:center;gap:8px;color:${customInk || '#FF66CC'};font-weight:bold;">
             <span>[</span>
             <span>${option}</span>
             <span>]</span>
