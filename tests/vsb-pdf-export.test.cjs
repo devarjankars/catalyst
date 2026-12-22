@@ -384,3 +384,33 @@ test('Variable Copy italics survive edits, partial reset, saving and PDF renderi
   assert.ok(html.includes('Three &lt;tag&gt;'));
   assert.ok(!html.includes('<tag>'));
 });
+
+test('ORSERDU Report Links can remove the final gap without squeezing rows', async t => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'orserdu-report-links');
+  assert.equal(defaultProps.paddingBottom, '0');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const [width, mode] of [[320, undefined], [375, 'mobile'], [600, 'desktop']]) {
+    await page.setViewportSize({ width, height: 700 });
+    let baseline;
+    for (const paddingBottom of ['15', '0', '', undefined]) {
+      const html = generateComponentHTML({ ...defaultProps, type, paddingBottom }, mode);
+      await page.setContent('<!doctype html><body style="margin:0">' + html + '<div id="next">Next</div>');
+      const layout = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('td > div')].map(el => el.getBoundingClientRect());
+        return {
+          content: rows.map(row => [row.top, row.width, row.height]),
+          gaps: rows.slice(1).map((row, i) => row.top - rows[i].bottom),
+          below: document.querySelector('#next').getBoundingClientRect().top - rows.at(-1).bottom,
+        };
+      });
+      baseline ??= layout.content;
+      assert.deepEqual(layout.content, baseline);
+      assert.deepEqual(layout.gaps, [10, 10]);
+      assert.equal(layout.below, Number(paddingBottom || 0));
+    }
+  }
+});

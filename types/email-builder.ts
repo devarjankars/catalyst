@@ -216,6 +216,7 @@ export interface EmailComponent {
   paragraphSpacingPx?: number
 
   // orserdu-report-links properties
+  paddingBottom?: string
   linkItems?: Array<{
     prefixText?: string
     linkText?: string

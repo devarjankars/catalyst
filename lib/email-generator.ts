@@ -9,7 +9,7 @@ import { compareAsc } from "date-fns";
 import { DEFAULT_ORSERDU_FOOTER_LOGO, normalizeHtmlImageSrcs, resolveEmailAssetUrl } from "./asset-url";
 import { applyTextParagraphSpacing } from "./text-paragraph-spacing";
 import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, imageTextMarker, imageTextRows } from "./orserdu-image-text";
-import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "./orserdu-report-links";
+import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, reportLinkPadding } from "./orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "./job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
@@ -795,17 +795,12 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
 </table>`.trim();
     }
 
-    case "orserdu-report-links": {      const linkItems = (component as any).linkItems || [];
-      const fontSize = (component as any).fontSize || "14px";
-      const color = (component as any).color || "#000000";
-      const lineHeight = (component as any).lineHeight || "16px";
-      const fontFamily = (component as any).fontFamily || "Arial, sans-serif";
-      const paddingBottom = (component as any).paddingBottom ?? "15";
-      const itemPadding = component.padding || "0 15px 10px 20px";
+    case "orserdu-report-links": {
+      const { linkItems = [], fontSize = "14px", color = "#000000",
+        lineHeight = "16px", fontFamily = "Arial, sans-serif" } = component;
 
-      const spacerBottom = Math.max(0, parseInt(String(paddingBottom), 10) || 0);
-
-      const rows = linkItems.map((item: any) => {
+      return linkItems.map((item, index) => {
+        const itemPadding = reportLinkPadding(component.padding, component.paddingBottom, index === linkItems.length - 1);
         const bold = item.bold ? "bold" : "normal";
         const linkColor = item.linkColor || DEFAULT_ORSERDU_REPORT_LINK_COLOR;
         const { linkHref, linkText, suffixText } = normalizeOrserduReportLinkItem(item);
@@ -821,16 +816,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
             </tr>
           </tbody>
         </table>`;
-      }).join("");
-
-      return `
-        ${rows}
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-          <tbody>
-            <tr><td height="${spacerBottom}" style="font-size:0;line-height:${spacerBottom}px;mso-line-height-rule:exactly;">&nbsp;</td></tr>
-          </tbody>
-        </table>
-      `.trim();
+      }).join("").trim();
     }
 
     case "elzonris-brand-logo": {      const display = (component.displayType || "all") as EmailComponent["displayType"];

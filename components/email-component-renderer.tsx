@@ -24,7 +24,7 @@ import { DEFAULT_ORSERDU_FOOTER_LOGO } from "@/lib/asset-url";
 import { generateComponentHTML, generateEmailHTML } from "@/lib/email-generator";
 import { ImageTextCopy } from "./image-text-copy";
 import { DEFAULT_IMAGE_TEXT_OUTER_PADDING } from "@/lib/orserdu-image-text";
-import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem } from "@/lib/orserdu-report-links";
+import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, reportLinkPadding } from "@/lib/orserdu-report-links";
 import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
@@ -674,8 +674,8 @@ export function EmailComponentRenderer({
           color = "#000000",
           lineHeight = "16px",
           fontFamily = "Arial, sans-serif",
-          paddingBottom = "15",
-        } = component as any;
+          paddingBottom,
+        } = component;
 
         return (
           <div
@@ -692,7 +692,7 @@ export function EmailComponentRenderer({
                     color,
                     lineHeight,
                     fontFamily,
-                    padding: component.padding || "0 15px 10px 20px",
+                    padding: reportLinkPadding(component.padding, paddingBottom, i === linkItems.length - 1),
                     fontWeight: item.bold ? "bold" : "normal",
                     textAlign: "left",
                   }}
@@ -711,7 +711,6 @@ export function EmailComponentRenderer({
                 </div>
               );
             })}
-            <div style={{ height: `${Math.max(0, parseInt(String(paddingBottom), 10) || 0)}px` }} />
           </div>
         );
       }

@@ -38,3 +38,14 @@ export function normalizeOrserduReportLinkItem(item: OrserduReportLinkItem) {
 
   return { linkHref, linkText: normalizedLinkText, suffixText };
 }
+
+export const REPORT_LINK_PADDING = "0 15px 10px 20px";
+
+// Bottom padding separates items. Only "Space below" follows the final link.
+export function reportLinkPadding(padding: string | undefined, spaceBelow: string | undefined, last: boolean) {
+  const value = padding?.trim() || REPORT_LINK_PADDING;
+  if (!last) return value;
+  const [top, right = top, , left = right] = value.split(/\s+/);
+  const bottom = Math.max(0, parseInt(spaceBelow || "0", 10) || 0);
+  return `${top} ${right} ${bottom}px ${left}`;
+}

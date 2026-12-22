@@ -1,7 +1,7 @@
 "use client";
 
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
-import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref } from "@/lib/orserdu-report-links";
+import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
 import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -2748,7 +2748,6 @@ export function PropertiesPanel({
           onUpdateComponent({ linkItems: linkItems.filter((_, i) => i !== index) } as any);
         };
 
-        const paddingBottom = parseInt(comp.paddingBottom ?? "15", 10);
 
         return (
           <div className="space-y-4">
@@ -2770,8 +2769,12 @@ export function PropertiesPanel({
                 <Input
                   type="number"
                   min={0}
-                  value={paddingBottom}
-                  onChange={(e) => onUpdateComponent({ paddingBottom: e.target.value } as any)}
+                  value={component.paddingBottom ?? "0"}
+                  placeholder="0"
+                  onChange={e => onUpdateComponent({ paddingBottom: e.target.value })}
+                  onBlur={e => {
+                    if (!e.target.value || Number(e.target.value) < 0) onUpdateComponent({ paddingBottom: "0" });
+                  }}
                 />
               </div>
             </div>
@@ -4147,12 +4150,15 @@ export function PropertiesPanel({
           </h4>
           <div>
             <Label htmlFor="padding">Padding</Label>
+            {component.type === "orserdu-report-links" && (
+              <p className="text-xs text-slate-500">Bottom padding separates links. Use Space below for the gap after the last link.</p>
+            )}
             <PaddingInput
               value={(component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (
                 component.type === "chevron-divider" ? "0px" :
                 (component.type === "image" || component.type === "elzonris-isi")
                   ? "0 20px 0 20px"
-                  : component.type === "orserdu-report-links" ? "0 15px 10px 20px"
+                  : component.type === "orserdu-report-links" ? REPORT_LINK_PADDING
                   : component.type === "elzonris-brand-logo" ? "10px 20px"
                   : component.type === "section" ? "0 20px"
                   : component.type === "text" || component.type === "elzonris-trademark-info" || component.type === "Salutation"
