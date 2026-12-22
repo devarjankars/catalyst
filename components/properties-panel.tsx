@@ -2765,7 +2765,7 @@ export function PropertiesPanel({
             </div>
             <div className="flex gap-3">
               <div className="flex-1">
-                <Label>Space below (px)</Label>
+                <Label>Extra space below (px)</Label>
                 <Input
                   type="number"
                   min={0}
@@ -4151,7 +4151,7 @@ export function PropertiesPanel({
           <div>
             <Label htmlFor="padding">Padding</Label>
             {component.type === "orserdu-report-links" && (
-              <p className="text-xs text-slate-500">Bottom padding separates links. Use Space below for the gap after the last link.</p>
+              <p className="text-xs text-slate-500">Padding surrounds the whole block. Paragraphs stay 10px apart.</p>
             )}
             <PaddingInput
               value={(component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (

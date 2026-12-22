@@ -39,13 +39,13 @@ export function normalizeOrserduReportLinkItem(item: OrserduReportLinkItem) {
   return { linkHref, linkText: normalizedLinkText, suffixText };
 }
 
-export const REPORT_LINK_PADDING = "0 15px 10px 20px";
+export const REPORT_LINK_PADDING = "0 15px 0 20px";
 
-// Bottom padding separates items. Only "Space below" follows the final link.
-export function reportLinkPadding(padding: string | undefined, spaceBelow: string | undefined, last: boolean) {
+// Only the first and last rows touch the vertical edges of the block.
+export function reportLinkPadding(padding: string | undefined, spaceBelow: string | undefined, index: number, count: number) {
   const value = padding?.trim() || REPORT_LINK_PADDING;
-  if (!last) return value;
-  const [top, right = top, , left = right] = value.split(/\s+/);
-  const bottom = Math.max(0, parseInt(spaceBelow || "0", 10) || 0);
-  return `${top} ${right} ${bottom}px ${left}`;
+  const [top, right = top, bottom = top, left = right] = value.split(/\s+/);
+  const extra = Math.max(0, parseInt(spaceBelow || "0", 10) || 0);
+  const after = extra ? `${(parseFloat(bottom) || 0) + extra}px` : bottom;
+  return `${index === 0 ? top : "0"} ${right} ${index === count - 1 ? after : "10px"} ${left}`;
 }

@@ -800,7 +800,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         lineHeight = "16px", fontFamily = "Arial, sans-serif" } = component;
 
       return linkItems.map((item, index) => {
-        const itemPadding = reportLinkPadding(component.padding, component.paddingBottom, index === linkItems.length - 1);
+        const itemPadding = reportLinkPadding(component.padding, component.paddingBottom, index, linkItems.length);
         const bold = item.bold ? "bold" : "normal";
         const linkColor = item.linkColor || DEFAULT_ORSERDU_REPORT_LINK_COLOR;
         const { linkHref, linkText, suffixText } = normalizeOrserduReportLinkItem(item);

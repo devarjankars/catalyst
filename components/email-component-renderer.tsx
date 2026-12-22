@@ -692,7 +692,7 @@ export function EmailComponentRenderer({
                     color,
                     lineHeight,
                     fontFamily,
-                    padding: reportLinkPadding(component.padding, paddingBottom, i === linkItems.length - 1),
+                    padding: reportLinkPadding(component.padding, paddingBottom, i, linkItems.length),
                     fontWeight: item.bold ? "bold" : "normal",
                     textAlign: "left",
                   }}

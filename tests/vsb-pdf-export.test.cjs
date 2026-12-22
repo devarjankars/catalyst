@@ -396,13 +396,15 @@ test('ORSERDU Report Links can remove the final gap without squeezing rows', asy
   for (const [width, mode] of [[320, undefined], [375, 'mobile'], [600, 'desktop']]) {
     await page.setViewportSize({ width, height: 700 });
     let baseline;
-    for (const paddingBottom of ['15', '0', '', undefined]) {
-      const html = generateComponentHTML({ ...defaultProps, type, paddingBottom }, mode);
+    for (const [paddingBottom, top, bottom] of [['15', 0, 0], ['0', 0, 0], ['', 12, 0], [undefined, 0, 18], ['5', 13, 24]]) {
+      const padding = top || bottom ? `${top}px 15px ${bottom}px 20px` : undefined;
+      const html = generateComponentHTML({ ...defaultProps, type, padding, paddingBottom }, mode);
       await page.setContent('<!doctype html><body style="margin:0">' + html + '<div id="next">Next</div>');
       const layout = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('td > div')].map(el => el.getBoundingClientRect());
         return {
-          content: rows.map(row => [row.top, row.width, row.height]),
+          above: rows[0].top,
+          content: rows.map(row => [row.top - rows[0].top, row.width, row.height]),
           gaps: rows.slice(1).map((row, i) => row.top - rows[i].bottom),
           below: document.querySelector('#next').getBoundingClientRect().top - rows.at(-1).bottom,
         };
@@ -410,7 +412,8 @@ test('ORSERDU Report Links can remove the final gap without squeezing rows', asy
       baseline ??= layout.content;
       assert.deepEqual(layout.content, baseline);
       assert.deepEqual(layout.gaps, [10, 10]);
-      assert.equal(layout.below, Number(paddingBottom || 0));
+      assert.equal(layout.above, top);
+      assert.equal(layout.below, bottom + Number(paddingBottom || 0));
     }
   }
 });
