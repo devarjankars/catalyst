@@ -1,3 +1,5 @@
+import { escapeHtmlText } from "./escape-html-text";
+import { renderElzonrisTable } from "./elzonris-table";
 import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
 import { getReferenceLineHeight, getOrserduFooterLinkColor, DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
@@ -29,19 +31,6 @@ import {
   GERON_RYTELO_LOGO_HREF,
   renderGeronFooterHtml,
 } from "@/data/geron-footer-html";
-
-function escapeHtmlText(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character];
-  });
-}
 
 function applyPaddingToCell(html: string, cellMatch: RegExpExecArray, padding: string): string {
   const cellTag = cellMatch[0];
@@ -739,6 +728,9 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         </tbody>
       </table>`.trim();
     }
+
+    case "elzonris-table":
+      return renderElzonrisTable(component, true, isNested);
 
     case "elzonris-highlight-box":
     case "orserdu-highlight-box":

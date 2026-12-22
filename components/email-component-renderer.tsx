@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { renderElzonrisTable } from "@/lib/elzonris-table";
 import { normalizeHighlightInk, resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { renderElzonrisIsi, serializeElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
@@ -629,6 +630,9 @@ export function EmailComponentRenderer({
             </p>
           </div>
         );
+
+      case "elzonris-table":
+        return <div dangerouslySetInnerHTML={{ __html: renderElzonrisTable(component) }} />;
 
       case "elzonris-highlight-box":
       case "orserdu-highlight-box":

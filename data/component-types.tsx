@@ -1,9 +1,11 @@
+import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
 import { applyElzonrisIsiSpacing } from "@/lib/elzonris-isi-spacing";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, ORSERDU_MEDWATCH_URL, ORSERDU_REPORT_PI_URL } from "@/lib/orserdu-report-links";
 import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
 import { DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
 import { de } from "date-fns/locale";
 import {
+  Table2,
   ImageIcon,
   Square,
   Minus,
@@ -499,6 +501,18 @@ export const componentTypes = [
       boxPadding: "16px 18px",
       padding: "0 20px 10px 20px",
       spacingAfterBox: "20",
+    },
+  },
+  {
+    type: "elzonris-table",
+    label: "AE Data Table",
+    category: "elzonris",
+    icon: Table2,
+    defaultProps: {
+      elzonrisTable: DEFAULT_ELZONRIS_TABLE,
+      padding: "10px 20px 15px 20px",
+      fontSize: "12px",
+      lineHeight: "12px",
     },
   },
   {

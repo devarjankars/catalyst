@@ -60,6 +60,13 @@ function ensureOrserduColorStyles(html: string): string {
     const color = `#${className.slice("orserdu-ink-".length)}`;
     return `[data-ogsc] .${className}, [data-ogsc].${className}, [data-ogsb] .${className}, [data-ogsb].${className} { ${orserduInkStyle(color)} }`;
   });
+  // Share gradient and Outlook color fallbacks across matching table cells.
+  // Repeating these on every cell can cause Gmail to clip larger tables.
+  for (const name of new Set(html.match(/\bae-[a-f0-9]{6}-[a-f0-9]{6}\b/g))) {
+    const [, fill, ink] = name.split("-");
+    const style = `background-color:#${fill} !important;background-image:linear-gradient(#${fill},#${fill}) !important;${orserduInkStyle("#" + ink)}`;
+    rules.push(`td.${name}, th.${name}, [data-ogsb] .${name}, [data-ogsc] .${name} { ${style} }`);
+  }
   // Outlook can recolor the table and cell separately. Restore each box's
   // own fill without applying it to adjacent content or the outer padding.
   const fills = new Set(html.match(/\belzonris-fill-[a-f0-9]{6}\b/g));

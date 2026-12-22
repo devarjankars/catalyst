@@ -417,3 +417,59 @@ test('ORSERDU Report Links can remove the final gap without squeezing rows', asy
     }
   }
 });
+
+test('ELZONRIS AE Data Table preserves source rows and keeps edited columns aligned', async t => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, category, defaultProps } = componentTypes.find(c => c.type === 'elzonris-table');
+  const { renderElzonrisTable, changeTableColumn } = loadLib('elzonris-table');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  assert.equal(category, 'elzonris');
+  const source = defaultProps.elzonrisTable;
+  assert.deepEqual(source.headers, ['AE', 'Total (N=89), No. (%)']);
+  assert.equal(source.rows.length, 29);
+  assert.equal(source.rows[6].section, true);
+  assert.deepEqual(source.rows[25].cells, ['At least one grade ≥\u00a03 TEAE', '75 (84)']);
+  assert.deepEqual(source.rows.at(-1).cells, ['AST increased', '27 (30)']);
+  let table = source;
+  for (let n = 1; n <= 3; n++) {
+    table = changeTableColumn(table);
+    table.headers[n + 1] = 'Group ' + n;
+    table.rows[0].cells[n + 1] = 'Value ' + n;
+  }
+  assert.equal(source.rows[0].cells.length, 2);
+  const removed = changeTableColumn(table, 2);
+  assert.deepEqual(removed.rows[0].cells.slice(1), ['6 (7)', 'Value 2', 'Value 3']);
+  assert.ok(removed.rows.every(row => row.cells.length === removed.headers.length));
+  table.rows.push({ cells: ['LongLabel'.repeat(10), '<b>Literal</b>', '1', '2', '3'] });
+  const edited = { ...table, stripe: '#143355', text: '#ffee99', border: '#ab1234' };
+  const component = { ...defaultProps, type, elzonrisTable: JSON.parse(JSON.stringify(edited)) };
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const [width, mode] of [[320, undefined], [390, undefined], [600, 'desktop'], [375, 'mobile'], [600, 'canvas']]) {
+    await page.setViewportSize({ width, height: 800 });
+    const html = mode === 'canvas' ? renderElzonrisTable(component) : cleanHtmlString(generateEmailHTML([component], '', mode));
+    assert.ok(!html.includes('<b>Literal</b>'));
+    if (mode !== 'canvas') {
+      assert.match(html, /<!--\[if mso\]><table role="presentation" width="500"/);
+      assert.ok(Buffer.byteLength(html) < 95 * 1024);
+      assert.match(html, /linear-gradient\(#143355,#143355\)/);
+    }
+    await page.setContent(html);
+    assert.equal(await page.locator('thead').count(), 2);
+    assert.equal(await page.locator('th[scope=row]').count(), 60);
+    assert.equal(await page.locator('thead').last().locator('th').last().textContent(), 'Group 3');
+    assert.equal(await page.locator('th[scope=row] + td').first().textContent(), '6 (7)');
+    assert.equal(await page.locator('th[scope=row] + td').last().textContent(), '3');
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const result = await page.locator('th[scope=row]').first().evaluate(el => {
+        const css = getComputedStyle(el);
+        return [css.backgroundColor, css.color, css.borderBottomColor, document.body.scrollWidth <= innerWidth,
+          [...document.querySelectorAll('th,th + td')].every(cell => cell.scrollWidth <= cell.clientWidth + 1)];
+      });
+      assert.deepEqual(result, ['rgb(20, 51, 85)', 'rgb(255, 238, 153)', 'rgb(171, 18, 52)', true, true]);
+    }
+  }
+});
