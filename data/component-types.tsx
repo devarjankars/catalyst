@@ -1,3 +1,4 @@
+import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
 import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
 import { applyElzonrisIsiSpacing } from "@/lib/elzonris-isi-spacing";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, ORSERDU_MEDWATCH_URL, ORSERDU_REPORT_PI_URL } from "@/lib/orserdu-report-links";
@@ -499,7 +500,7 @@ export const componentTypes = [
       boxLineHeight: "18px",
       boxFontWeight: "700",
       boxPadding: "16px 18px",
-      padding: "0 20px 10px 20px",
+      padding: ORSERDU_HIGHLIGHT_PADDING,
       spacingAfterBox: "20",
     },
   },

@@ -29,7 +29,7 @@ import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, repo
 import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
-import { getEmailComponentPadding } from "@/lib/email-padding";
+import { getEmailComponentPadding, orserduHighlightSpacing } from "@/lib/email-padding";
 import {
   GERON_ISI_HTML,
   GERON_MEDICATION_GUIDE_URL,
@@ -647,10 +647,11 @@ export function EmailComponentRenderer({
           boxPadding      = "16px 18px",
         } = component as any;
 
+        const orserdu = component.type === "orserdu-highlight-box" ? orserduHighlightSpacing(component) : null;
         return (
           <div
             style={{
-              padding: component.outerPadding ?? component.padding ?? "0 20px 10px 20px",
+              padding: orserdu?.padding ?? component.outerPadding ?? component.padding ?? "0 20px 10px 20px",
             }}
             onClick={(e) => { e.stopPropagation(); !previewMode && !isLockedMode && onSelect(); }}
           >
@@ -667,6 +668,7 @@ export function EmailComponentRenderer({
               }}
               dangerouslySetInnerHTML={{ __html: boxText }}
             />
+            {!!orserdu?.gap && <div aria-hidden style={{ height: orserdu.gap }} />}
           </div>
         );
       }

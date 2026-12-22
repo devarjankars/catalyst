@@ -57,7 +57,7 @@ import {
 } from "@/data/geron-footer-html";
 import { normalizeColumnSize } from "@/lib/column-width";
 import { getSectionColumns, resizeSectionColumns } from "@/lib/section-columns";
-import { getEmailComponentPadding } from "@/lib/email-padding";
+import { getEmailComponentPadding, orserduHighlightSpacing } from "@/lib/email-padding";
 
 // ── Shared CSS-size helpers ────────────────────────────────────────────────
 // Used by FontSizeInput and per-link font-size inputs throughout this file.
@@ -2774,7 +2774,13 @@ export function PropertiesPanel({
             </div>
             <div>
               <Label>Space below box (px)</Label>
-              <Input type="number" min={0} value={comp.spacingAfterBox ?? "20"} onChange={(e) => onUpdateComponent({ spacingAfterBox: e.target.value })} />
+              <Input type="number" min={0} value={comp.spacingAfterBox ?? "20"}
+                onChange={e => onUpdateComponent({ spacingAfterBox: e.target.value })}
+                onBlur={e => {
+                  if (comp.type === "orserdu-highlight-box" && (!e.target.value || Number(e.target.value) < 0)) {
+                    onUpdateComponent({ spacingAfterBox: "0" });
+                  }
+                }} />
             </div>
           </div>
         );
@@ -4248,7 +4254,7 @@ export function PropertiesPanel({
               <p className="text-xs text-slate-500">Padding surrounds the whole block. Paragraphs stay 10px apart.</p>
             )}
             <PaddingInput
-              value={(component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (
+              value={component.type === "orserdu-highlight-box" ? orserduHighlightSpacing(component).padding : (component.type.endsWith("-highlight-box") && component.outerPadding) || component.padding || (
                 component.type === "chevron-divider" ? "0px" :
                 (component.type === "image" || component.type === "elzonris-isi")
                   ? "0 20px 0 20px"
@@ -4263,7 +4269,7 @@ export function PropertiesPanel({
               )}
               onChange={(value) => onUpdateComponent({
                 padding: value,
-                ...(["text", "Salutation", "elzonris-trademark-info"].includes(component.type) && { paddingEdited: true }),
+                ...(["text", "Salutation", "elzonris-trademark-info", "orserdu-highlight-box"].includes(component.type) && { paddingEdited: true }),
                 ...(component.type.endsWith("-highlight-box") && component.outerPadding != null && { outerPadding: value }),
               }, true)}
             />

@@ -15,7 +15,7 @@ import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, repo
 import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "./job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
-import { getEmailComponentPadding } from "./email-padding";
+import { getEmailComponentPadding, orserduHighlightSpacing } from "./email-padding";
 import { EMAIL_DARK_MODE_CSS, EMAIL_DARK_MODE_STYLE_MARKER, highlightUsesWhiteInDarkMode, normalizeHighlightInk, orserduColorClass, orserduInkStyle, prepareEmailHtml, resolveBoxInk, resolveImageTextColor } from "./email-dark-mode";
 import {
   GERON_ISI_HTML,
@@ -748,9 +748,10 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
 
       // Use the standard component.padding for the outer left/right spacing
       // so it aligns with every other component in the email.
-      const outerPad = component.outerPadding ?? component.padding ?? "0 20px 10px 20px";
+      const orserdu = component.type === "orserdu-highlight-box" ? orserduHighlightSpacing(component) : null;
+      const outerPad = orserdu?.padding ?? component.outerPadding ?? component.padding ?? "0 20px 10px 20px";
       const isElzonris = component.type === "elzonris-highlight-box";
-      const spacerPx = isElzonris && Number(spacingAfterBox) === 0 ? 0 : parseInt(String(spacingAfterBox), 10) || 20;
+      const spacerPx = orserdu?.gap ?? (isElzonris && Number(spacingAfterBox) === 0 ? 0 : parseInt(String(spacingAfterBox), 10) || 20);
       const displayClass = component.displayType === "mobile-only"
         ? 'class="mbl-show-table"'
         : component.displayType === "desktop-only"

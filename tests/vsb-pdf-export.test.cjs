@@ -473,3 +473,31 @@ test('ELZONRIS AE Data Table preserves source rows and keeps edited columns alig
     }
   }
 });
+
+test('ORSERDU Highlight Box respects cleared, zero and custom gaps in preview and VSB', async t => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'orserdu-highlight-box');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const legacy = { padding: '0 20px 10px 20px' };
+  for (const [width, mode] of [[320, undefined], [375, 'mobile'], [600, 'desktop']]) {
+    await page.setViewportSize({ width, height: 700 });
+    let height;
+    for (const [changes, expected] of [
+      [{}, 20], [{ spacingAfterBox: '0' }, 0], [{ ...legacy, spacingAfterBox: '' }, 0],
+      [{ ...legacy, spacingAfterBox: '0' }, 0], [{ spacingAfterBox: '7' }, 7],
+      [{ ...legacy, paddingEdited: true, spacingAfterBox: '0' }, 10],
+      [{ outerPadding: '0 20px 6px 20px', spacingAfterBox: '3' }, 9],
+    ]) {
+      const html = generateComponentHTML({ type, ...defaultProps, ...changes }, mode);
+      await page.setContent('<!doctype html><body style="margin:0">' + html + '<div id="next">Next</div>');
+      const box = await page.locator('.orserdu-highlight-copy').boundingBox();
+      const next = await page.locator('#next').boundingBox();
+      height ??= box.height;
+      assert.equal(box.height, height);
+      assert.equal(next.y - box.y - box.height, expected);
+    }
+  }
+});

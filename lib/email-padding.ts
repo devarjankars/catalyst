@@ -20,3 +20,18 @@ export function getEmailComponentPadding(
   const bottom = values.length === 3 ? values[2] : values[2] || top;
   return `${top} 0 ${bottom} 0`;
 }
+
+export const ORSERDU_HIGHLIGHT_PADDING = "0 20px 0 20px";
+
+export function orserduHighlightSpacing(box: {
+  padding?: string;
+  outerPadding?: string;
+  paddingEdited?: boolean;
+  spacingAfterBox?: string;
+}) {
+  // Older blocks included a second 10px gap in their untouched outer padding.
+  const legacyDefault = !box.paddingEdited && box.padding === "0 20px 10px 20px";
+  const padding = box.outerPadding ?? (legacyDefault ? ORSERDU_HIGHLIGHT_PADDING : box.padding ?? ORSERDU_HIGHLIGHT_PADDING);
+  const gap = Math.max(0, parseInt(box.spacingAfterBox ?? "20", 10) || 0);
+  return { padding, gap };
+}
