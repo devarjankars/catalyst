@@ -506,7 +506,7 @@ export const componentTypes = [
   },
   {
     type: "elzonris-table",
-    label: "AE Data Table",
+    label: "Table",
     category: "elzonris",
     icon: Table2,
     defaultProps: {
