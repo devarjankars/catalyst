@@ -522,3 +522,19 @@ test('Table range edits preserve styles through export, clearing and column remo
   assert.equal(reset.rows[0].cells[1], '<edited>');
   assert.equal(source.rows[0].cells[1], '6 (7)');
 });
+
+test('ELZONRIS word formatting overlaps, follows edits and survives saved email export', () => {
+  const { DEFAULT_ELZONRIS_TABLE: table, editCells, formatRuns, renderElzonrisTable } = loadLib('elzonris-table');
+  const pos = { r: 3, c: 0 };
+  const bold = formatRuns([], 0, 16, { bold: true });
+  const runs = formatRuns(bold, 7, 16, { italic: true, ink: '#123456', fill: '#abcdef' });
+  const styled = editCells(table, pos, pos, { runs });
+  const edited = editCells(styled, pos, pos, 'New <Weight increased');
+  const component = { type: 'elzonris-table', elzonrisTable: JSON.parse(JSON.stringify(edited)) };
+  for (const html of [renderElzonrisTable(component), loadLib('email-generator').generateEmailHTML([component], '', 'desktop')]) {
+    assert.match(html, /New &lt;<span style="font-weight:700;">Weight <\/span><span style="color:#123456[^"]*background-color:#abcdef[^"]*font-weight:700;font-style:italic;">increased<\/span>/);
+  }
+  assert.deepEqual(formatRuns(runs, 7, 16, null), [{ start: 0, end: 7, bold: true }]);
+  assert.deepEqual(editCells(edited, pos, pos, '').rows[2].styles[0].runs, []);
+  assert.equal(editCells(styled, pos, pos, { bold: false }).rows[2].styles[0].runs[1].italic, true);
+});

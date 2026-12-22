@@ -2,7 +2,59 @@ import type { EmailComponent } from "@/types/email-builder";
 import { normalizeHighlightInk } from "./email-dark-mode";
 import { escapeHtmlText } from "./escape-html-text";
 
+export type TextFormat = { bold?: boolean; italic?: boolean; ink?: string; fill?: string };
+export type TextRun = TextFormat & { start: number; end: number };
+
+// Keep offsets in UTF-16 units to match textarea.selectionStart/End.
+export function formatRuns(runs: TextRun[], start: number, end: number, change: TextFormat | null) {
+  const bounds = new Set([start, end]);
+  for (const run of runs) { bounds.add(run.start); bounds.add(run.end); }
+  const points = [...bounds].sort((a, b) => a - b);
+  const result: TextRun[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const prior = runs.find(run => run.start <= a && run.end >= b);
+    const inside = a >= start && b <= end;
+    if (inside ? !change : !prior) continue;
+    result.push({ ...prior, ...(inside ? change : {}), start: a, end: b });
+  }
+  return result;
+}
+
+export function shiftRuns(runs: TextRun[], before: string, after: string) {
+  let left = 0, right = 0;
+  const limit = Math.min(before.length, after.length);
+  while (left < limit && before[left] === after[left]) left++;
+  while (right < limit - left && before[before.length - right - 1] === after[after.length - right - 1]) right++;
+  const cut = before.length - right;
+  const delta = after.length - before.length;
+  return runs.map(run => ({
+    ...run,
+    start: run.start >= cut ? run.start + delta : Math.min(left, run.start),
+    end: run.end <= left ? run.end : run.end >= cut ? run.end + delta : left,
+  })).filter(run => run.end > run.start);
+}
+
+function cellText(text: string, runs: TextRun[] = []) {
+  const escape = (s: string) => escapeHtmlText(s).replace(/\r?\n/g, "<br>");
+  let offset = 0, html = "";
+  for (const run of runs) {
+    const { start, end } = run;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < offset || end <= start || end > text.length) continue;
+    const ink = normalizeHighlightInk(run.ink || "");
+    const fill = normalizeHighlightInk(run.fill || "");
+    let css = ink ? `color:${ink}!important;-webkit-text-fill-color:${ink}!important;` : "";
+    if (fill) css += `background-color:${fill}!important;`;
+    if (run.bold !== undefined) css += `font-weight:${run.bold ? 700 : 400};`;
+    if (run.italic !== undefined) css += `font-style:${run.italic ? "italic" : "normal"};`;
+    html += escape(text.slice(offset, start)) + `<span style="${css}">${escape(text.slice(start, end))}</span>`;
+    offset = end;
+  }
+  return html + escape(text.slice(offset));
+}
+
 export interface CellStyle {
+  runs?: TextRun[];
   bold?: boolean;
   italic?: boolean;
   ink?: string;
@@ -80,9 +132,24 @@ export function editCells(table: ElzonrisTable, a: Cell, b: Cell, change: string
     const styles = { ...row.styles };
     const cells = row.cells.map((value, c) => {
       if (c < Math.min(a.c, b.c) || c > Math.max(a.c, b.c)) return value;
-      if (typeof change === "string") return change;
+      if (typeof change === "string") {
+        const runs = styles[c]?.runs;
+        if (runs) styles[c] = { ...styles[c], runs: shiftRuns(runs, value, change) };
+        return change;
+      }
       if (change === null) delete styles[c];
-      else styles[c] = { ...styles[c], ...change };
+      else {
+        const next = { ...styles[c], ...change };
+        // A whole-cell command supersedes only the corresponding inline properties.
+        if (next.runs && !change.runs) next.runs = next.runs.map(run => {
+          const copy = { ...run };
+          for (const key of ["bold", "italic", "ink", "fill"] as const) {
+            if (key in change) delete copy[key];
+          }
+          return copy;
+        });
+        styles[c] = next;
+      }
       return value;
     });
     return { ...row, cells, styles };
@@ -142,7 +209,7 @@ export function renderElzonrisTable(component: EmailComponent, email = false, ne
         const align = custom?.align && ["left", "center", "right"].includes(custom.align) ? custom.align : first ? "left" : "center";
         const edges = row.section ? "" : `border-bottom:${border};${!header && !first ? `border-left:${border};` : ""}`;
         const inset = header ? "2px 0 3px 10px" : first ? "7px 4px 7px 10px" : "7px 2px";
-        const text = escapeHtmlText(row.cells[column] ?? "").replace(/\r?\n/g, "<br>");
+        const text = cellText(row.cells[column] ?? "", custom?.runs);
         const weight = (custom?.bold ?? (header || (first && row.bold))) ? 700 : 400;
         const leading = row.section && line === "12px" ? "14px" : line;
         // Keep essential styles inline for mail clients that remove stylesheets.

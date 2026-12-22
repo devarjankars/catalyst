@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_ELZONRIS_TABLE, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
+import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
 import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
@@ -1007,7 +1007,7 @@ function ElzonrisTableProperties({ component, onUpdate }: {
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-600">Click a cell and type, or double-click to edit. Drag or Shift-click to select a range. Delete clears values.</p>
+      <p className="text-xs text-slate-600">Click a cell and type, or double-click and select words to format them. Drag or Shift-click to select a range. Delete clears values.</p>
       <details>
         <summary className="cursor-pointer text-sm font-medium">Manage rows and columns</summary>
         <div className="flex items-center justify-between">
@@ -1018,7 +1018,7 @@ function ElzonrisTableProperties({ component, onUpdate }: {
           {headers.map((header, column) => (
             <div key={column} className="flex items-center gap-1">
               <Input aria-label={`Column ${column + 1} heading`} value={header} placeholder={`Column ${column + 1}`}
-                onChange={e => update({ headers: headers.map((value, i) => i === column ? e.target.value : value) })} />
+                onChange={e => update(editCells(table, { r: 0, c: column }, { r: 0, c: column }, e.target.value))} />
               <Button size="icon" variant="ghost" disabled={headers.length === 1}
                 aria-label={`Delete column ${column + 1}`} onClick={() => {
                   if (window.confirm(`Delete column ${column + 1} and its values in all rows?`)) update(changeTableColumn(table, column));
@@ -1046,7 +1046,7 @@ function ElzonrisTableProperties({ component, onUpdate }: {
                 {header || `Column ${column + 1}`}
                 <textarea className="mt-1 block w-full rounded border p-2 text-sm" rows={column ? 1 : 2}
                   value={row.cells[column] ?? ""}
-                  onChange={e => editRow({ cells: headers.map((_, i) => i === column ? e.target.value : row.cells[i] ?? "") })} />
+                  onChange={e => update(editCells(table, { r: index + 1, c: column }, { r: index + 1, c: column }, e.target.value))} />
               </label>
             ))}
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!row.bold}
