@@ -1,5 +1,7 @@
 export function handleBuilderDelete(event: KeyboardEvent, removeSelection: () => void) {
-  if (event.key !== "Delete" || event.defaultPrevented || event.repeat || event.isComposing ||
+  // macOS reports the key marked Delete as Backspace, and Fn+Delete as Delete.
+  const macDelete = event.key === "Backspace" && /^Mac/i.test(navigator.platform);
+  if ((!macDelete && event.key !== "Delete") || event.defaultPrevented || event.repeat || event.isComposing ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
 
   const target = event.target;

@@ -1,5 +1,6 @@
 export function handleBuilderSave(event: KeyboardEvent, blocked: boolean, save: () => void) {
-  if (event.defaultPrevented || event.key.toLowerCase() !== "s" || !(event.ctrlKey || event.metaKey) ||
+  const saveKey = event.key.toLowerCase() === "s" || (event.metaKey && event.code === "KeyS");
+  if (event.defaultPrevented || !saveKey || !(event.ctrlKey || event.metaKey) ||
       event.altKey || event.shiftKey) return;
 
   // Suppress the browser's Save Page dialog even on key repeat or while saving.

@@ -24,7 +24,8 @@ test('Ctrl/Cmd+S commits pending input once, retains editing focus and respects 
         window.saved.push(draft);
       });
       window.prevented = event.defaultPrevented;
-    });
+    }, true);
+    document.querySelector('[contenteditable]').addEventListener('keydown', event => event.stopPropagation());
   ` });
   await page.locator('input').fill('Latest input');
   await page.keyboard.down('Control');
@@ -41,6 +42,9 @@ test('Ctrl/Cmd+S commits pending input once, retains editing focus and respects 
   await page.keyboard.press('Meta+s');
   await page.keyboard.type('e');
   assert.equal(await editor.textContent(), 'abcde');
+  await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'ы', code: 'KeyS', metaKey: true, bubbles: true, cancelable: true,
+  })));
   await page.keyboard.press('Control+Shift+s');
   await page.keyboard.press('Control+Alt+s');
   await page.evaluate(() => { window.blocked = true; });
@@ -48,5 +52,5 @@ test('Ctrl/Cmd+S commits pending input once, retains editing focus and respects 
   assert.equal(await page.evaluate(() => window.prevented), true);
   await page.evaluate(() => { window.blocked = false; document.querySelector('dialog').showModal(); });
   await page.keyboard.press('Control+s');
-  assert.deepEqual(await page.evaluate(() => window.saved), ['Latest input', 'abcd']);
+  assert.deepEqual(await page.evaluate(() => window.saved), ['Latest input', 'abcd', 'abcde']);
 });

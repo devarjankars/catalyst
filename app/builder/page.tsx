@@ -826,11 +826,14 @@ if (activeSelectedId) {
         if (!editor.currentTemplate || editor.isNewTemplate || editor.isWorkingCopy) {
           setSaveTemplateDialog(true);
         } else if (editor.hasComponentChanges) {
-          await handleSaveComponentChanges();
+          const saved = await handleSaveComponentChanges();
+          if (saved && !isLocalDraftId(editor.currentTemplate.id)) toast.success("Draft saved");
+        } else if (!isRenaming) {
+          toast.info("No unsaved changes");
         }
       });
-    window.addEventListener("keydown", onSave);
-    return () => window.removeEventListener("keydown", onSave);
+    window.addEventListener("keydown", onSave, true);
+    return () => window.removeEventListener("keydown", onSave, true);
   });
 
   if (loading) {
