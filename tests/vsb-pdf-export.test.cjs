@@ -418,6 +418,51 @@ test('ORSERDU Report Links can remove the final gap without squeezing rows', asy
   }
 });
 
+function savedTable() {
+  return {
+    ...loadLib('elzonris-table').DEFAULT_ELZONRIS_TABLE,
+    headers: ["AE", "Total (N=89), No. (%)"],
+    rows: [
+      { cells: ["AE leading to discontinuations", "6 (7)"], bold: true },
+      { cells: ["AE leading to dose interruption", "61 (69)"], bold: true },
+      { cells: ["Weight increased", "24 (27)"] },
+      { cells: ["AST increased", "17 (19)"] },
+      { cells: ["ALT increased", "15 (17)"] },
+      { cells: ["Hypoalbuminemia", "14 (16)"] },
+      { cells: ["AEs of any grade that occurred in at least 20% of patients", ""], bold: true, section: true },
+      { cells: ["ALT increased", "57 (64)"] },
+      { cells: ["AST increased", "53 (60)"] },
+      { cells: ["Hypoalbuminemia", "45 (51)"] },
+      { cells: ["Fatigue", "39 (44)"] },
+      { cells: ["Pyrexia", "39 (44)"] },
+      { cells: ["Thrombocytopenia", "38 (43)"] },
+      { cells: ["Nausea", "37 (42)"] },
+      { cells: ["Edema peripheral", "37 (42)"] },
+      { cells: ["Weight increased", "31 (35)"] },
+      { cells: ["Hyperglycemia", "27 (30)"] },
+      { cells: ["Chills", "24 (27)"] },
+      { cells: ["Headache", "22 (25)"] },
+      { cells: ["Constipation", "22 (25)"] },
+      { cells: ["Anemia", "21 (24)"] },
+      { cells: ["Hypotension", "21 (24)"] },
+      { cells: ["CLS", "19 (21)"] },
+      { cells: ["Hypokalemia", "18 (20)"] },
+      { cells: ["Hypocalcemia", "18 (20)"] },
+      { cells: ["At least one grade ≥\u00a03 TEAE", "75 (84)"], bold: true },
+      { cells: ["Thrombocytopenia", "29 (33)"] },
+      { cells: ["ALT increased", "28 (32)"] },
+      { cells: ["AST increased", "27 (30)"] },
+    ],
+  };
+}
+
+test('ELZONRIS Table starts blank with two columns and one body row', () => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { defaultProps } = componentTypes.find(c => c.type === 'elzonris-table');
+  assert.deepEqual(defaultProps.elzonrisTable.headers, ['', '']);
+  assert.deepEqual(defaultProps.elzonrisTable.rows, [{ cells: ['', ''] }]);
+});
+
 test('ELZONRIS AE Data Table preserves source rows and keeps edited columns aligned', async t => {
   const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
   const { type, category, defaultProps } = componentTypes.find(c => c.type === 'elzonris-table');
@@ -425,7 +470,7 @@ test('ELZONRIS AE Data Table preserves source rows and keeps edited columns alig
   const { generateEmailHTML } = loadLib('email-generator');
   const { cleanHtmlString } = loadLib('html-cleaner');
   assert.equal(category, 'elzonris');
-  const source = defaultProps.elzonrisTable;
+  const source = savedTable();
   assert.deepEqual(source.headers, ['AE', 'Total (N=89), No. (%)']);
   assert.equal(source.rows.length, 29);
   assert.equal(source.rows[6].section, true);
@@ -503,7 +548,8 @@ test('ORSERDU Highlight Box respects cleared, zero and custom gaps in preview an
 });
 
 test('Table range edits preserve styles through export, clearing and column removal', () => {
-  const { DEFAULT_ELZONRIS_TABLE: source, editCells, changeTableColumn, renderElzonrisTable } = loadLib('elzonris-table');
+  const source = savedTable();
+  const { editCells, changeTableColumn, renderElzonrisTable } = loadLib('elzonris-table');
   const a = { r: 1, c: 1 }, b = { r: 0, c: 1 };
   const styled = editCells(source, a, b, { bold: true, italic: true, ink: '#012345', fill: '#ffffff', align: 'right' });
   const edited = editCells(styled, a, a, '<edited>');
@@ -524,7 +570,8 @@ test('Table range edits preserve styles through export, clearing and column remo
 });
 
 test('ELZONRIS word formatting overlaps, follows edits and survives saved email export', () => {
-  const { DEFAULT_ELZONRIS_TABLE: table, editCells, formatRuns, renderElzonrisTable } = loadLib('elzonris-table');
+  const table = savedTable();
+  const { editCells, formatRuns, renderElzonrisTable } = loadLib('elzonris-table');
   const pos = { r: 3, c: 0 };
   const bold = formatRuns([], 0, 16, { bold: true });
   const runs = formatRuns(bold, 7, 16, { italic: true, ink: '#123456', fill: '#abcdef' });
