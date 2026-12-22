@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { commitBuilderField, handleBuilderSave } from "@/lib/builder-save-shortcut";
 import { handleBuilderDelete } from "@/lib/builder-delete-shortcut";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -586,6 +587,7 @@ function replaceImagesInComponents(components: any[]): any[] {
 
 
   const handleSaveComponentChanges = async () => {
+    const { currentTemplate } = useEmailBuilderStore.getState();
     if (!currentTemplate) return false;
 
     const {
@@ -797,18 +799,39 @@ if (activeSelectedId) {
     (optionMode === "three" || optionMode === "two") && optionSubMode === "header-only" && activeOption !== 1;
 
   const deleteTargetId = selectedComponentData?.id;
-  const deleteDisabled = loading || previewMode || openPreview || isHeaderOnlyLocked ||
+  const shortcutsBlocked = loading || previewMode || openPreview ||
     saveTemplateDialog || unsavedDialog || modeDialogOpen || copyToDialogOpen || versionDialogOpen;
 
   useEffect(() => {
-    if (deleteDisabled || (!deleteTargetId && !batchSelection.length)) return;
+    if (shortcutsBlocked || isHeaderOnlyLocked || (!deleteTargetId && !batchSelection.length)) return;
     const onDelete = (event: KeyboardEvent) => handleBuilderDelete(event, () => {
       if (batchSelection.length) editBatch("delete");
       else if (deleteTargetId) deleteComponent(deleteTargetId);
     });
     window.addEventListener("keydown", onDelete);
     return () => window.removeEventListener("keydown", onDelete);
-  }, [deleteDisabled, deleteTargetId, batchSelection, editBatch, deleteComponent]);
+  }, [shortcutsBlocked, isHeaderOnlyLocked, deleteTargetId, batchSelection, editBatch, deleteComponent]);
+
+  useEffect(() => {
+    const onSave = (event: KeyboardEvent) => handleBuilderSave(event,
+      shortcutsBlocked || useEmailBuilderStore.getState().saving || renameInProgress.current,
+      async () => {
+        if (isRenaming) {
+          await commitRename();
+        } else {
+          commitBuilderField();
+        }
+        const editor = useEmailBuilderStore.getState();
+        if (editor.saving || editor.loading) return;
+        if (!editor.currentTemplate || editor.isNewTemplate || editor.isWorkingCopy) {
+          setSaveTemplateDialog(true);
+        } else if (editor.hasComponentChanges) {
+          await handleSaveComponentChanges();
+        }
+      });
+    window.addEventListener("keydown", onSave);
+    return () => window.removeEventListener("keydown", onSave);
+  });
 
   if (loading) {
     return (
@@ -999,12 +1022,14 @@ if (activeSelectedId) {
 
             {canSaveComponentChanges && (
               <Button variant="outline" size="sm" onClick={() => handleSaveComponentChanges()} disabled={saving}
+                aria-keyshortcuts="Control+s Meta+s" title="Save draft (Ctrl+S or ⌘S)"
                 className="h-7 px-2.5 text-xs rounded-md border-gray-300 flex items-center gap-1.5">
                 {saving ? <><div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-600" />Saving…</> : <><Save className="w-3 h-3" />Save Draft</>}
               </Button>
             )}
 
             {(!currentTemplate || isNewTemplate || isWorkingCopy) && <Button size="sm"
+              aria-keyshortcuts="Control+s Meta+s" title="Save (Ctrl+S or ⌘S)"
               variant={needsTemplateSave ? "default" : "outline"}
               onClick={() => setSaveTemplateDialog(true)}
               className={`h-7 px-2.5 text-xs rounded-md flex items-center gap-1.5 ${
