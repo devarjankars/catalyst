@@ -1,5 +1,6 @@
 "use server"
 
+import { headingParts, type ItalicRange } from './heading-italics';
 import { colorParts, type CopyColors, type ColorRange } from './variable-colors';
 import { variableOptionLabel } from './variable-option-label';
 import { Document, Page, View, Text, StyleSheet, Image, Font, pdf } from '@react-pdf/renderer'
@@ -225,7 +226,13 @@ function coloredText(value: string, ranges?: ColorRange[]) {
     ? <Text key={i} style={{ color: part.color }}>{part.text}</Text> : part.text)
 }
 
+function headingText(text: string, ranges?: ItalicRange[]) {
+  return headingParts(text, ranges).map((part, i) => part.italic
+    ? <Text key={i} style={{ fontStyle: 'italic' }}>{part.text}</Text> : part.text)
+}
+
 interface VariableSection extends CopyColors {
+  headingItalics?: ItalicRange[]
   heading: string
   options: string[] | Array<CopyColors & { fromEmail: string; friendlyNames: string[] }>
   structure: 'normal' | 'table' | 'third-party-placeholder'
@@ -258,7 +265,7 @@ function HeaderDetails({ details }: { details: HeaderDetail[] }) {
   )
 }
 
-function VariableCopySection({ data, emailName, headingColor, projectTitleColor, fontColor }: { data: VariableSection[]; emailName: string; headingColor?: string; projectTitleColor?: string; fontColor?: string }) {
+function VariableCopySection({ data, emailName, headingColor, projectTitleColor, fontColor, titleItalics }: { data: VariableSection[]; emailName: string; headingColor?: string; projectTitleColor?: string; fontColor?: string; titleItalics?: ItalicRange[] }) {
   const accent = headingColor || '#FF66CC'
 
   const renderNormalSection = (section: VariableSection) => {
@@ -267,7 +274,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
     return (
       <View key={section.heading} style={{ marginBottom: 16 }}>
         {section.structure !== 'third-party-placeholder' && (
-          <Text style={{ ...styles.heading, color: accent }}>{section.heading}</Text>
+          <Text style={{ ...styles.heading, color: accent }}>{headingText(section.heading, section.headingItalics)}</Text>
         )}
         {options.map((opt, index) => ({ opt, index })).filter(({ opt }) => opt.trim()).map(({ opt, index }, i) => (
           <Text key={i} style={fontColor ? [styles.normalText, { color: fontColor }] : styles.normalText}>
@@ -283,6 +290,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
     const options = section.options as Array<CopyColors & { fromEmail: string; friendlyNames: string[] }>
     return (
       <View key={section.heading} style={styles.table}>
+        {!!section.headingItalics?.length && <Text style={{ ...styles.heading, color: accent }}>{headingText(section.heading, section.headingItalics)}</Text>}
         <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9' }}>
           <View style={[styles.tableHeader, { width: '50%' }]}><Text>Friendly From Name</Text></View>
           <View style={[styles.tableHeader, { width: '50%' }]}><Text>From email address</Text></View>
@@ -326,6 +334,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
     if (options.length === 0) return null
     return (
       <View key={section.heading} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {!!section.headingItalics?.length && <Text style={{ ...styles.heading, color: accent }}>{headingText(section.heading, section.headingItalics)}</Text>}
         {options.map((op, idx) => (
           <View key={idx} style={styles.thirdPartyRow}>
             <Image src="/sqr_bracket_left.png" style={styles.bracketImage} />
@@ -339,7 +348,7 @@ function VariableCopySection({ data, emailName, headingColor, projectTitleColor,
 
   return (
     <View style={styles.page}>
-      <Text style={[styles.title, { color: projectTitleColor || '#006937', marginBottom: 16 }]}>{emailName}</Text>
+      <Text style={[styles.title, { color: projectTitleColor || '#006937', marginBottom: 16 }]}>{headingText(emailName, titleItalics)}</Text>
       <Text style={{ ...styles.heading, color: accent, marginBottom: 18 }}>
         Variable Copy
       </Text>
@@ -449,7 +458,7 @@ export async function generateCombinedPdfReactPdf(params: {
   desktopImagesBase64?: string[];
   mobileImageBase64?:   string;
   mobileImagesBase64?:  string[];
-  variableCopyData?: { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string }
+  variableCopyData?: { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string; titleItalics?: ItalicRange[] }
   altNameData?: { data: { images: AltNameImage[]; headingColor?: string } | AltNameImage[]; emailName?: string }
   emailName: string
   desktopWidthOverride?: string
@@ -497,6 +506,7 @@ export async function generateCombinedPdfReactPdf(params: {
           <VariableCopySection
             data={params.variableCopyData.data}
             emailName={params.variableCopyData.emailname}
+            titleItalics={params.variableCopyData.titleItalics}
             headingColor={params.variableCopyData.headingColor}
             projectTitleColor={params.variableCopyData.projectTitleColor}
             fontColor={params.variableCopyData.fontColor}

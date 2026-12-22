@@ -364,3 +364,23 @@ test('Image + Text keeps colored bullets, rich text and alignment in email and V
     }
   }
 });
+
+test('Variable Copy italics survive edits, partial reset, saving and PDF rendering', () => {
+  const { editItalics, toggleItalics, headingParts } = loadLib('heading-italics');
+  const { buildVariableCopyHtml } = loadLib('vsb-pdf-export');
+  const original = 'One Two Three';
+  const selected = toggleItalics(original, [], 4, 7);
+  const edited = 'Intro One Two Three';
+  const shifted = editItalics(original, edited, selected, 6);
+  assert.deepEqual(shifted, [{ start: 10, end: 13 }]);
+  assert.deepEqual(toggleItalics(edited, shifted, 10, 13), []);
+  assert.deepEqual(headingParts(original, toggleItalics(original, selected, 5, 6))
+    .filter(part => part.italic).map(part => part.text), ['T', 'o']);
+  const sections = ['normal', 'table', 'third-party-placeholder'].map(structure => ({
+    heading: original, headingItalics: selected, structure, options: structure === 'table' ? [] : ['Copy'],
+  }));
+  const html = buildVariableCopyHtml(JSON.parse(JSON.stringify(sections)), edited + ' <tag>', undefined, undefined, undefined, shifted);
+  assert.equal(html.split('One <i style="font-style:italic">Two</i> Three').length - 1, 4);
+  assert.ok(html.includes('Three &lt;tag&gt;'));
+  assert.ok(!html.includes('<tag>'));
+});

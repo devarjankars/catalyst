@@ -1,3 +1,4 @@
+import type { ItalicRange } from '@/lib/heading-italics';
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { firebaseService } from '@/services/firebase-service'
@@ -28,6 +29,7 @@ export interface VSBData {
   projectTitleColor?: string;
   variableCopyFontColor?: string;
   variableCopyTitle?: string;
+  variableCopyTitleItalics?: ItalicRange[];
   altNamePage: { images: AltnamePage[], headingColor?: string };
   headerDetails?: HeaderDetail[];
   desktopView?: any[];

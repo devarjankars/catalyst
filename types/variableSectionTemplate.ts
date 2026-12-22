@@ -1,3 +1,4 @@
+import type { ItalicRange } from '@/lib/heading-italics';
 import type { CopyColors } from '@/lib/variable-colors';
 
 const sfmc: VariableSection[] = [
@@ -149,6 +150,7 @@ const TPE: VariableSection[] = [
 
 export interface NormalSection extends CopyColors {
   heading: string;
+  headingItalics?: ItalicRange[];
   options: string[];
   structure: "normal";
   listText?: string | null;
@@ -156,6 +158,7 @@ export interface NormalSection extends CopyColors {
 
 export interface TableSection {
   heading: string;
+  headingItalics?: ItalicRange[];
   options: Array<CopyColors & {
     fromEmail: string;
     friendlyNames: string[];
@@ -166,6 +169,7 @@ export interface TableSection {
 
 export interface ThirdPartySection extends CopyColors {
   heading: string;
+  headingItalics?: ItalicRange[];
   options: string[];
   structure: "third-party-placeholder";
   listText?: null;

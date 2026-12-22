@@ -89,6 +89,9 @@ export async function generateVSBPdfClientSide(params: {
           section.variableCopyData?.data ?? [],
           section.variableCopyData?.emailname ?? params.emailName,
           section.variableCopyData?.headingColor,
+          section.variableCopyData?.projectTitleColor,
+          section.variableCopyData?.fontColor,
+          section.variableCopyData?.titleItalics,
         ),
         width: 600,
       }];

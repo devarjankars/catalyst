@@ -1,5 +1,7 @@
 "use client"
 
+import type { ItalicRange } from '@/lib/heading-italics';
+import { HeadingInput } from './HeadingInput';
 import { variableOptionLabel } from '@/lib/variable-option-label';
 import { CopyInput, CopySelection, type CopySelectionValue } from './CopyInput';
 import { removeColorField } from '@/lib/variable-colors';
@@ -29,7 +31,9 @@ interface Props {
   onFontColorChange?: (color: string) => void;
   projectTitleColor?: string;
   displayTitle?: string;
-  onDisplayTitleChange?: (title: string) => void;
+  titleItalics?: ItalicRange[];
+  fallbackTitle?: string;
+  onDisplayTitleChange?: (title: string, ranges: ItalicRange[]) => void;
   onProjectTitleColorChange?: (color: string) => void;
   onChange: (data: Section[]) => void;
 }
@@ -43,20 +47,16 @@ const HeadingRow: React.FC<{
   heading: string;
   mandatory: boolean;
   color?: string;
-  onChange: (v: string) => void;
+  ranges?: ItalicRange[];
+  onChange: (v: string, ranges: ItalicRange[]) => void;
   onRemove: () => void;
-}> = ({ heading, mandatory, color, onChange, onRemove }) => (
+}> = ({ heading, mandatory, color, ranges, onChange, onRemove }) => (
   <div className="flex items-center mb-4 gap-2">
     <label className={`text-sm font-semibold w-24 shrink-0 flex items-center gap-0.5 ${color ?? 'text-gray-600'}`}>
       Heading
       {mandatory && <span className="text-red-500 font-bold ml-0.5" title="Required field">*</span>}
     </label>
-    <Input
-      value={heading}
-      onChange={(e) => onChange(e.target.value)}
-      className="flex-1 bg-white"
-      placeholder="Section heading"
-    />
+    <HeadingInput label="Section heading" value={heading} ranges={ranges} onEdit={onChange} />
     <Button
       variant="ghost"
       size="icon"
@@ -145,9 +145,9 @@ const NormalSectionRenderer: React.FC<{
       )}
 
       <HeadingRow
-        heading={section.heading}
+        heading={section.heading} ranges={section.headingItalics}
         mandatory={mandatory}
-        onChange={(v) => onUpdate({ ...section, heading: v })}
+        onChange={(heading, headingItalics) => onUpdate({ ...section, heading, headingItalics })}
         onRemove={onRemove}
       />
 
@@ -272,9 +272,9 @@ const TableSectionRenderer: React.FC<{
   return (
     <div className="border rounded-lg p-4 relative bg-gray-50">
       <HeadingRow
-        heading={section.heading}
+        heading={section.heading} ranges={section.headingItalics}
         mandatory={mandatory}
-        onChange={(v) => onUpdate({ ...section, heading: v })}
+        onChange={(heading, headingItalics) => onUpdate({ ...section, heading, headingItalics })}
         onRemove={onRemove}
       />
       <div className="ml-4">
@@ -300,10 +300,10 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
   return (
     <div className="border rounded-lg p-4 relative bg-amber-50 border-amber-200">
       <HeadingRow
-        heading={section.heading}
+        heading={section.heading} ranges={section.headingItalics}
         mandatory={mandatory}
         color="text-amber-700"
-        onChange={(v) => onUpdate({ ...section, heading: v })}
+        onChange={(heading, headingItalics) => onUpdate({ ...section, heading, headingItalics })}
         onRemove={onRemove}
       />
       <div className="flex items-center gap-2 mb-3 ml-4">
@@ -324,7 +324,7 @@ const ThirdPartyPlaceholderRenderer: React.FC<{
 };
 
 // ─── Main component ────────────────────────────────────────────────────────────
-const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, fontColor, onFontColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, onDisplayTitleChange, onChange }) => {
+const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, fontColor, onFontColorChange, projectTitleColor, onProjectTitleColorChange, displayTitle, titleItalics, fallbackTitle, onDisplayTitleChange, onChange }) => {
   const [selection, setSelection] = useState<CopySelectionValue>(null);
   const variableCopy: Section[] = Array.isArray(data) ? data : [];
 
@@ -422,11 +422,12 @@ const VariableCopySection: React.FC<Props> = ({ data, color, onColorChange, font
         </div>
       </div>
 
-      <label className="mb-4 block text-sm font-medium text-gray-700">
+      <div className="mb-4 text-sm font-medium text-gray-700">
         Variable Copy heading
-        <Input className="mt-1" value={displayTitle ?? ""} placeholder="Use the emailer name"
-          onChange={event => onDisplayTitleChange?.(event.currentTarget.value)} />
-      </label>
+        <HeadingInput label="Variable Copy heading" value={displayTitle ?? ""} fallback={fallbackTitle}
+          ranges={titleItalics} onEdit={(text, ranges) => onDisplayTitleChange?.(text, ranges)} />
+        <p className="mt-1 text-xs text-gray-500">Select words in a heading and press Ctrl+I or ⌘I to toggle italics.</p>
+      </div>
 
       <p className="mb-3 text-xs text-gray-500">Select text in a copy field to change just its color.</p>
       {/* Sections */}

@@ -1,6 +1,7 @@
 "use server"
 
 import { generateCombinedPdfReactPdf, mergePdfBuffers } from '../lib/pdf-export-react-pdf';
+import type { ItalicRange } from '@/lib/heading-italics';
 import type { VariableSection } from '@/types/variableSectionTemplate';
 
 export async function handlePdfAction(html: string, viewMode: 'desktop' | 'mobile', customWidth?: string, emailName?: string) {
@@ -10,7 +11,7 @@ export async function handlePdfAction(html: string, viewMode: 'desktop' | 'mobil
     emailHtmlDesktop?: string;
     emailHtmlMobile?: string;
     emailHtmlsMobile?: string[];
-    variableCopyData?: { data: any; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string };
+    variableCopyData?: { data: any; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string; titleItalics?: ItalicRange[] };
     altNameData?: any;
     emailName: string;
     desktopWidthOverride?: string;
@@ -68,7 +69,7 @@ export async function generateCombinedPdfAction(params: {
   emailHtmlMobile?:     string;
   emailHtmlsMobile?:    string[];
   // Always used
-  variableCopyData?:    { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string };
+  variableCopyData?:    { data: VariableSection[]; emailname: string; headingColor?: string; projectTitleColor?: string; fontColor?: string; titleItalics?: ItalicRange[] };
   altNameData?:         { data: { images: Array<{ name: string; value: string }>; headingColor?: string } | Array<{ name: string; value: string }>; emailName?: string };
   emailName:            string;
   desktopWidthOverride?: string;
@@ -85,6 +86,7 @@ export async function generateCombinedPdfAction(params: {
         emailname: params.variableCopyData.emailname,
         headingColor: params.variableCopyData.headingColor,
         fontColor: params.variableCopyData.fontColor,
+        titleItalics: params.variableCopyData.titleItalics,
         projectTitleColor: params.variableCopyData.projectTitleColor,
       } : undefined,
       altNameData: params.altNameData ? {

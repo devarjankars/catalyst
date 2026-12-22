@@ -1,3 +1,5 @@
+import type { ItalicRange } from '@/lib/heading-italics';
+import { headingCopy } from './HeadingInput';
 import { coloredCopy } from './CopyInput';
 import { variableOptionLabel } from '@/lib/variable-option-label';
 import React from 'react';
@@ -136,13 +138,14 @@ const ThirdPartyView = ({ section }: { section: ThirdPartySection }) => {
 // ─── Main component ────────────────────────────────────────────────────────────
 
 const VariablePagePdfView = ({
-  emailname,
+  emailname, titleItalics,
   data,
   headingColor,
   fontColor,
   projectTitleColor,
 }: {
   emailname: string;
+  titleItalics?: ItalicRange[];
   data: Section[];
   headingColor?: string;
   fontColor?: string;
@@ -152,7 +155,7 @@ const VariablePagePdfView = ({
 
   return (
     <div className="w-full max-w-[600px] bg-white p-4">
-      <h1 className="text-[13px] font-bold mb-4" style={{ color: projectTitleColor || '#006937' }}>{emailname}</h1>
+      <h1 className="text-[13px] font-bold mb-4" style={{ color: projectTitleColor || '#006937' }}>{headingCopy(emailname, titleItalics)}</h1>
       <h2 className="text-[11px] font-bold mb-[18px]" style={{ color: accent }}>
         Variable Copy
       </h2>
@@ -160,8 +163,8 @@ const VariablePagePdfView = ({
       {data?.map((section, index) => (
         <div key={index} className="mb-4" style={{ color: fontColor || "#111827", "--variable-copy-font": fontColor } as React.CSSProperties}>
           {/* Section heading */}
-         {section.structure === "third-party-placeholder" ? null :<h2 className="text-[11px] font-bold mb-1" style={{ color: accent }}>
-            {section.heading}
+         {section.structure === "third-party-placeholder" && !section.headingItalics?.length ? null :<h2 className="text-[11px] font-bold mb-1" style={{ color: accent }}>
+            {headingCopy(section.heading, section.headingItalics)}
           </h2>}
 
           {/* Structure-aware content */}

@@ -1,3 +1,4 @@
+import { headingParts, type ItalicRange } from './heading-italics';
 import { colorParts, type ColorRange } from './variable-colors';
 ﻿import { variableOptionLabel } from './variable-option-label';
 import { getSenderRowSeparator } from "./sender-table-layout";
@@ -50,7 +51,7 @@ export async function exportVsbPdf(pages: VsbPdfPageSpec[], fileName: string): P
   URL.revokeObjectURL(url);
 }
 
-export function buildVariableCopyHtml(data: any, emailName: string, headingColor?: string, projectTitleColor?: string, fontColor?: string): string {
+export function buildVariableCopyHtml(data: any, emailName: string, headingColor?: string, projectTitleColor?: string, fontColor?: string, titleItalics?: ItalicRange[]): string {
   const customInk = fontColor && /^#[0-9a-f]{6}$/i.test(fontColor) ? fontColor : undefined;
   const ink = customInk || '#111827';
   const accent = headingColor || '#FF66CC';
@@ -69,6 +70,11 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
   // Escape a string for safe use inside an HTML attribute value.
   const escAttr = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  const headingHtml = (text: string, ranges?: ItalicRange[]) =>
+    headingParts(text || '', ranges).map(part => part.italic
+      ? `<i style="font-style:italic">${escAttr(part.text)}</i>`
+      : escAttr(part.text)).join('');
 
   const copyHtml = (text: string, ranges?: ColorRange[]) =>
     colorParts(text, ranges).map(part => part.color
@@ -97,7 +103,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
       if (validOptions.length === 0) {
         return `
         <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
-          <div style="font-size:12px;font-weight:bold;margin-bottom:8px;color:${accent};">${section.heading}</div>
+          <div style="font-size:12px;font-weight:bold;margin-bottom:8px;color:${accent};">${headingHtml(section.heading, section.headingItalics)}</div>
           <div style="font-size:12px;color:#9ca3af;font-style:italic;">No images uploaded yet.</div>
         </div>`;
       }
@@ -115,7 +121,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
 
       return `
       <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
-        <div style="font-size:12px;font-weight:bold;margin-bottom:8px;color:${accent};">${section.heading}</div>
+        <div style="font-size:12px;font-weight:bold;margin-bottom:8px;color:${accent};">${headingHtml(section.heading, section.headingItalics)}</div>
         <div class="pdf-variable-header-images" style="display:flex;flex-direction:column;width:100%;gap:12px;box-sizing:border-box;">${items}</div>
       </div>`;
     }
@@ -124,7 +130,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     // Special case: single-option preheader — show as "Preheader: text" with no heading
     const isPreheaderSection = typeof section.heading === 'string' &&
       section.heading.trim().toLowerCase().includes('preheader');
-    if (isPreheaderSection && options.length === 1) {
+    if (isPreheaderSection && options.length === 1 && !section.headingItalics?.length) {
       const rawValue = typeof options[0] === 'string' ? options[0] : JSON.stringify(options[0]);
       return `
       <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
@@ -137,7 +143,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     return `
       <div style="box-sizing:border-box;width:100%;padding:0;margin:0 0 16px;">
         ${section.structure !== 'third-party-placeholder'
-          ? `<div style="font-size:12px;font-weight:bold;margin-bottom:4px;color:${accent};">${section.heading}</div>`
+          ? `<div style="font-size:12px;font-weight:bold;margin-bottom:4px;color:${accent};">${headingHtml(section.heading, section.headingItalics)}</div>`
           : ''}
         ${options.map((opt: any, index: number) => ({ opt, index })).filter(({ opt }: any) => typeof opt !== 'string' || opt.trim() !== '').map(({ opt, index }: any, i: number) => {
           const rawValue = copyHtml(typeof opt === 'string' ? opt : JSON.stringify(opt, null, 2), section.textColors?.[index]);
@@ -154,7 +160,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     const rows = Array.isArray(section.options) ? section.options : [];
     return `
     <div style="width:100%;box-sizing:border-box;margin:0 0 16px;">
-      <div style="font-size:12px;font-weight:bold;margin:0 0 12px;color:${accent};">${section.heading}</div>
+      <div style="font-size:12px;font-weight:bold;margin:0 0 12px;color:${accent};">${headingHtml(section.heading, section.headingItalics)}</div>
       <table class="pdf-friendly-from-table" style="color:${ink};width:100%;table-layout:fixed;border-collapse:collapse;border:1px solid #d1d5db;box-sizing:border-box;">
         <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
         <thead>
@@ -194,6 +200,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
     if (!Array.isArray(section.options) || !section.options.length) return '';
     return `
       <div style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">
+        ${section.headingItalics?.length ? `<div style="font-size:12px;font-weight:bold;color:${accent};">${headingHtml(section.heading, section.headingItalics)}</div>` : ''}
         ${section.options.map((option: string, index: number) => `
           <div style="display:flex;align-items:center;gap:8px;color:${customInk || '#FF66CC'};font-weight:bold;">
             <span>[</span>
@@ -207,7 +214,7 @@ export function buildVariableCopyHtml(data: any, emailName: string, headingColor
 
   return `
     <div style="box-sizing:border-box;width:100%;max-width:100%;padding:32px;margin:0 auto;background:#fff;font-family:Arial, Helvetica, sans-serif;">
-      <div style="font-size:13px;color:${titleColor};font-weight:bold;margin:0 0 16px;">${emailName.replace(/[&<>]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[character] ?? character)}</div>
+      <div style="font-size:13px;color:${titleColor};font-weight:bold;margin:0 0 16px;">${headingHtml(emailName, titleItalics)}</div>
       <div style="font-size:12px;font-weight:bold;margin:0 0 18px;color:${accent};">Variable Copy</div>
       ${(data || []).map((section: any) => {
         if (section.structure === 'table') return renderTableSection(section);
