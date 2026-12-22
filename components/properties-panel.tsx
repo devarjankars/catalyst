@@ -1007,60 +1007,65 @@ function ElzonrisTableProperties({ component, onUpdate }: {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Label>Columns ({headers.length})</Label>
-        <Button size="sm" variant="outline" onClick={() => update(changeTableColumn(table))}>+ Add column</Button>
-      </div>
-      <div className="space-y-2">
-        {headers.map((header, column) => (
-          <div key={column} className="flex items-center gap-1">
-            <Input aria-label={`Column ${column + 1} heading`} value={header} placeholder={`Column ${column + 1}`}
-              onChange={e => update({ headers: headers.map((value, i) => i === column ? e.target.value : value) })} />
-            <Button size="icon" variant="ghost" disabled={headers.length === 1}
-              aria-label={`Delete column ${column + 1}`} onClick={() => {
-                if (window.confirm(`Delete column ${column + 1} and its values in all rows?`)) update(changeTableColumn(table, column));
-              }}>×</Button>
-          </div>
-        ))}
-        <p className="text-xs text-slate-500">The first column labels each row. After three data columns, the table continues below with the labels repeated.</p>
-      </div>
-      <div className="space-y-2 border-t pt-3">
+      <p className="text-xs text-slate-600">Click a cell and type, or double-click to edit. Drag or Shift-click to select a range. Delete clears values.</p>
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Manage rows and columns</summary>
         <div className="flex items-center justify-between">
-          <Label htmlFor="ae-row">Row {index + 1} of {rows.length}</Label>
-          <Button variant="outline" size="sm" onClick={() => insert(rows.length)}>+ Add row</Button>
+          <Label>Columns ({headers.length})</Label>
+          <Button size="sm" variant="outline" onClick={() => update(changeTableColumn(table))}>+ Add column</Button>
         </div>
-        <div className="flex items-center gap-1">
-          <Button size="icon" variant="outline" aria-label="Previous row" disabled={index <= 0} onClick={() => setSelected(index - 1)}>‹</Button>
-          <select id="ae-row" className="min-w-0 flex-1 rounded border bg-white" value={index}
-            onChange={e => setSelected(Number(e.target.value))}>
-            {rows.map((item, i) => <option key={i} value={i}>{i + 1}. {item.cells[0] || "New row"}</option>)}
-          </select>
-          <Button size="icon" variant="outline" aria-label="Next row" disabled={index >= rows.length - 1} onClick={() => setSelected(index + 1)}>›</Button>
-        </div>
-        {row && <>
+        <div className="space-y-2">
           {headers.map((header, column) => (
-            <label key={column} className="block break-words text-xs font-medium">
-              {header || `Column ${column + 1}`}
-              <textarea className="mt-1 block w-full rounded border p-2 text-sm" rows={column ? 1 : 2}
-                value={row.cells[column] ?? ""}
-                onChange={e => editRow({ cells: headers.map((_, i) => i === column ? e.target.value : row.cells[i] ?? "") })} />
-            </label>
+            <div key={column} className="flex items-center gap-1">
+              <Input aria-label={`Column ${column + 1} heading`} value={header} placeholder={`Column ${column + 1}`}
+                onChange={e => update({ headers: headers.map((value, i) => i === column ? e.target.value : value) })} />
+              <Button size="icon" variant="ghost" disabled={headers.length === 1}
+                aria-label={`Delete column ${column + 1}`} onClick={() => {
+                  if (window.confirm(`Delete column ${column + 1} and its values in all rows?`)) update(changeTableColumn(table, column));
+                }}>×</Button>
+            </div>
           ))}
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!row.bold}
-            onChange={e => editRow({ bold: e.target.checked })} />Bold row label</label>
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!row.section}
-            onChange={e => editRow({ section: e.target.checked })} />Hide lines on this row</label>
-          <div className="flex justify-between">
-            <Button size="sm" variant="outline" onClick={() => insert(index + 1)}>Insert below</Button>
-            <Button size="sm" variant="ghost" className="text-red-600" disabled={rows.length === 1}
-              onClick={() => {
-                if (!window.confirm(`Delete row ${index + 1}?`)) return;
-                update({ rows: rows.filter((_, i) => i !== index) });
-                setSelected(Math.min(index, rows.length - 2));
-              }}>Delete row</Button>
+          <p className="text-xs text-slate-500">The first column labels each row. After three data columns, the table continues below with the labels repeated.</p>
+        </div>
+        <div className="space-y-2 border-t pt-3">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="ae-row">Row {index + 1} of {rows.length}</Label>
+            <Button variant="outline" size="sm" onClick={() => insert(rows.length)}>+ Add row</Button>
           </div>
-        </>}
-      </div>
+          <div className="flex items-center gap-1">
+            <Button size="icon" variant="outline" aria-label="Previous row" disabled={index <= 0} onClick={() => setSelected(index - 1)}>‹</Button>
+            <select id="ae-row" className="min-w-0 flex-1 rounded border bg-white" value={index}
+              onChange={e => setSelected(Number(e.target.value))}>
+              {rows.map((item, i) => <option key={i} value={i}>{i + 1}. {item.cells[0] || "New row"}</option>)}
+            </select>
+            <Button size="icon" variant="outline" aria-label="Next row" disabled={index >= rows.length - 1} onClick={() => setSelected(index + 1)}>›</Button>
+          </div>
+          {row && <>
+            {headers.map((header, column) => (
+              <label key={column} className="block break-words text-xs font-medium">
+                {header || `Column ${column + 1}`}
+                <textarea className="mt-1 block w-full rounded border p-2 text-sm" rows={column ? 1 : 2}
+                  value={row.cells[column] ?? ""}
+                  onChange={e => editRow({ cells: headers.map((_, i) => i === column ? e.target.value : row.cells[i] ?? "") })} />
+              </label>
+            ))}
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!row.bold}
+              onChange={e => editRow({ bold: e.target.checked })} />Bold row label</label>
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!row.section}
+              onChange={e => editRow({ section: e.target.checked })} />Hide lines on this row</label>
+            <div className="flex justify-between">
+              <Button size="sm" variant="outline" onClick={() => insert(index + 1)}>Insert below</Button>
+              <Button size="sm" variant="ghost" className="text-red-600" disabled={rows.length === 1}
+                onClick={() => {
+                  if (!window.confirm(`Delete row ${index + 1}?`)) return;
+                  update({ rows: rows.filter((_, i) => i !== index) });
+                  setSelected(Math.min(index, rows.length - 2));
+                }}>Delete row</Button>
+            </div>
+          </>}
+        </div>
+      </details>
+      <Label>Table colors</Label>
       <div className="space-y-2 border-t pt-3">
         {colors.map(([key, label]) => <div key={key}>
           <Label>{label}</Label>
@@ -2703,7 +2708,7 @@ export function PropertiesPanel({
         );
             
       case "elzonris-table":
-        return <ElzonrisTableProperties key={component.id} component={component} onUpdate={onUpdateComponent} />;
+        return <><div ref={formattingRef} /><ElzonrisTableProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
 
       case "elzonris-highlight-box":
       case "orserdu-highlight-box":

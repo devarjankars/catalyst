@@ -501,3 +501,24 @@ test('ORSERDU Highlight Box respects cleared, zero and custom gaps in preview an
     }
   }
 });
+
+test('Table range edits preserve styles through export, clearing and column removal', () => {
+  const { DEFAULT_ELZONRIS_TABLE: source, editCells, changeTableColumn, renderElzonrisTable } = loadLib('elzonris-table');
+  const a = { r: 1, c: 1 }, b = { r: 0, c: 1 };
+  const styled = editCells(source, a, b, { bold: true, italic: true, ink: '#012345', fill: '#ffffff', align: 'right' });
+  const edited = editCells(styled, a, a, '<edited>');
+  const component = { type: 'elzonris-table', elzonrisTable: edited };
+  for (const html of [renderElzonrisTable(component), loadLib('email-generator').generateEmailHTML([component], '', 'desktop')]) {
+    assert.match(html, /ae-ffffff-012345[^>]*font-weight:700;text-align:right;font-style:italic;[^>]*>&lt;edited&gt;/);
+    assert.doesNotMatch(html, /data-cell=/);
+  }
+  const cleared = changeTableColumn(editCells(edited, a, b, ''), 0);
+  assert.equal(cleared.headerStyles[0].bold, true);
+  assert.equal(cleared.rows[0].styles[0].italic, true);
+  assert.deepEqual(cleared.rows[0].cells, ['']);
+  assert.equal(cleared.rows[1].cells[0], source.rows[1].cells[1]);
+  const reset = editCells(edited, a, a, null);
+  assert.equal(reset.rows[0].styles[1], undefined);
+  assert.equal(reset.rows[0].cells[1], '<edited>');
+  assert.equal(source.rows[0].cells[1], '6 (7)');
+});

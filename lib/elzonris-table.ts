@@ -2,13 +2,25 @@ import type { EmailComponent } from "@/types/email-builder";
 import { normalizeHighlightInk } from "./email-dark-mode";
 import { escapeHtmlText } from "./escape-html-text";
 
+export interface CellStyle {
+  bold?: boolean;
+  italic?: boolean;
+  ink?: string;
+  fill?: string;
+  align?: "left" | "center" | "right";
+}
+
+type Styles = Record<number, CellStyle>;
+
 export interface TableRow {
+  styles?: Styles;
   cells: string[];
   bold?: boolean;
   section?: boolean;
 }
 
 export interface ElzonrisTable {
+  headerStyles?: Styles;
   headers: string[];
   rows: TableRow[];
   headerText: string;
@@ -60,20 +72,44 @@ export const DEFAULT_ELZONRIS_TABLE: ElzonrisTable = {
   ],
 };
 
+export type Cell = { r: number; c: number };
+
+export function editCells(table: ElzonrisTable, a: Cell, b: Cell, change: string | CellStyle | null): ElzonrisTable {
+  const edit = (row: TableRow, r: number) => {
+    if (r < Math.min(a.r, b.r) || r > Math.max(a.r, b.r)) return row;
+    const styles = { ...row.styles };
+    const cells = row.cells.map((value, c) => {
+      if (c < Math.min(a.c, b.c) || c > Math.max(a.c, b.c)) return value;
+      if (typeof change === "string") return change;
+      if (change === null) delete styles[c];
+      else styles[c] = { ...styles[c], ...change };
+      return value;
+    });
+    return { ...row, cells, styles };
+  };
+  const header = edit({ cells: table.headers, styles: table.headerStyles }, 0);
+  return { ...table, headers: header.cells, headerStyles: header.styles ?? {},
+    rows: table.rows.map((row, i) => edit(row, i + 1)) };
+}
+
 export function changeTableColumn(table: ElzonrisTable, remove?: number): ElzonrisTable {
   if (remove !== undefined && (table.headers.length <= 1 || remove < 0 || remove >= table.headers.length)) return table;
+  const shift = (styles: Styles = {}) => Object.fromEntries(
+    Object.entries(styles).filter(([c]) => Number(c) !== remove)
+      .map(([c, style]) => [remove !== undefined && Number(c) > remove ? Number(c) - 1 : c, style])
+  );
   const update = (cells: string[]) => remove === undefined
     ? [...cells, ""] : cells.filter((_, index) => index !== remove);
   return {
     ...table,
-    headers: update(table.headers),
-    rows: table.rows.map(row => ({ ...row, cells: update(row.cells) })),
+    headers: update(table.headers), headerStyles: shift(table.headerStyles),
+    rows: table.rows.map(row => ({ ...row, styles: shift(row.styles), cells: update(row.cells) })),
   };
 }
 
-export function renderElzonrisTable(component: EmailComponent, email = false, nested = false) {
+export function renderElzonrisTable(component: EmailComponent, email = false, nested = false, editable = false) {
   const table = component.elzonrisTable ?? DEFAULT_ELZONRIS_TABLE;
-  const color = (key: Exclude<keyof ElzonrisTable, "rows" | "headers">) =>
+  const color = (key: Exclude<keyof ElzonrisTable, "rows" | "headers" | "headerStyles">) =>
     normalizeHighlightInk(table[key] || "") ?? DEFAULT_ELZONRIS_TABLE[key];
   const border = `1px solid ${color("border")}`;
   const size = (value?: string) => value && /^\d+(?:\.\d+)?(?:px|pt|rem|em|%)$/i.test(value) && parseFloat(value) > 0 ? value : "12px";
@@ -93,29 +129,33 @@ export function renderElzonrisTable(component: EmailComponent, email = false, ne
     const labelWidth = [0, 100, 50, 44, 40][columns.length];
     const rowHtml = (row: TableRow, index: number) => {
       const header = index === -1;
-      const fill = color(header ? "headerFill" : index % 2 ? "fill" : "stripe");
-      const ink = color(header ? "headerText" : "text");
+      const rowFill = color(header ? "headerFill" : index % 2 ? "fill" : "stripe");
+      const rowInk = color(header ? "headerText" : "text");
       const cells = columns.map((column, position) => {
         const first = position === 0;
         const tag = header || first ? "th" : "td";
         const scope = header ? ' scope="col"' : first ? ' scope="row"' : "";
         const width = first ? labelWidth : (100 - labelWidth) / (columns.length - 1);
-        const align = first ? "left" : "center";
+        const custom = row.styles?.[column];
+        const fill = normalizeHighlightInk(custom?.fill || "") ?? rowFill;
+        const ink = normalizeHighlightInk(custom?.ink || "") ?? rowInk;
+        const align = custom?.align && ["left", "center", "right"].includes(custom.align) ? custom.align : first ? "left" : "center";
         const edges = row.section ? "" : `border-bottom:${border};${!header && !first ? `border-left:${border};` : ""}`;
         const inset = header ? "2px 0 3px 10px" : first ? "7px 4px 7px 10px" : "7px 2px";
         const text = escapeHtmlText(row.cells[column] ?? "").replace(/\r?\n/g, "<br>");
-        const weight = header || (first && row.bold) ? 700 : 400;
+        const weight = (custom?.bold ?? (header || (first && row.bold))) ? 700 : 400;
         const leading = row.section && line === "12px" ? "14px" : line;
         // Keep essential styles inline for mail clients that remove stylesheets.
         // The header sets the widths for every row in this fixed-layout table.
         const widthAttr = header ? ` width="${width}%"` : "";
         const theme = `ae-${fill.slice(1)}-${ink.slice(1)}`;
-        const style = `color:${ink}!important;background-color:${fill}!important;${edges}padding:${inset};font-family:Arial,sans-serif;font-size:${font};line-height:${leading};font-weight:${weight};text-align:${align};`;
-        return `<${tag}${scope}${widthAttr} valign="middle" bgcolor="${fill}" class="${theme}" style="${style}">${text || "&nbsp;"}</${tag}>`;
+        const style = `color:${ink}!important;background-color:${fill}!important;${edges}padding:${inset};font-family:Arial,sans-serif;font-size:${font};line-height:${leading};font-weight:${weight};text-align:${align};${custom?.italic ? "font-style:italic;" : ""}`;
+        const coords = editable ? ` data-cell="${index + 1}-${column}"` : "";
+        return `<${tag}${coords}${scope}${widthAttr} valign="middle" bgcolor="${fill}" class="${theme}" style="${style}">${text || "&nbsp;"}</${tag}>`;
       });
       return `<tr>${cells.join("")}</tr>`;
     };
-    panels.push(`<table ${attrs} align="center" style="width:100%;max-width:500px;border-collapse:collapse;table-layout:fixed;word-wrap:break-word;overflow-wrap:anywhere;"><thead>${rowHtml({ cells: table.headers }, -1)}</thead><tbody>${table.rows.map(rowHtml).join("")}</tbody></table>`);
+    panels.push(`<table ${attrs} align="center" style="width:100%;max-width:500px;border-collapse:collapse;table-layout:fixed;word-wrap:break-word;overflow-wrap:anywhere;"><thead>${rowHtml({ cells: table.headers, styles: table.headerStyles }, -1)}</thead><tbody>${table.rows.map(rowHtml).join("")}</tbody></table>`);
   }
   const outlook = email && !nested && !padding.includes("%");
   const [top, right = top, , left = right] = padding.split(/\s+/);

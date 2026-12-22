@@ -1147,7 +1147,7 @@ if (activeSelectedId) {
                 if (!event.shiftKey || previewMode || isHeaderOnlyLocked || !(event.target instanceof Element)) return;
                 const root = event.target.closest<HTMLElement>("[data-component-id][data-handler-id]");
                 const id = root?.dataset.componentId;
-                if (!id || (id === selectedComponent && event.target.closest("[contenteditable=true]"))) return;
+                if (!id || (id === selectedComponent && event.target.closest("[contenteditable=true], [data-table-editor]"))) return;
                 const tree = getActiveComponents();
                 const item = findComponentWithParentById(tree, id);
                 if (!item) return;

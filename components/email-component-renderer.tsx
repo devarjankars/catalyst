@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { TableEditor } from "./elzonris-table-editor";
 import { renderElzonrisTable } from "@/lib/elzonris-table";
 import { normalizeHighlightInk, resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { renderElzonrisIsi, serializeElzonrisIsi } from "@/lib/elzonris-isi-spacing";
@@ -632,7 +633,9 @@ export function EmailComponentRenderer({
         );
 
       case "elzonris-table":
-        return <div dangerouslySetInnerHTML={{ __html: renderElzonrisTable(component) }} />;
+        return previewMode || isLockedMode
+          ? <div dangerouslySetInnerHTML={{ __html: renderElzonrisTable(component) }} />
+          : <TableEditor {...{ component, isSelected, onSelect, onUpdate }} />;
 
       case "elzonris-highlight-box":
       case "orserdu-highlight-box":
