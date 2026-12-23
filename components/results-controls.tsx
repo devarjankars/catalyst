@@ -4,14 +4,46 @@ import { useEffect, useState } from "react";
 import type { EmailComponent } from "@/types/email-builder";
 import { DEFAULT_RESULTS, hasResultText, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
 import { ImageUpload } from "./image-upload";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { AlignCenter, AlignLeft, Heading, ListPlus, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 
-export function ResultsControls({ component, onUpdate }: {
+const iconButton = "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-30";
+const addButton = "inline-flex h-7 items-center gap-1 rounded-md bg-slate-100 px-2 font-medium hover:bg-slate-200 disabled:opacity-40";
+
+function ImageWidth({ width, onChange }: { width?: number; onChange: (width: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return <div className="flex items-center gap-1">
+    <label className="flex min-w-0 flex-1 items-center justify-between gap-2">
+      Image width
+      <span className="flex h-7 w-24 items-center gap-1 rounded-md bg-slate-100 px-2 focus-within:ring-1 focus-within:ring-blue-500">
+        <input type="number" aria-label="Image width" min={24} max={160} placeholder="Auto"
+          title="Image width in pixels (24–160)" value={draft ?? (width || "")}
+          className="min-w-0 flex-1 bg-transparent tabular-nums outline-none"
+          onChange={event => setDraft(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape") setDraft(null);
+          }}
+          onBlur={() => {
+            if (draft === null) return;
+            const value = draft ? Math.min(160, Math.max(24, Math.round(Number(draft)))) : 0;
+            if (value !== (width || 0)) onChange(value);
+            setDraft(null);
+          }} />
+        <span className="text-slate-500">px</span>
+      </span>
+    </label>
+    <button type="button" title="Reset to automatic width" aria-label="Reset image width"
+      className={iconButton} onClick={() => onChange(0)}><RotateCcw size={14} /></button>
+  </div>;
+}
+
+export function ResultsControls({ component, onUpdate, formattingRef }: {
+  formattingRef?: React.Ref<HTMLDivElement>;
   component: EmailComponent;
   onUpdate: (changes: Partial<EmailComponent>) => void;
 }) {
   const results = component.results ?? DEFAULT_RESULTS;
+  const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState(0);
   const [bullet, setBullet] = useState(-1);
   const index = Math.min(selected, results.length - 1);
@@ -23,6 +55,7 @@ export function ResultsControls({ component, onUpdate }: {
       const cell = document.activeElement?.closest<HTMLElement>("[data-result-field]");
       if (!cell || cell.closest<HTMLElement>("[data-results-id]")?.dataset.resultsId !== component.id) return;
       const [chart, field] = cell.dataset.resultField!.split(":").map(Number);
+      setEditing(true);
       setSelected(chart);
       setBullet(field - 1);
     }
@@ -31,7 +64,7 @@ export function ResultsControls({ component, onUpdate }: {
     return () => document.removeEventListener("focusin", followEditor);
   }, [component.id]);
 
-  const select = (i: number) => { setSelected(i); setBullet(-1); };
+  const select = (i: number) => { setEditing(false); setSelected(i); setBullet(-1); };
   const edit = (patch: Partial<ResultItem>) => onUpdate({
     results: results.map((entry, i) => i === index ? { ...entry, ...patch } : entry),
   });
@@ -49,48 +82,61 @@ export function ResultsControls({ component, onUpdate }: {
     onUpdate({ results: results.filter((_, i) => i !== index) });
     select(Math.min(index, results.length - 2));
   }
-  return <div className="space-y-3 text-sm">
-    <p className="text-xs text-slate-600">Add a heading or bullet, then type on the canvas. Select words to format them.</p>
-    <div className="flex flex-wrap items-center gap-1">
-      <select className="h-8 rounded border bg-white px-2" aria-label="Active chart" value={index}
-        onChange={e => select(Number(e.target.value))}>
-        {results.map((_, i) => <option key={i} value={i}>Chart {i + 1}</option>)}
+  return <div className="space-y-3 text-xs text-slate-800">
+    <div className="flex items-center gap-1">
+      <select className="mr-1 h-8 min-w-0 flex-1 rounded-md bg-slate-100 px-2 font-semibold" aria-label="Active chart"
+        value={index} onChange={e => select(Number(e.target.value))}>
+        {results.map((_, i) => <option key={i} value={i}>Chart {i + 1} of {results.length}</option>)}
       </select>
-      <Button size="sm" variant="outline" onClick={addChart}>+ Chart</Button>
-      <Button size="sm" variant="ghost" disabled={results.length < 2} onClick={removeChart}>Remove chart</Button>
+      <button type="button" className={iconButton} aria-label="Add chart" title="Add chart" onClick={addChart}>
+        <Plus size={16} />
+      </button>
+      <button type="button" className={iconButton} aria-label="Remove chart" title="Remove chart"
+        disabled={results.length < 2} onClick={removeChart}><Minus size={16} /></button>
     </div>
     {item && <>
-      <div className="flex items-center gap-2">
-        <span>Bullet text</span>
-        {(["left", "center"] as const).map(align => <Button key={align} size="sm"
-          aria-pressed={(item.bulletAlign ?? "left") === align}
-          variant={(item.bulletAlign ?? "left") === align ? "default" : "outline"}
-          onClick={() => edit({ bulletAlign: align })}>{align === "left" ? "Left" : "Center"}</Button>)}
-      </div>
-      <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" disabled={hasResultText(item.title, item.richText)}
-          onClick={() => startField(0)}>+ Heading</Button>
-        <Button size="sm" variant="outline" onClick={() => startField(
-          emptyBullet >= 0 ? emptyBullet + 1 : item.bullets.length + 1
-        )}>+ Bullet</Button>
-        {bullet >= 0 && bullet < item.bullets.length && hasResultText(item.bullets[bullet], item.richText) && <Button size="sm" variant="ghost" onClick={() => {
-          edit(removeResultBullet(item, bullet));
-          setBullet(-1);
-        }}>Remove bullet {bullet + 1}</Button>}
-      </div>
-      <div className="rounded-md bg-slate-50 p-2">
-        <label className="flex items-center gap-2 text-xs">Image width
-          <input className="min-w-0 flex-1" type="range" min="24" max="160" value={item.imageWidth ?? 70}
-            onChange={e => edit({ imageWidth: Number(e.target.value) })} />
-          <span>{item.imageWidth ? item.imageWidth + "px" : "Auto"}</span>
+      <section aria-label="Chart image" key={index} className="space-y-2 border-t border-slate-200 pt-2">
+        <ImageUpload compact currentImage={item.src} onImageUpload={src => edit({ src, alt: "" })} />
+        <label className="flex items-center gap-2">
+          <span className="w-12 shrink-0 text-slate-500">Alt text</span>
+          <input aria-label="Image description" placeholder="Describe image" value={item.alt}
+            className="h-7 min-w-0 flex-1 rounded-md bg-slate-100 px-2 outline-none focus:ring-1 focus:ring-blue-500"
+            onChange={e => edit({ alt: e.target.value })} />
         </label>
-        <details className="mt-2" key={index} open={!item.src || undefined}>
-          <summary className="cursor-pointer text-xs">{item.src ? "Replace image or edit description" : "Add image"}</summary>
-          <ImageUpload currentImage={item.src} onImageUpload={src => edit({ src, alt: "" })} />
-          <label>Image description<Input value={item.alt} onChange={e => edit({ alt: e.target.value })} /></label>
-          <button className="rounded border bg-white p-1" onClick={() => edit({ imageWidth: 0 })}>Auto width</button>
-        </details>
-      </div>
+        <ImageWidth width={item.imageWidth} onChange={imageWidth => edit({ imageWidth })} />
+      </section>
+      <section aria-label="Chart text" className="space-y-2 border-t border-slate-200 pt-3">
+        <div className="flex items-center justify-between">
+          <span className="font-semibold">Bullet alignment</span>
+          <div className="flex rounded-md bg-slate-100 p-0.5">
+            {(["left", "center"] as const).map(align => {
+              const Icon = align === "left" ? AlignLeft : AlignCenter;
+              return <button type="button" key={align} title={`Align ${align}`} aria-label={`Align ${align}`}
+                aria-pressed={(item.bulletAlign ?? "left") === align}
+                className={iconButton + " aria-pressed:bg-white aria-pressed:text-slate-950 aria-pressed:shadow-sm"}
+                onClick={() => edit({ bulletAlign: align })}><Icon size={15} /></button>;
+            })}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <button type="button" className={addButton} disabled={hasResultText(item.title, item.richText)}
+            title="Add heading" aria-label="Add heading" onClick={() => startField(0)}>
+            <Heading size={14} />Heading<Plus size={12} />
+          </button>
+          <button type="button" className={addButton} title="Add bullet" aria-label="Add bullet"
+            onClick={() => startField(emptyBullet >= 0 ? emptyBullet + 1 : item.bullets.length + 1)}>
+            <ListPlus size={15} />Bullet
+          </button>
+          {bullet >= 0 && bullet < item.bullets.length && hasResultText(item.bullets[bullet], item.richText) &&
+            <button type="button" className={iconButton + " hover:text-red-600"} title={`Remove bullet ${bullet + 1}`}
+              aria-label={`Remove bullet ${bullet + 1}`} onClick={() => {
+                edit(removeResultBullet(item, bullet));
+                setBullet(-1);
+              }}><Trash2 size={14} /></button>}
+        </div>
+        <p className="text-slate-500">Select words on the canvas to format them.</p>
+      </section>
     </>}
+    <div ref={formattingRef} hidden={!editing} className="empty:hidden" />
   </div>;
 }

@@ -4,6 +4,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DEFAULT_RESULTS, hasResultText, editResultCopy, renderResults, resultCopy } from "@/lib/elzonris-results";
 import type { EmailComponent } from "@/types/email-builder";
+import { ELZONRIS_TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
 import { RichTextEditor } from "./rich-text-editor";
 
 // The layout contains empty editor slots. Keep their DOM nodes stable while typing.
@@ -78,7 +79,7 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
             if (!hasResultText(event.currentTarget.textContent ?? "")) setActive(current => current === key ? "" : current);
           }}>
           <RichTextEditor value={value} isSelected={isSelected && active === key}
-            useBlockColorPresets preserveSelectionColor selectionColorComponentId={component.id}
+            selectionPresets={ELZONRIS_TEXT_COLOR_PRESETS} useBlockColorPresets preserveSelectionColor selectionColorComponentId={component.id}
             className="!p-0 empty:before:text-slate-400 empty:before:content-['Click_to_edit']"
             style={{ minHeight: "1em", WebkitTextFillColor: "currentColor" }}
             onChange={next => {

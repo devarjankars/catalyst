@@ -11,9 +11,10 @@ import { toast } from "sonner"
 interface ImageUploadProps {
   onImageUpload: (imageUrl: string) => void
   currentImage?: string
+  compact?: boolean
 }
 
-export function ImageUpload({ onImageUpload, currentImage }: ImageUploadProps) {
+export function ImageUpload({ onImageUpload, currentImage, compact }: ImageUploadProps) {
   const [isUploading, setIsUploading]   = useState(false)
   const [uploadedImage, setUploadedImage] = useState<string>(currentImage || "")
   const [isDragging, setIsDragging]     = useState(false)
@@ -102,6 +103,27 @@ export function ImageUpload({ onImageUpload, currentImage }: ImageUploadProps) {
   }
 
   const hasImage = uploadedImage && uploadedImage.length > 0
+
+  if (compact) {
+    const label = hasImage ? "Replace image" : "Add image"
+    return (
+      <div ref={dropZoneRef} onDragEnter={handleDragEnter} onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave} onDrop={handleDrop} className="flex min-w-0 items-center gap-1">
+        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" disabled={isUploading} onChange={handleFileSelect} />
+        <button type="button" title={label} aria-label={label} disabled={isUploading}
+          onClick={() => fileInputRef.current?.click()}
+          className={`flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-xs font-medium hover:bg-slate-100 ${isDragging ? "bg-blue-50 ring-1 ring-blue-400" : ""}`}>
+          {hasImage && <img src={uploadedImage} alt="" className="h-9 w-9 shrink-0 rounded object-contain" />}
+          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-3.5 w-3.5 shrink-0" />}
+          {isDragging ? "Drop image" : label}
+        </button>
+        {hasImage && <button type="button" title="Remove image" aria-label="Remove image" disabled={isUploading}
+          className="rounded p-2 text-slate-500 hover:bg-red-50 hover:text-red-600" onClick={handleRemoveImage}>
+          <Trash className="h-3.5 w-3.5" />
+        </button>}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-3">

@@ -229,6 +229,7 @@ interface RichTextEditorProps {
   isSelected?: boolean
   paragraphSpacingPx?: number
   useBlockColorPresets?: boolean
+  selectionPresets?: readonly { name: string; hex: string }[]
   selectionColorComponentId?: string
   allowIsiBulletColorOverride?: boolean
   preserveSelectionColor?: boolean
@@ -236,7 +237,7 @@ interface RichTextEditorProps {
   toolbarPlacement?: "below" | "selection"
 }
 
-export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionColorComponentId, allowIsiBulletColorOverride, preserveSelectionColor, inline = false, toolbarPlacement = "below" }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, style, className, isSelected, paragraphSpacingPx, useBlockColorPresets, selectionPresets, selectionColorComponentId, allowIsiBulletColorOverride, preserveSelectionColor, inline = false, toolbarPlacement = "below" }: RichTextEditorProps) {
   const { formatting: formattingHost, sidebarFormatting, applySelectionColor, setSelectionColor } = useContext(BuilderToolbarContext)
   const inTextSection = formattingHost?.dataset.formattingPlacement === "text-section"
   const keepFormattingVisible = sidebarFormatting && inTextSection && useBlockColorPresets
@@ -1209,6 +1210,17 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
                 applyColor(`#${expanded.toLowerCase()}`)
               }} />
           </div>
+          {selectionPresets && <div role="group" aria-label="Text color presets" className="flex flex-wrap items-center gap-1">
+            {selectionPresets.map(({ name, hex }) => (
+              <button key={name} type="button" title={`${name} (${hex})`} aria-label={name}
+                disabled={!hasTextSelection}
+                aria-pressed={selectionColors.length === 1 && selectionColors[0].toLowerCase() === hex.toLowerCase()}
+                className="grid h-7 w-7 place-items-center rounded-md hover:bg-slate-100 disabled:opacity-40 aria-pressed:ring-1 aria-pressed:ring-blue-500"
+                onClick={() => applyColor(hex)}>
+                <span className="h-4 w-4 rounded-full ring-1 ring-inset ring-black/10" style={{ backgroundColor: hex }} />
+              </button>
+            ))}
+          </div>}
           {selectionHexError && <p role="alert" className="text-xs text-red-600">Enter a 3- or 6-digit hex color.</p>}
           <div className="flex flex-wrap items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
             {[

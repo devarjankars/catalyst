@@ -985,7 +985,8 @@ interface PropertiesPanelProps {
   onSaveHtmlBlock?: (value: string, name: string) => void;
 }
 
-function ResultsProperties({ component, onUpdate }: {
+function ResultsProperties({ component, onUpdate, formattingRef }: {
+  formattingRef?: React.Ref<HTMLDivElement>;
   component: EmailComponent;
   onUpdate: (changes: Partial<EmailComponent>) => void;
 }) {
@@ -994,11 +995,11 @@ function ResultsProperties({ component, onUpdate }: {
     ["resultLineColor", "Dividers"], ["backgroundColor", "Background"],
   ] as const;
   return <div className="space-y-3">
-    <ResultsControls key={component.id} component={component} onUpdate={onUpdate} />
-    <Label>Outer padding</Label>
+    <ResultsControls formattingRef={formattingRef} key={component.id} component={component} onUpdate={onUpdate} />
+    <div className="border-t pt-3 text-xs font-semibold">Outer padding</div>
     <PaddingInput value={component.padding || "12px 20px"} onChange={padding => onUpdate({ padding, paddingEdited: true })} />
     <details className="space-y-2 border-t pt-3">
-      <summary className="cursor-pointer text-sm font-semibold">Colors and type for all charts</summary>
+      <summary className="cursor-pointer text-xs font-semibold">All charts · Colors and type</summary>
       {colors.map(([key, label]) => <div key={key}><Label>{label}</Label>
         <ColorInput label={label} value={component[key] || RESULT_COLORS[key]} onChange={value => onUpdate({ [key]: value })} />
       </div>)}
@@ -2734,8 +2735,7 @@ export function PropertiesPanel({
         );
             
       case "elzonris-results":
-        return <><div ref={formattingRef} className="empty:hidden" />
-          <ResultsProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
+        return <ResultsProperties key={component.id} formattingRef={formattingRef} component={component} onUpdate={onUpdateComponent} />;
       case "elzonris-table":
         return <><div ref={formattingRef} /><ElzonrisTableProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
 
