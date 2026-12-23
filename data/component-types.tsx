@@ -287,7 +287,7 @@ export const componentTypes = [
     links: [
       { text: "Privacy and Terms of Use", href: "https://stemline.com/privacy-policy" },
       { text: "CCPA Policy", href: "https://stemline.com/ccpa-policy" },
-      { text: "Cookies Policy", href: "https://stemline.com/cookie-policy" },
+      { text: "Cookie Policy", href: "https://stemline.com/cookie-policy" },
       { text: "Unsubscribe", href: "#" },
       { text: "Email Preferences", href: "#", color: "#ff66cc" },
     ],
