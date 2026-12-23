@@ -677,3 +677,41 @@ test('Results Charts applies outer gutters once and aligns resized images and fo
     }
   }
 });
+
+test('Results Charts keeps legacy copy when editing inline and balances four charts across rows', async t => {
+  const { DEFAULT_RESULTS, editResultCopy, removeResultBullet, resultCopy } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const saved = { ...DEFAULT_RESULTS[0], title: '<literal>', formats: { 2: [{ start: 0, end: 3, italic: true }] } };
+  const edited = editResultCopy(saved, 1, '<b>Edited</b> <span style="color:#009877">value</span>');
+  assert.equal(resultCopy(edited, 0), '&lt;literal&gt;');
+  assert.equal(resultCopy(edited, 2), resultCopy(saved, 2));
+  assert.equal(resultCopy(removeResultBullet(edited, 0), 1), resultCopy(saved, 2));
+  assert.equal(resultCopy(removeResultBullet(saved, 0), 1), resultCopy(saved, 2));
+  const results = [{ ...edited, bulletAlign: 'center' }, ...DEFAULT_RESULTS];
+  const c = JSON.parse(JSON.stringify({ type: 'elzonris-results', results }));
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const mode of ['desktop', 'mobile', undefined]) {
+    const width = mode === 'mobile' ? 375 : 600;
+    await page.setViewportSize({ width, height: 900 });
+    const html = cleanHtmlString(generateEmailHTML([c], '', mode));
+    assert.doesNotMatch(html, /contenteditable|data-result-field|Click_to_edit/);
+    await page.setContent(html);
+    const positions = await page.locator('img:visible').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().y));
+    assert.equal(positions.length, 4);
+    assert.equal(new Set(positions).size, width === 600 ? 2 : 4);
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const bold = page.locator('b:visible').filter({ hasText: 'Edited' }).first();
+      const markerGap = await bold.evaluate(el => el.getBoundingClientRect().left -
+        el.closest('td').previousElementSibling.getBoundingClientRect().left);
+      assert.ok(markerGap > 0 && markerGap <= 10);
+      assert.deepEqual(await bold.evaluate(el => {
+        const css = getComputedStyle(el);
+        return [css.textAlign, css.webkitTextFillColor, getComputedStyle(el.nextElementSibling).webkitTextFillColor];
+      }), ['center', 'rgb(86, 89, 89)', 'rgb(0, 152, 119)']);
+    }
+  }
+});

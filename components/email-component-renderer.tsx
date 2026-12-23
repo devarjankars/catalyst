@@ -634,7 +634,8 @@ export function EmailComponentRenderer({
         );
 
       case "elzonris-results":
-        return <ResultsCanvas component={component} nested={isNested} />;
+        return <ResultsCanvas component={component} nested={isNested} isSelected={isSelected}
+          onUpdate={previewMode || isLockedMode ? undefined : onUpdate} />;
 
       case "elzonris-table":
         return previewMode || isLockedMode

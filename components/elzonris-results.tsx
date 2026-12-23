@@ -1,16 +1,58 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { renderResults } from "@/lib/elzonris-results";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { DEFAULT_RESULTS, editResultCopy, renderResults, resultCopy } from "@/lib/elzonris-results";
 import type { EmailComponent } from "@/types/email-builder";
+import { RichTextEditor } from "./rich-text-editor";
 
-export function ResultsCanvas({ component, nested }: { component: EmailComponent; nested: boolean }) {
+// The layout contains empty editor slots. Keep their DOM nodes stable while typing.
+const Layout = memo(function Layout({ html }: { html: string }) {
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
+type Props = {
+  component: EmailComponent;
+  nested: boolean;
+  isSelected: boolean;
+  onUpdate?: (changes: Partial<EmailComponent>) => void;
+};
+
+export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [mobile, setMobile] = useState(false);
+  const [slots, setSlots] = useState<HTMLElement[]>([]);
+  const [active, setActive] = useState("");
+  const items = component.results ?? DEFAULT_RESULTS;
+  const html = renderResults({ ...component, displayType: "all" }, mobile ? "mobile" : "desktop", nested, !!onUpdate);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setMobile(entry.contentRect.width <= 480));
     observer.observe(host.current!);
     return () => observer.disconnect();
   }, []);
-  return <div className="select-text" data-results-id={component.id} ref={host} dangerouslySetInnerHTML={{ __html: renderResults({ ...component, displayType: "all" }, mobile ? "mobile" : "desktop", nested, true) }} />;
+  useLayoutEffect(() => {
+    setSlots(Array.from(host.current!.querySelectorAll<HTMLElement>("[data-result-field]")));
+  }, [html]);
+
+  return <div className="select-text" data-results-id={component.id} ref={host}>
+    <Layout html={html} />
+    {onUpdate && slots.map(slot => {
+      const key = slot.dataset.resultField!;
+      const [index, field] = key.split(":").map(Number);
+      const item = items[index];
+      if (!item || field > item.bullets.length) return null;
+      const value = resultCopy(item, field);
+      return createPortal(
+        <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => setActive(key)}>
+          <RichTextEditor value={value} isSelected={isSelected && active === key}
+            useBlockColorPresets preserveSelectionColor selectionColorComponentId={component.id}
+            className="!p-0 empty:before:text-slate-400 empty:before:content-['Click_to_edit']"
+            style={{ minHeight: "1em", WebkitTextFillColor: "currentColor" }}
+            onChange={next => {
+              if (next === value) return;
+              onUpdate({ results: items.map((chart, i) => i === index ? editResultCopy(chart, field, next) : chart) });
+            }} />
+        </div>, slot, key);
+    })}
+  </div>;
 }

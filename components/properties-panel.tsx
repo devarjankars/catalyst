@@ -2734,7 +2734,8 @@ export function PropertiesPanel({
         );
             
       case "elzonris-results":
-        return <ResultsProperties key={component.id} component={component} onUpdate={onUpdateComponent} />;
+        return <><div ref={formattingRef} className="empty:hidden" />
+          <ResultsProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
       case "elzonris-table":
         return <><div ref={formattingRef} /><ElzonrisTableProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
 

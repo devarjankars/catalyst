@@ -1147,7 +1147,10 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
             ? { top: toolbarPosition.top, left: toolbarPosition.left, maxWidth: "calc(100vw - 16px)" }
             : undefined}
           tabIndex={-1}
-          onMouseDown={saveSelection}
+          onMouseDown={event => {
+            saveSelection()
+            if ((event.target as Element).closest("button")) event.preventDefault()
+          }}
           onClick={(event) => event.stopPropagation()}
         >
           <h3 className="text-xs font-semibold text-slate-900">{inTextSection ? "Selection formatting" : "Text formatting"}</h3>

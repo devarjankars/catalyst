@@ -60,6 +60,11 @@ function ensureOrserduColorStyles(html: string): string {
     const color = `#${className.slice("orserdu-ink-".length)}`;
     return `[data-ogsc] .${className}, [data-ogsc].${className}, [data-ogsb] .${className}, [data-ogsb].${className} { ${orserduInkStyle(color)} }`;
   });
+  // Rich editor tags should follow the chart cell's ink in dark mode.
+  // Explicit selection colors remain inline and take priority over these rules.
+  if (html.includes("results-copy")) {
+    rules.push(".results-copy b, .results-copy strong, .results-copy p, .results-copy div, .results-copy span { color:inherit !important; -webkit-text-fill-color:inherit !important; }");
+  }
   // Share gradient and Outlook color fallbacks across matching table cells.
   // Repeating these on every cell can cause Gmail to clip larger tables.
   for (const name of new Set(html.match(/\bae-[a-f0-9]{6}-[a-f0-9]{6}\b/g))) {
