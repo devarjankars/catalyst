@@ -16,8 +16,13 @@ export function getOrserduIsiSelectPadding(value: unknown): string {
   return `${top} 20px ${bottom} 20px`;
 }
 
-export function getOrserduIsiPadding(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) return "0";
+export const ISI_SELECT_PADDING = {
+  heading: "0 0 10px 0",
+  footer: "14px 0 0 0",
+};
+
+export function getOrserduIsiPadding(value: unknown, section: keyof typeof ISI_SELECT_PADDING): string {
+  if (typeof value !== "string" || !value.trim()) return ISI_SELECT_PADDING[section];
   return value.trim().replace(/\s+/g, " ");
 }
 

@@ -793,3 +793,17 @@ test('ORSERDU ISI Select defaults to 6px and retains custom and zero gaps', () =
     assert.ok(html.includes(`padding:0px ${expected}px 0px 0;background-color:transparent;white-space:nowrap;`));
   }
 });
+
+test('ORSERDU ISI Select spaces the heading and footer independently', () => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'orserdu-isi-select');
+  assert.equal(defaultProps.headingPadding, '0 0 10px 0');
+  assert.equal(defaultProps.footerPadding, '14px 0 0 0');
+  for (const props of [{}, defaultProps, { headingPadding: '0', footerPadding: '8px 0' }]) {
+    const html = generateComponentHTML({ type, ...props, heading: 'Heading', footerLine: 'Footer' });
+    for (const value of [props.headingPadding ?? '0 0 10px 0', props.footerPadding ?? '14px 0 0 0']) {
+      assert.ok(html.includes(`<td style="padding:${value};background-color:transparent;">`));
+    }
+  }
+});

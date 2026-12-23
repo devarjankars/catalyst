@@ -1,4 +1,4 @@
-import { DEFAULT_ISI_SELECT_GAP } from "@/lib/orserdu-isi-padding";
+import { DEFAULT_ISI_SELECT_GAP, ISI_SELECT_PADDING } from "@/lib/orserdu-isi-padding";
 import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
 import { DEFAULT_RESULTS, RESULT_COLORS } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
@@ -1238,7 +1238,7 @@ export const componentTypes = [
       heading: "SELECT IMPORTANT SAFETY INFORMATION",
       headingColor: "#006937",
       headingFontSize: "16px",
-      headingPadding: "0",
+      headingPadding: ISI_SELECT_PADDING.heading,
       // Bullet items — each has boldText + normalText
       bulletTextGap: String(DEFAULT_ISI_SELECT_GAP),
       bulletItems: [
@@ -1268,7 +1268,7 @@ export const componentTypes = [
       backgroundColor: "#ffffff",
       // Footer line
       footerLine: "Please see additional Important Safety Information below.",
-      footerPadding: "0",
+      footerPadding: ISI_SELECT_PADDING.footer,
       padding: "0 20px 10px 20px",
     },
   },

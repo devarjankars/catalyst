@@ -2055,7 +2055,7 @@ case "isi": {
       const heading        = c.heading        ?? "SELECT IMPORTANT SAFETY INFORMATION";
       const headingColor   = c.headingColor   ?? "#006937";
       const headingFontSize= c.headingFontSize?? "16px";
-      const headingPadding = getOrserduIsiPadding(c.headingPadding);
+      const headingPadding = getOrserduIsiPadding(c.headingPadding, "heading");
       const bulletItems    = (c.bulletItems   ?? []) as Array<{ boldText?: string; normalText?: string; paddingTop?: string; paddingBottom?: string; markerColor?: string }>;
       const bulletColor    = c.bulletColor    ?? "#69d6b5";
       const textColor      = c.textColor      ?? "#000000";
@@ -2063,7 +2063,7 @@ case "isi": {
       const lineHeight     = c.lineHeight     ?? "16px";
       const backgroundColor= c.backgroundColor?? "#ffffff";
       const footerLine     = c.footerLine     ?? "";
-      const footerPadding  = getOrserduIsiPadding(c.footerPadding);
+      const footerPadding  = getOrserduIsiPadding(c.footerPadding, "footer");
       const bulletTextGap = getIsiSelectGap(c.bulletTextGap);
 
       // Respect the configurable spaceBetweenBullets value

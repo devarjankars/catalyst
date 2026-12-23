@@ -1600,7 +1600,7 @@ export function EmailComponentRenderer({
               heading = "SELECT IMPORTANT SAFETY INFORMATION",
               headingColor = "#006937",
               headingFontSize = "16px",
-              headingPadding = "0",
+              headingPadding,
               bulletItems = [],
               bulletColor = "#69d6b5",
               textColor = "#000000",
@@ -1609,7 +1609,7 @@ export function EmailComponentRenderer({
               bulletTextGap,
               backgroundColor = "#ffffff",
               footerLine = "",
-              footerPadding = "0",
+              footerPadding,
             } = component as any;
 
             return (
@@ -1617,7 +1617,7 @@ export function EmailComponentRenderer({
                 {/* Heading */}
                 <table role="presentation" width="100%" cellSpacing={0} cellPadding={0} border={0}>
                   <tbody><tr>
-                    <td style={{ padding: getOrserduIsiPadding(headingPadding), backgroundColor: "transparent" }}>
+                    <td style={{ padding: getOrserduIsiPadding(headingPadding, "heading"), backgroundColor: "transparent" }}>
                       <div style={{ fontSize: headingFontSize, color: headingColor, fontFamily: "Arial, sans-serif", lineHeight, fontWeight: "normal" }}>
                         <b>{heading}</b>
                       </div>
@@ -1665,7 +1665,7 @@ export function EmailComponentRenderer({
                 {footerLine && (
                   <table role="presentation" width="100%" cellSpacing={0} cellPadding={0} border={0}>
                     <tbody><tr>
-                      <td style={{ padding: getOrserduIsiPadding(footerPadding), backgroundColor: "transparent" }}>
+                      <td style={{ padding: getOrserduIsiPadding(footerPadding, "footer"), backgroundColor: "transparent" }}>
                         <div style={{ fontSize, color: textColor, fontFamily: "Arial, sans-serif", lineHeight, fontWeight: "normal" }}>
                           <b>{footerLine}</b>
                         </div>

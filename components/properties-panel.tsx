@@ -386,7 +386,7 @@ function OrserduIsiSelectPanel({
   const [heading,         setHeading]         = useState<string>(component.heading         ?? "SELECT IMPORTANT SAFETY INFORMATION");
   const [headingColor,    setHeadingColor]    = useState<string>(component.headingColor    ?? "#006937");
   const [headingFontSize, setHeadingFontSize] = useState<string>(component.headingFontSize ?? "16px");
-  const [headingPadding,  setHeadingPadding]  = useState<string>(getOrserduIsiPadding(component.headingPadding));
+  const [headingPadding,  setHeadingPadding]  = useState<string>(getOrserduIsiPadding(component.headingPadding, "heading"));
   const [bulletItems,     setBulletItems]     = useState<BulletItem[]>(component.bulletItems ?? []);
   const [bulletColor,     setBulletColor]     = useState<string>(component.bulletColor     ?? "#69d6b5");
   const [textColor,       setTextColor]       = useState<string>(component.textColor       ?? "#000000");
@@ -396,7 +396,7 @@ function OrserduIsiSelectPanel({
   const [bulletTextGap, setBulletTextGap] = useState<string>(String(getIsiSelectGap(component.bulletTextGap)));
   const [backgroundColor, setBackgroundColor] = useState<string>(component.backgroundColor ?? "#ffffff");
   const [footerLine,      setFooterLine]      = useState<string>(component.footerLine      ?? "");
-  const [footerPadding,   setFooterPadding]   = useState<string>(getOrserduIsiPadding(component.footerPadding));
+  const [footerPadding,   setFooterPadding]   = useState<string>(getOrserduIsiPadding(component.footerPadding, "footer"));
   const [showFooter,      setShowFooter]      = useState<boolean>(!!(component.footerLine));
 
   // Sync if component id changes (different component selected)
@@ -404,7 +404,7 @@ function OrserduIsiSelectPanel({
     setHeading(component.heading         ?? "SELECT IMPORTANT SAFETY INFORMATION");
     setHeadingColor(component.headingColor    ?? "#006937");
     setHeadingFontSize(component.headingFontSize ?? "16px");
-    setHeadingPadding(getOrserduIsiPadding(component.headingPadding));
+    setHeadingPadding(getOrserduIsiPadding(component.headingPadding, "heading"));
     setBulletItems(component.bulletItems   ?? []);
     setBulletColor(component.bulletColor    ?? "#69d6b5");
     setTextColor(component.textColor       ?? "#000000");
@@ -414,7 +414,7 @@ function OrserduIsiSelectPanel({
     setBulletTextGap(String(getIsiSelectGap(component.bulletTextGap)));
     setBackgroundColor(component.backgroundColor ?? "#ffffff");
     setFooterLine(component.footerLine      ?? "");
-    setFooterPadding(getOrserduIsiPadding(component.footerPadding));
+    setFooterPadding(getOrserduIsiPadding(component.footerPadding, "footer"));
     setShowFooter(!!(component.footerLine));
   }, [component.id]);
 
