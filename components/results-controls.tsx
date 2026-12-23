@@ -49,8 +49,7 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
   const index = Math.min(selected, results.length - 1);
   const item = results[index];
   const hasHeading = item && hasResultText(item.title, item.richText);
-  const headingAction = hasHeading ? "Remove heading" : "Add heading";
-  const emptyBullet = item?.bullets.findIndex(text => !hasResultText(text, item.richText));
+  const lineName = item?.marker === "none" ? "line" : "bullet";
 
   useEffect(() => {
     function followEditor() {
@@ -129,27 +128,40 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
             })}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <button type="button" className={addButton} title={headingAction} aria-label={headingAction}
-            onClick={() => {
-              if (!hasHeading) return startField(0);
-              edit(removeResultHeading(item));
-              setEditing(false);
-            }}>
-            <Heading size={14} />Heading{hasHeading ? <Minus size={12} /> : <Plus size={12} />}
-          </button>
-          <button type="button" className={addButton} title="Add text line" aria-label={item.marker === "none" ? "Add text line" : "Add bullet"}
-            onClick={() => startField(emptyBullet >= 0 ? emptyBullet + 1 : item.bullets.length + 1)}>
-            <ListPlus size={15} />{item.marker === "none" ? "Text" : "Bullet"}
-          </button>
-          {bullet >= 0 && bullet < item.bullets.length && hasResultText(item.bullets[bullet], item.richText) &&
-            <button type="button" className={iconButton + " hover:text-red-600"} title={`Remove ${item.marker === "none" ? "line" : "bullet"} ${bullet + 1}`}
-              aria-label={`Remove ${item.marker === "none" ? "line" : "bullet"} ${bullet + 1}`} onClick={() => {
-                edit(removeResultBullet(item, bullet));
-                setBullet(-1);
-              }}><Trash2 size={14} /></button>}
+        <div className="space-y-1 border-t border-slate-100 pt-2">
+          <span className="font-semibold">Chart {index + 1} content</span>
+          <div className="max-h-44 overflow-y-auto">
+            {[item.title, ...item.bullets].map((value, field) => {
+              if (!hasResultText(value, item.richText)) return null;
+              const name = field ? `${lineName} ${field}` : "heading";
+              const preview = item.richText ? value.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&") : value;
+              return <div key={field} className={`flex items-center rounded-md ${editing && bullet === field - 1 ? "bg-blue-50 text-blue-800" : "hover:bg-slate-50"}`}>
+                <button type="button" aria-label={`Edit ${name}`} title={`Edit ${name} on canvas`}
+                  className="flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-left" onClick={() => startField(field)}>
+                  <span className="w-4 shrink-0 text-center text-slate-500">{!field ? <Heading size={14} /> : item.marker === "none" ? field : item.marker === "dash" ? "-" : "•"}</span>
+                  <span className="truncate">{preview}</span>
+                </button>
+                <button type="button" aria-label={`Remove ${name}`} title={`Remove ${name}`}
+                  className={iconButton + " hover:bg-red-50 hover:text-red-600"}
+                  onClick={event => {
+                    if (event.detail > 1) return;
+                    edit(field ? removeResultBullet(item, field - 1) : removeResultHeading(item));
+                    setEditing(false);
+                    setBullet(-1);
+                  }}><Trash2 size={14} /></button>
+              </div>;
+            })}
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {!hasHeading && <button type="button" className={addButton} onClick={() => startField(0)}>
+              <Plus size={14} />Add heading
+            </button>}
+            <button type="button" className={addButton} onClick={() => startField(item.bullets.length + 1)}>
+              <ListPlus size={15} />{item.marker === "none" ? "Add text line" : "Add bullet"}
+            </button>
+          </div>
         </div>
-        <p className="text-slate-500">Select words on the canvas to format them.</p>
+        <p className="text-slate-500">Click a row to edit on canvas. Press Enter to finish or Shift+Enter for a line break.</p>
       </section>
     </>}
     <div ref={formattingRef} hidden={!editing} className="empty:hidden" />

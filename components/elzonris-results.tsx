@@ -2,7 +2,7 @@
 
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DEFAULT_RESULTS, hasResultText, editResultCopy, renderResults, resultCopy } from "@/lib/elzonris-results";
+import { DEFAULT_RESULTS, hasResultText, editResultCopy, removeResultBullet, removeResultHeading, renderResults, resultCopy } from "@/lib/elzonris-results";
 import type { EmailComponent } from "@/types/email-builder";
 import { ELZONRIS_TEXT_COLOR_PRESETS } from "@/lib/email-text-style";
 import { RichTextEditor } from "./rich-text-editor";
@@ -31,6 +31,7 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
     draft === `${i}:${item.bullets.length + 1}` ? { ...item, bullets: [...item.bullets, ""] } : item);
   useLayoutEffect(() => {
     if (!isSelected || !onUpdate) {
+      pending.current = "";
       setDraft("");
       setActive("");
       return;
@@ -49,11 +50,11 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
     if (!pending.current) return;
     const slot = slots.find(node => node.dataset.resultField === pending.current);
     const input = slot?.querySelector<HTMLElement>("[contenteditable]");
-    if (input) {
+    if (input?.isConnected) {
       pending.current = "";
       input.focus();
     }
-  }, [slots]);
+  }, [slots, draft]);
   const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, { editing: !!onUpdate, activeField: draft });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setMobile(entry.contentRect.width <= 480));
@@ -74,16 +75,31 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
       const value = resultCopy(item, field);
       return createPortal(
         <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => { setActive(key); setDraft(key); }}
+          onKeyDownCapture={event => {
+            if (event.nativeEvent.isComposing || !(event.target instanceof HTMLElement) || !event.target.isContentEditable) return;
+            if ((event.key === "Enter" && !event.shiftKey) || (event.key === "Escape" && !hasResultText(event.target.textContent ?? ""))) {
+              event.preventDefault();
+              event.stopPropagation();
+              event.target.blur();
+            }
+          }}
           onBlur={event => {
-            setDraft("");
-            if (!hasResultText(event.currentTarget.textContent ?? "")) setActive(current => current === key ? "" : current);
+            setDraft(current => current === key ? "" : current);
+            const editor = event.currentTarget.querySelector("[contenteditable]");
+            if (!editor || hasResultText(editor.textContent ?? "")) return;
+            setActive(current => current === key ? "" : current);
+            // Drop cleared rows on commit so the next addition goes at the end.
+            const saved = component.results ?? DEFAULT_RESULTS;
+            if (field > saved[index].bullets.length || (!field && !saved[index].title)) return;
+            onUpdate({ results: saved.map((chart, i) => i !== index ? chart :
+              field ? removeResultBullet(chart, field - 1) : removeResultHeading(chart)) });
           }}>
           <RichTextEditor value={value} isSelected={isSelected && active === key}
             selectionPresets={ELZONRIS_TEXT_COLOR_PRESETS} useBlockColorPresets preserveSelectionColor selectionColorComponentId={component.id}
-            className="!p-0 empty:before:text-slate-400 empty:before:content-['Click_to_edit']"
+            className={`!p-0 focus:ring-1 focus:ring-blue-400 empty:before:text-slate-400 ${field ? "empty:before:content-['Type_text']" : "empty:before:content-['Type_heading']"}`}
             style={{ minHeight: "1em", WebkitTextFillColor: "currentColor" }}
             onChange={next => {
-              if (next === value || (!value && !hasResultText(next, true))) return;
+              if (next === value || !hasResultText(next, true)) return;
               onUpdate({ results: items.map((chart, i) => i === index ? editResultCopy(chart, field, next) : chart) });
             }} />
         </div>, slot, key);
