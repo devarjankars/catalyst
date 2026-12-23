@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { EmailComponent } from "@/types/email-builder";
-import { DEFAULT_RESULTS, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
+import { DEFAULT_RESULTS, hasResultText, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
 import { ImageUpload } from "./image-upload";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -16,6 +16,7 @@ export function ResultsControls({ component, onUpdate }: {
   const [bullet, setBullet] = useState(-1);
   const index = Math.min(selected, results.length - 1);
   const item = results[index];
+  const emptyBullet = item?.bullets.findIndex(text => !hasResultText(text, item.richText));
 
   useEffect(() => {
     function followEditor() {
@@ -35,8 +36,13 @@ export function ResultsControls({ component, onUpdate }: {
     results: results.map((entry, i) => i === index ? { ...entry, ...patch } : entry),
   });
   function addChart() {
-    onUpdate({ results: [...results, { src: "", alt: "", title: "", bullets: [""] }] });
+    onUpdate({ results: [...results, { src: "", alt: "", title: "", bullets: [] }] });
     select(results.length);
+  }
+  function startField(field: number) {
+    window.dispatchEvent(new CustomEvent("results-add-field", {
+      detail: { id: component.id, key: `${index}:${field}` },
+    }));
   }
   function removeChart() {
     if (results.length < 2 || !window.confirm(`Remove chart ${index + 1} and its text?`)) return;
@@ -44,7 +50,7 @@ export function ResultsControls({ component, onUpdate }: {
     select(Math.min(index, results.length - 2));
   }
   return <div className="space-y-3 text-sm">
-    <p className="text-xs text-slate-600">Click a heading or bullet on the canvas to edit it. Select words to format them.</p>
+    <p className="text-xs text-slate-600">Add a heading or bullet, then type on the canvas. Select words to format them.</p>
     <div className="flex flex-wrap items-center gap-1">
       <select className="h-8 rounded border bg-white px-2" aria-label="Active chart" value={index}
         onChange={e => select(Number(e.target.value))}>
@@ -62,11 +68,12 @@ export function ResultsControls({ component, onUpdate }: {
           onClick={() => edit({ bulletAlign: align })}>{align === "left" ? "Left" : "Center"}</Button>)}
       </div>
       <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" onClick={() => {
-          edit({ bullets: [...item.bullets, ""] });
-          setBullet(item.bullets.length);
-        }}>+ Bullet</Button>
-        {bullet >= 0 && bullet < item.bullets.length && <Button size="sm" variant="ghost" onClick={() => {
+        <Button size="sm" variant="outline" disabled={hasResultText(item.title, item.richText)}
+          onClick={() => startField(0)}>+ Heading</Button>
+        <Button size="sm" variant="outline" onClick={() => startField(
+          emptyBullet >= 0 ? emptyBullet + 1 : item.bullets.length + 1
+        )}>+ Bullet</Button>
+        {bullet >= 0 && bullet < item.bullets.length && hasResultText(item.bullets[bullet], item.richText) && <Button size="sm" variant="ghost" onClick={() => {
           edit(removeResultBullet(item, bullet));
           setBullet(-1);
         }}>Remove bullet {bullet + 1}</Button>}

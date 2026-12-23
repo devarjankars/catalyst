@@ -16,14 +16,15 @@ export type ResultItem = {
   // Field 0 is the heading. Remaining keys index the bullet list from 1.
   formats?: Record<number, TextRun[]>;
 };
-export const DEFAULT_RESULTS: ResultItem[] = [
-  { src: "/elzonris-rate-54.png", alt: "54%", title: "CR/CRc rate*",
-    bullets: ["88% (other cohorts, n=16)", "72% (all cohorts, n=29†)", "Primary endpoint in pivotal cohort"] },
-  { src: "/elzonris-rate-77.png", alt: "77%", title: "ORR",
-    bullets: ["100% (other cohorts, n=16)", "90% (all cohorts, n=29†)", "Secondary endpoint"] },
-  { src: "/elzonris-rate-46.png", alt: "46%", title: "of patients bridged to SCT",
-    bullets: ["44% (other cohorts, n=16)", "45% (all cohorts, n=29†)", "Secondary endpoint"] },
-];
+export const DEFAULT_RESULTS: ResultItem[] = [54, 77, 46].map(rate => ({
+  src: `/elzonris-rate-${rate}.png`, alt: `${rate}%`, title: "", bullets: [],
+}));
+
+// Empty contenteditable elements can leave BRs, formatting tags and nonbreaking spaces.
+export function hasResultText(value: string, richText = false) {
+  const text = richText ? value.replace(/<[^>]*>|&(?:nbsp|#160|#xa0);/gi, "") : value;
+  return /[^\s\u200b\ufeff]/.test(text);
+}
 
 export const RESULT_COLORS = {
   color: "#565959", resultHeadingColor: "#565959", resultBulletColor: "#f15a22",
@@ -52,11 +53,11 @@ export function removeResultBullet(item: ResultItem, index: number): ResultItem 
 }
 
 const table = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;table-layout:fixed;">';
-export function renderResults(component: EmailComponent, mode?: "desktop" | "mobile", nested = false, editing = false) {
+export function renderResults(component: EmailComponent, mode?: "desktop" | "mobile", nested = false, editing = false, activeField = "") {
   const items = component.results ?? DEFAULT_RESULTS;
   const color = (key: keyof typeof RESULT_COLORS) => normalizeHighlightInk(component[key] || "") ?? RESULT_COLORS[key];
   const fill = color("backgroundColor");
-  const line = "1px solid " + color("resultLineColor");
+  const line = "0.5px solid " + color("resultLineColor");
   const padding = getEmailComponentPadding(component.padding, "12px 20px", nested, component.paddingEdited ?? component.padding !== undefined);
   const inset = /^(?:\d+(?:\.\d+)?(?:px|%)?\s*){1,4}$/.test(padding) ? padding : "12px 20px";
   const px = (raw: string | undefined, fallback: number) => raw && /^\d+(?:\.\d+)?px$/.test(raw) ? raw : fallback + "px";
@@ -75,13 +76,13 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     return `<img src="${esc(item.src)}" alt="${esc(item.alt)}" width="${size}" style="display:block;width:${size}px;max-width:100%;height:auto;border:0;margin:0 auto;">`;
   }
   function heading(item: ResultItem, index: number, mobile: boolean) {
-    if (!editing && !item.title) return "";
+    if (!hasResultText(item.title, item.richText) && !(editing && activeField === `${index}:0`)) return "";
     const css = `font-size:${parseFloat(font) + 1}px;font-weight:bold;padding-bottom:4px;`;
     return `${table}<tr><td ${field(index, 0)} align="${mobile ? "left" : "center"}" ${paint(color("resultHeadingColor"), css)}>${editing ? "" : resultCopy(item, 0)}</td></tr></table>`;
   }
   function bullets(item: ResultItem, index: number) {
     const rows = item.bullets.map((text, i) => {
-      if (!editing && !text.trim()) return "";
+      if (!hasResultText(text, item.richText) && !(editing && activeField === `${index}:${i + 1}`)) return "";
       const align = item.bulletAlign === "center" ? "center" : "left";
       const marker = paint(color("resultBulletColor"), "padding-bottom:2px;");
       const body = paint(color("color"), `padding-bottom:2px;text-align:${align};`);
@@ -100,12 +101,17 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     for (let group = 0; group < count; group++) {
       const length = Math.ceil((items.length - start) / (count - group));
       const charts = items.slice(start, start + length);
+      const headings = charts.map((item, i) => heading(item, start + i, false));
+      const lists = charts.map((item, i) => bullets(item, start + i));
+      const hasCopy = headings.some(Boolean) || lists.some(Boolean);
       const row = (content: (item: ResultItem, index: number) => string, image = false) =>
         "<tr>" + charts.map((item, i) => {
           const edge = i ? `border-left:${line};` : "";
-          return `<td valign="${image ? "middle" : "top"}" align="center" style="${edge}padding:${image ? "4px 5px 9px" : "0 5px"};">${content(item, start + i)}</td>`;
+          return `<td valign="${image ? "middle" : "top"}" align="center" style="${edge}padding:${image ? (hasCopy ? "4px 5px 9px" : "0 5px") : "0 5px"};">${content(item, start + i)}</td>`;
         }).join("") + "</tr>";
-      const rows = row(item => picture(item, false), true) + row((item, i) => heading(item, i, false)) + row(bullets);
+      const rows = row(item => picture(item, false), true)
+        + (headings.some(Boolean) ? row((_, i) => headings[i - start]) : "")
+        + (lists.some(Boolean) ? row((_, i) => lists[i - start]) : "");
       const gap = group ? `border-top:${line};padding-top:8px;` : "";
       groups.push(`<tr><td style="${gap}padding-bottom:${group + 1 < count ? 8 : 0}px;">${table}${rows}</table></td></tr>`);
       start += length;
@@ -117,6 +123,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       const edge = i ? `border-top:${line};` : "";
       const image = `<td align="center" valign="middle" width="36%" style="padding-right:10px;">${picture(item, true)}</td>`;
       const body = heading(item, i, true) + bullets(item, i);
+      if (!body) return `<tr><td align="center" style="${edge}padding:${i ? 12 : 0}px 0 ${i < items.length - 1 ? 12 : 0}px;">${picture(item, true)}</td></tr>`;
       return `<tr><td style="${edge}padding:16px 0;">${table}<tr>${image}<td valign="middle">${body}</td></tr></table></td></tr>`;
     }).join("");
   }

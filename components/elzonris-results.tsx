@@ -2,7 +2,7 @@
 
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DEFAULT_RESULTS, editResultCopy, renderResults, resultCopy } from "@/lib/elzonris-results";
+import { DEFAULT_RESULTS, hasResultText, editResultCopy, renderResults, resultCopy } from "@/lib/elzonris-results";
 import type { EmailComponent } from "@/types/email-builder";
 import { RichTextEditor } from "./rich-text-editor";
 
@@ -23,8 +23,37 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
   const [mobile, setMobile] = useState(false);
   const [slots, setSlots] = useState<HTMLElement[]>([]);
   const [active, setActive] = useState("");
-  const items = component.results ?? DEFAULT_RESULTS;
-  const html = renderResults({ ...component, displayType: "all" }, mobile ? "mobile" : "desktop", nested, !!onUpdate);
+  const pending = useRef("");
+  const [draft, setDraft] = useState("");
+  // A newly requested bullet is local until the user enters copy.
+  const items = (component.results ?? DEFAULT_RESULTS).map((item, i) =>
+    draft === `${i}:${item.bullets.length + 1}` ? { ...item, bullets: [...item.bullets, ""] } : item);
+  useLayoutEffect(() => {
+    if (!isSelected || !onUpdate) {
+      setDraft("");
+      setActive("");
+      return;
+    }
+    function add(event: Event) {
+      const { id, key } = (event as CustomEvent).detail;
+      if (id !== component.id) return;
+      pending.current = key;
+      setDraft(key);
+      setActive(key);
+    }
+    window.addEventListener("results-add-field", add);
+    return () => window.removeEventListener("results-add-field", add);
+  }, [component.id, isSelected, !!onUpdate]);
+  useLayoutEffect(() => {
+    if (!pending.current) return;
+    const slot = slots.find(node => node.dataset.resultField === pending.current);
+    const input = slot?.querySelector<HTMLElement>("[contenteditable]");
+    if (input) {
+      pending.current = "";
+      input.focus();
+    }
+  }, [slots]);
+  const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, !!onUpdate, active);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setMobile(entry.contentRect.width <= 480));
     observer.observe(host.current!);
@@ -43,13 +72,17 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
       if (!item || field > item.bullets.length) return null;
       const value = resultCopy(item, field);
       return createPortal(
-        <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => setActive(key)}>
+        <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => setActive(key)}
+          onBlur={event => {
+            setDraft("");
+            if (!hasResultText(event.currentTarget.textContent ?? "")) setActive(current => current === key ? "" : current);
+          }}>
           <RichTextEditor value={value} isSelected={isSelected && active === key}
             useBlockColorPresets preserveSelectionColor selectionColorComponentId={component.id}
             className="!p-0 empty:before:text-slate-400 empty:before:content-['Click_to_edit']"
             style={{ minHeight: "1em", WebkitTextFillColor: "currentColor" }}
             onChange={next => {
-              if (next === value) return;
+              if (next === value || (!value && !hasResultText(next, true))) return;
               onUpdate({ results: items.map((chart, i) => i === index ? editResultCopy(chart, field, next) : chart) });
             }} />
         </div>, slot, key);

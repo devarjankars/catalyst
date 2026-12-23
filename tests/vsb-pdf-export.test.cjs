@@ -586,13 +586,22 @@ test('ELZONRIS word formatting overlaps, follows edits and survives saved email 
   assert.equal(editCells(styled, pos, pos, { bold: false }).rows[2].styles[0].runs[1].italic, true);
 });
 
+const savedCharts = [
+  { src: "/elzonris-rate-54.png", alt: "54%", title: "CR/CRc rate*",
+    bullets: ["88% (other cohorts, n=16)", "72% (all cohorts, n=29†)", "Primary endpoint in pivotal cohort"] },
+  { src: "/elzonris-rate-77.png", alt: "77%", title: "ORR",
+    bullets: ["100% (other cohorts, n=16)", "90% (all cohorts, n=29†)", "Secondary endpoint"] },
+  { src: "/elzonris-rate-46.png", alt: "46%", title: "of patients bridged to SCT",
+    bullets: ["44% (other cohorts, n=16)", "45% (all cohorts, n=29†)", "Secondary endpoint"] },
+];
+
 test('Results Charts keeps chart order, wrapped bullet alignment and colors across canvas, VSB and email', async t => {
   const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
   const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-results');
   const { renderResults } = loadLib('elzonris-results');
   const { generateEmailHTML } = loadLib('email-generator');
   const { cleanHtmlString } = loadLib('html-cleaner');
-  const c = { type, ...defaultProps, resultBulletColor: '#dd3311', color: '#123456', resultHeadingColor: '#009877' };
+  const c = { type, ...defaultProps, results: structuredClone(savedCharts), resultBulletColor: '#dd3311', color: '#123456', resultHeadingColor: '#009877' };
   c.results[0].bullets.push('Long additional line of editable content that wraps onto multiple lines <example>');
   const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
   t.after(() => browser.close());
@@ -635,11 +644,11 @@ test('Explicit black links and nested selections keep their ink in VSB and packa
 });
 
 test('Results Charts applies outer gutters once and aligns resized images and formatted copy', async t => {
-  const { DEFAULT_RESULTS, renderResults } = loadLib('elzonris-results');
+  const { renderResults } = loadLib('elzonris-results');
   const { generateEmailHTML } = loadLib('email-generator');
   const { cleanHtmlString } = loadLib('html-cleaner');
   const c = { id: 'chart', type: 'elzonris-results', padding: '12px 42px 16px 36px', paddingEdited: true,
-    backgroundColor: '#f4faf8', results: DEFAULT_RESULTS.map((item, i) => ({
+    backgroundColor: '#f4faf8', results: savedCharts.map((item, i) => ({
       ...item, imageWidth: [82, 62, 74][i], formats: {
         0: [{ start: 0, end: 1, script: 'sub' }],
         1: [{ start: 0, end: 3, ink: '#008466', bold: true, italic: true, size: 13 }],
@@ -679,16 +688,16 @@ test('Results Charts applies outer gutters once and aligns resized images and fo
 });
 
 test('Results Charts keeps legacy copy when editing inline and balances four charts across rows', async t => {
-  const { DEFAULT_RESULTS, editResultCopy, removeResultBullet, resultCopy } = loadLib('elzonris-results');
+  const { editResultCopy, removeResultBullet, resultCopy } = loadLib('elzonris-results');
   const { generateEmailHTML } = loadLib('email-generator');
   const { cleanHtmlString } = loadLib('html-cleaner');
-  const saved = { ...DEFAULT_RESULTS[0], title: '<literal>', formats: { 2: [{ start: 0, end: 3, italic: true }] } };
+  const saved = { ...savedCharts[0], title: '<literal>', formats: { 2: [{ start: 0, end: 3, italic: true }] } };
   const edited = editResultCopy(saved, 1, '<b>Edited</b> <span style="color:#009877">value</span>');
   assert.equal(resultCopy(edited, 0), '&lt;literal&gt;');
   assert.equal(resultCopy(edited, 2), resultCopy(saved, 2));
   assert.equal(resultCopy(removeResultBullet(edited, 0), 1), resultCopy(saved, 2));
   assert.equal(resultCopy(removeResultBullet(saved, 0), 1), resultCopy(saved, 2));
-  const results = [{ ...edited, bulletAlign: 'center' }, ...DEFAULT_RESULTS];
+  const results = [{ ...edited, bulletAlign: 'center' }, ...savedCharts];
   const c = JSON.parse(JSON.stringify({ type: 'elzonris-results', results }));
   const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
   t.after(() => browser.close());
@@ -713,5 +722,23 @@ test('Results Charts keeps legacy copy when editing inline and balances four cha
         return [css.textAlign, css.webkitTextFillColor, getComputedStyle(el.nextElementSibling).webkitTextFillColor];
       }), ['center', 'rgb(86, 89, 89)', 'rgb(0, 152, 119)']);
     }
+  }
+});
+
+test('New Results Charts and cleared rich copy leave only the images and half-pixel dividers', () => {
+  const { DEFAULT_RESULTS, renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  assert.ok(DEFAULT_RESULTS.every(chart => chart.title === '' && chart.bullets.length === 0));
+  const blank = { type: 'elzonris-results', padding: '0' };
+  const cleared = { ...blank, results: DEFAULT_RESULTS.map(chart => ({
+    ...chart, richText: true, title: '<div><br></div>', bullets: ['<b>&nbsp;</b>', ' ', '<span>\u200b</span>'],
+  })) };
+  for (const mode of ['desktop', 'mobile', undefined]) {
+    const html = renderResults(blank, mode);
+    assert.equal(renderResults(cleared, mode), html);
+    assert.equal(renderResults(cleared, mode, false, true), html);
+    assert.doesNotMatch(html, /&bull;|results-copy|4px 5px 9px|data-result-field/);
+    assert.match(html, /border-(left|top):0\.5px solid/);
+    assert.equal(generateEmailHTML([blank], '', mode), generateEmailHTML([cleared], '', mode));
   }
 });
