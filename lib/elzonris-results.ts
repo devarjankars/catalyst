@@ -53,11 +53,24 @@ export function removeResultBullet(item: ResultItem, index: number): ResultItem 
 }
 
 const table = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;table-layout:fixed;">';
-export function renderResults(component: EmailComponent, mode?: "desktop" | "mobile", nested = false, editing = false, activeField = "") {
+// Chromium and mail clients can round subpixel borders up to a full pixel.
+// Preblend against the actual chart fill for clients without alpha support.
+function exportDivider(ink: string, fill: string) {
+  const channels = [1, 3, 5].map(i => {
+    const foreground = parseInt(ink.slice(i, i + 2), 16);
+    const background = parseInt(fill.slice(i, i + 2), 16);
+    return Math.round(foreground * 0.7 + background * 0.3).toString(16).padStart(2, "0");
+  });
+  return `0.4px solid #${channels.join("")}`;
+}
+
+export function renderResults(component: EmailComponent, mode?: "desktop" | "mobile", nested = false,
+  { editing = false, activeField = "", exporting = false } = {}) {
   const items = component.results ?? DEFAULT_RESULTS;
   const color = (key: keyof typeof RESULT_COLORS) => normalizeHighlightInk(component[key] || "") ?? RESULT_COLORS[key];
   const fill = color("backgroundColor");
-  const line = "0.5px solid " + color("resultLineColor");
+  const divider = color("resultLineColor");
+  const line = exporting ? exportDivider(divider, fill) : "0.5px solid " + divider;
   const padding = getEmailComponentPadding(component.padding, "12px 20px", nested, component.paddingEdited ?? component.padding !== undefined);
   const inset = /^(?:\d+(?:\.\d+)?(?:px|%)?\s*){1,4}$/.test(padding) ? padding : "12px 20px";
   const px = (raw: string | undefined, fallback: number) => raw && /^\d+(?:\.\d+)?px$/.test(raw) ? raw : fallback + "px";

@@ -731,7 +731,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
     }
 
     case "elzonris-results":
-      return renderResults(component, pdfMode, isNested);
+      return renderResults(component, pdfMode, isNested, { exporting: true });
 
     case "elzonris-table":
       return renderElzonrisTable(component, true, isNested);

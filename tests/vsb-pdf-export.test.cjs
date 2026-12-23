@@ -736,9 +736,25 @@ test('New Results Charts and cleared rich copy leave only the images and half-pi
   for (const mode of ['desktop', 'mobile', undefined]) {
     const html = renderResults(blank, mode);
     assert.equal(renderResults(cleared, mode), html);
-    assert.equal(renderResults(cleared, mode, false, true), html);
+    assert.equal(renderResults(cleared, mode, false, { editing: true }), html);
     assert.doesNotMatch(html, /&bull;|results-copy|4px 5px 9px|data-result-field/);
     assert.match(html, /border-(left|top):0\.5px solid/);
     assert.equal(generateEmailHTML([blank], '', mode), generateEmailHTML([cleared], '', mode));
+  }
+});
+
+test('Results dividers use lighter export borders while retaining canvas ink', () => {
+  const { renderResults, DEFAULT_RESULTS } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type: 'elzonris-results', results: [...DEFAULT_RESULTS, DEFAULT_RESULTS[0]] };
+  assert.match(renderResults(c, 'desktop'), /border-left:0\.5px solid #646464/);
+  assert.match(renderResults(c, 'mobile'), /border-top:0\.5px solid #646464/);
+  for (const mode of [undefined, 'desktop', 'mobile']) {
+    const html = cleanHtmlString(generateEmailHTML([c], '', mode));
+    assert.match(html, /border-top:0\.4px solid #939393/);
+    if (mode !== 'mobile') assert.match(html, /border-left:0\.4px solid #939393/);
+    const custom = { ...c, backgroundColor: '#000000', resultLineColor: '#00ff00' };
+    assert.match(generateEmailHTML([custom], '', mode), /border-top:0\.4px solid #00b300/);
   }
 });
