@@ -27,6 +27,8 @@ export function hasResultText(value: string, richText = false) {
   return /[^\s\u200b\ufeff]/.test(text);
 }
 
+export const RESULT_TYPE = { fontSize: "9px", lineHeight: "10px", resultHeadingSize: "12px", resultHeadingHeight: "15px" };
+
 export const RESULT_COLORS = {
   color: "#565959", resultHeadingColor: "#565959", resultBulletColor: "#f15a22",
   resultLineColor: "#646464", backgroundColor: "#ffffff",
@@ -81,8 +83,8 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
   const padding = getEmailComponentPadding(component.padding, "12px 20px", nested, component.paddingEdited ?? component.padding !== undefined);
   const inset = /^(?:\d+(?:\.\d+)?(?:px|%)?\s*){1,4}$/.test(padding) ? padding : "12px 20px";
   const px = (raw: string | undefined, fallback: number) => raw && /^\d+(?:\.\d+)?px$/.test(raw) ? raw : fallback + "px";
-  const font = px(component.fontSize, 11);
-  const leading = px(component.lineHeight, 15);
+  const font = px(component.fontSize, parseFloat(RESULT_TYPE.fontSize));
+  const leading = px(component.lineHeight, parseFloat(RESULT_TYPE.lineHeight));
   function paint(ink: string, extra: string) {
     const css = `background-color:${fill}!important;${orserduInkStyle(ink)}font-family:Arial,sans-serif;font-size:${font};line-height:${leading};mso-line-height-rule:at-least;overflow-wrap:anywhere;word-wrap:break-word;${extra}`;
     return `bgcolor="${fill}" class="ae-${fill.slice(1)}-${ink.slice(1)} results-copy" style="${css}"`;
@@ -97,18 +99,23 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
   }
   function heading(item: ResultItem, index: number, mobile: boolean) {
     if (!hasResultText(item.title, item.richText) && !(editing && activeField === `${index}:0`)) return "";
-    const css = `font-size:${parseFloat(font) + 1}px;font-weight:bold;padding-bottom:4px;`;
+    // Older charts derived heading size from the saved body typography.
+    const size = px(component.resultHeadingSize, component.fontSize ? parseFloat(font) + 1 : 12);
+    const height = px(component.resultHeadingHeight, component.lineHeight ? parseFloat(leading) : 15);
+    const css = `font-size:${size};line-height:${height};font-weight:bold;padding-bottom:4px;`;
     return `${table}<tr><td ${field(index, 0)} align="${mobile ? "left" : "center"}" ${paint(color("resultHeadingColor"), css)}>${editing ? "" : resultCopy(item, 0)}</td></tr></table>`;
   }
   function bullets(item: ResultItem, index: number, mobile = false) {
     const rows = item.bullets.map((text, i) => {
       if (!hasResultText(text, item.richText) && !(editing && activeField === `${index}:${i + 1}`)) return "";
       const align = item.bulletAlign === "center" ? "center" : "left";
-      const marker = paint(color("resultBulletColor"), "padding-bottom:2px;");
-      const body = paint(color("color"), `padding-bottom:2px;text-align:${align};`);
+      // Share the first text baseline even when inline formatting enlarges a word.
+      const shared = "vertical-align:baseline;padding-bottom:2px;";
+      const marker = paint(color("resultBulletColor"), shared);
+      const body = paint(color("color"), `${shared}text-align:${align};`);
       const markerCell = item.marker === "none" ? "" :
-        `<td valign="top" width="8" align="left" ${marker}>${item.marker === "dash" ? "-" : "&bull;"}</td>`;
-      const row = `<tr>${markerCell}<td ${field(index, i + 1)} valign="top" align="${align}" ${body}>${editing ? "" : resultCopy(item, i + 1)}</td></tr>`;
+        `<td valign="baseline" width="8" align="left" ${marker}>${item.marker === "dash" ? "-" : "&bull;"}</td>`;
+      const row = `<tr>${markerCell}<td ${field(index, i + 1)} valign="baseline" align="${align}" ${body}>${editing ? "" : resultCopy(item, i + 1)}</td></tr>`;
       if (align === "left" || !markerCell) return row;
       // Center the marker together with its copy, keeping wrapped lines in the text cell.
       return `<tr><td align="center"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="width:auto;max-width:100%;margin:0 auto;border-collapse:collapse;">${row}</table></td></tr>`;

@@ -1,7 +1,7 @@
 "use client";
 
 import { ResultsControls } from "./results-controls";
-import { RESULT_COLORS } from "@/lib/elzonris-results";
+import { RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
@@ -1007,8 +1007,8 @@ function ResultsProperties({ component, onUpdate, formattingRef }: {
       {colors.map(([key, label]) => <div key={key}><Label>{label}</Label>
         <ColorInput label={label} value={component[key] || RESULT_COLORS[key]} onChange={value => onUpdate({ [key]: value })} />
       </div>)}
-      <Label>Font size</Label><FontSizeInput value={component.fontSize || "11px"} onChange={fontSize => onUpdate({ fontSize })} />
-      <Label>Line height</Label><LineHeightInput value={component.lineHeight || "15px"} onChange={lineHeight => onUpdate({ lineHeight })} />
+      <Label>Bullet font size</Label><FontSizeInput value={component.fontSize || RESULT_TYPE.fontSize} onChange={fontSize => onUpdate({ fontSize })} />
+      <Label>Bullet line height</Label><LineHeightInput value={component.lineHeight || RESULT_TYPE.lineHeight} onChange={lineHeight => onUpdate({ lineHeight })} />
     </details>
   </div>;
 }

@@ -1,6 +1,6 @@
 import { DEFAULT_ISI_SELECT_GAP, ISI_SELECT_PADDING } from "@/lib/orserdu-isi-padding";
 import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
-import { DEFAULT_RESULTS, RESULT_COLORS } from "@/lib/elzonris-results";
+import { DEFAULT_RESULTS, RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
 import { applyElzonrisIsiSpacing } from "@/lib/elzonris-isi-spacing";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, ORSERDU_MEDWATCH_URL, ORSERDU_REPORT_PI_URL } from "@/lib/orserdu-report-links";
@@ -516,8 +516,7 @@ export const componentTypes = [
       results: DEFAULT_RESULTS,
       ...RESULT_COLORS,
       padding: "12px 20px 12px 20px",
-      fontSize: "11px",
-      lineHeight: "15px",
+      ...RESULT_TYPE,
     },
   },
   {

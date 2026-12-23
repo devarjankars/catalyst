@@ -7,6 +7,8 @@ export interface EmailComponent {
   category: "basic" | "elzonris" | "custom" | "orserdu" | "ferring" | "geron" | "user-created" | "idorsia"
 
   results?: import("@/lib/elzonris-results").ResultItem[]
+  resultHeadingSize?: string
+  resultHeadingHeight?: string
   resultHeadingColor?: string
   resultBulletColor?: string
   resultLineColor?: string

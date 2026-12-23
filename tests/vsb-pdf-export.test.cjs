@@ -835,3 +835,35 @@ test('Donuts centers a shared left-aligned bullet column under the desktop image
     }
   }
 });
+
+test('Donuts markers follow the first baseline at compact and custom sizes', async t => {
+  const { renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-results');
+  assert.equal(defaultProps.fontSize, '9px');
+  assert.equal(defaultProps.lineHeight, '10px');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const overrides of [{}, { fontSize: '13px', lineHeight: '14px' }]) {
+    const c = { type, ...defaultProps, ...overrides, results: [{
+      ...savedCharts[0], richText: true, bullets: ['First<br>Second', '<span style="font-size:17px">Large</span>'],
+    }] };
+    for (const html of [renderResults(c, 'desktop'), generateEmailHTML([c], '', 'mobile')]) {
+      await page.setContent(html);
+      const metrics = await page.locator('td.results-copy').filter({ hasText: /^•$/ }).evaluateAll(markers =>
+        markers.map(marker => {
+          const text = marker.nextElementSibling;
+          function baseline(node) {
+            const probe = document.createElement('span');
+            probe.style.display = 'inline-block';
+            node.prepend(probe);
+            return probe.getBoundingClientRect().top;
+          }
+          return [getComputedStyle(marker).fontSize, getComputedStyle(text).lineHeight, baseline(marker) - baseline(text)];
+        }));
+      assert.deepEqual(metrics, Array(2).fill([c.fontSize, c.lineHeight, 0]));
+    }
+  }
+});
