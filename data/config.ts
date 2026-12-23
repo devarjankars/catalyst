@@ -64,6 +64,8 @@ export const TYPES = [
 
 // Minimum cosine similarity required to accept a slot match. Below this,
 // the slot is treated as "not specified."
+// This is a float between 0 and 1, where 1 is a perfect match.
+
 export const SLOT_CONFIDENCE_THRESHOLD = 0.42;
 
 // The three static documents. Once product + type are both resolved, the

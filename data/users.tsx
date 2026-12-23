@@ -42,6 +42,10 @@ export const initialTeams: Team[] = [
     employees: [
       { id: "Med-501", name: "Stalin B", permissions: { read: true, write: true, modify: true, pm: true, assetLibrary: true } },
       { id: "Med-502", name: "Shijin P", permissions: { read: true, write: false, modify: false, pm: true, assetLibrary: false } },
+       { id: "Med-503", name: "sanjay", permissions: { read: true, write: false, modify: false, pm: true, assetLibrary: false } },
+
     ],
   },
 ];
+
+

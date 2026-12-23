@@ -67,9 +67,9 @@
         },
         {
             "userId": "admin2",
-            "userEmail": "admin@gmail.com",
+            "userEmail": "admin",
             "userRole": "admin",
-            "userpassword": "admin123",
+            "userpassword": "admin",
             "userPermissions": ["write", "read", "modify", "manage_users", "manage_projects"],
             "team": "tech",
             "tasksAssigned": [],
@@ -77,3 +77,4 @@
         }
     ]
 }
+
