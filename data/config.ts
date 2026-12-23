@@ -120,3 +120,4 @@ export const DOCUMENTS = [
 ];
 
 export const MIN_DOCUMENT_MATCH_CONFIDENCE = 0.4;
+
