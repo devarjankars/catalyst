@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_RESULTS, RESULT_COLORS, type ResultItem } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
@@ -981,6 +982,45 @@ interface PropertiesPanelProps {
   onDeleteComponent?: (id: string) => void;
   onSaveAsCustom?: (name?: string) => void;
   onSaveHtmlBlock?: (value: string, name: string) => void;
+}
+
+function ResultsProperties({ component, onUpdate }: {
+  component: EmailComponent;
+  onUpdate: (changes: Partial<EmailComponent>) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const results = component.results ?? DEFAULT_RESULTS;
+  const item = results[index];
+  const edit = (patch: Partial<ResultItem>) => onUpdate({
+    results: results.map((entry, i) => i === index ? { ...entry, ...patch } : entry),
+  });
+  const colors = [
+    ["resultHeadingColor", "Headings"], ["color", "Bullet text"], ["resultBulletColor", "Bullet markers"],
+    ["resultLineColor", "Dividers"], ["backgroundColor", "Background"],
+  ] as const;
+  return <div className="space-y-3">
+    <div className="flex gap-1">
+      {results.map((_, i) => <Button key={i} size="sm" variant={index === i ? "default" : "outline"}
+        aria-pressed={index === i} onClick={() => setIndex(i)}>Chart {i + 1}</Button>)}
+    </div>
+    <ImageUpload key={index} currentImage={item.src} onImageUpload={src => edit({ src, alt: "" })} />
+    <label className="block text-sm">Image description<Input value={item.alt} onChange={e => edit({ alt: e.target.value })} /></label>
+    <label className="block text-sm">Heading<Input value={item.title} onChange={e => edit({ title: e.target.value })} /></label>
+    <Label>Bullets</Label>
+    {item.bullets.map((text, i) => <div className="flex gap-1" key={i}>
+      <textarea className="min-w-0 flex-1 rounded border p-2 text-sm" aria-label={`Bullet ${i + 1}`} value={text}
+        onChange={e => edit({ bullets: item.bullets.map((old, j) => i === j ? e.target.value : old) })} />
+      <Button size="icon" variant="ghost" aria-label={`Remove bullet ${i + 1}`}
+        onClick={() => edit({ bullets: item.bullets.filter((_, j) => i !== j) })}>×</Button>
+    </div>)}
+    <Button size="sm" variant="outline" onClick={() => edit({ bullets: [...item.bullets, ""] })}>+ Add bullet</Button>
+    <div className="border-t pt-3 text-sm font-semibold">All three charts</div>
+    {colors.map(([key, label]) => <div key={key}><Label>{label}</Label>
+      <ColorInput label={label} value={component[key] || RESULT_COLORS[key]} onChange={value => onUpdate({ [key]: value })} />
+    </div>)}
+    <Label>Font size</Label><FontSizeInput value={component.fontSize || "11px"} onChange={fontSize => onUpdate({ fontSize })} />
+    <Label>Line height</Label><LineHeightInput value={component.lineHeight || "15px"} onChange={lineHeight => onUpdate({ lineHeight })} />
+  </div>;
 }
 
 function ElzonrisTableProperties({ component, onUpdate }: {
@@ -2707,6 +2747,8 @@ export function PropertiesPanel({
           />
         );
             
+      case "elzonris-results":
+        return <ResultsProperties key={component.id} component={component} onUpdate={onUpdateComponent} />;
       case "elzonris-table":
         return <><div ref={formattingRef} /><ElzonrisTableProperties key={component.id} component={component} onUpdate={onUpdateComponent} /></>;
 

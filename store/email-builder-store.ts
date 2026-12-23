@@ -1088,6 +1088,9 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
             if (comp.emeraldLeftIconSrc) push(comp.emeraldLeftIconSrc, "Stat Icon")
 
             // ── image-text-block (orserdu / elzonris) ─────────────────────
+            if (comp.type === "elzonris-results") {
+              comp.results?.forEach((item: { src: string; alt: string }) => push(item.src, item.alt || "Results chart"))
+            }
             if (comp.imageTextImageSrc) push(comp.imageTextImageSrc, "Image Text Block")
 
             // ── footer-tokens user photo (token, not a real URL — skip) ──

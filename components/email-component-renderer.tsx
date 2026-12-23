@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { ResultsCanvas } from "./elzonris-results";
 import { TableEditor } from "./elzonris-table-editor";
 import { renderElzonrisTable } from "@/lib/elzonris-table";
 import { normalizeHighlightInk, resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
@@ -631,6 +632,9 @@ export function EmailComponentRenderer({
             </p>
           </div>
         );
+
+      case "elzonris-results":
+        return <ResultsCanvas component={component} nested={isNested} />;
 
       case "elzonris-table":
         return previewMode || isLockedMode

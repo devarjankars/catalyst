@@ -1,4 +1,5 @@
 import { escapeHtmlText } from "./escape-html-text";
+import { renderResults } from "./elzonris-results";
 import { renderElzonrisTable } from "./elzonris-table";
 import { renderElzonrisIsi } from "@/lib/elzonris-isi-spacing";
 import { getDividerDimensions } from "@/lib/email-divider";
@@ -728,6 +729,9 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
         </tbody>
       </table>`.trim();
     }
+
+    case "elzonris-results":
+      return renderResults(component, pdfMode, isNested);
 
     case "elzonris-table":
       return renderElzonrisTable(component, true, isNested);

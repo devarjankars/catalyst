@@ -291,11 +291,9 @@ function protectEmailLinks(html: string): string {
   const stack: (string | null)[] = [];
   const colors = new Map<number, Set<string>>();
   let active: Set<string> | undefined;
-  let highlightDepth = 0;
   const parser = new Parser({
     onopentag(name, attrs) {
       const style = attrs.style || "";
-      if (attrs.class?.split(/\s+/).includes("elzonris-highlight-copy")) highlightDepth = stack.length + 1;
       const isLink = name === "a" && attrs.href !== undefined;
       if (isLink) {
         active = new Set();
@@ -309,10 +307,9 @@ function protectEmailLinks(html: string): string {
     ontext(text) {
       if (!active || !text.trim()) return;
       const color = stack[stack.length - 1];
-      active.add(!color || (!highlightDepth && color === "#000000") ? "#0563c1" : color);
+      active.add(color ?? "#0563c1");
     },
     onclosetag(name) {
-      if (stack.length === highlightDepth) highlightDepth = 0;
       stack.pop();
       if (name === "a") active = undefined;
     },
@@ -327,6 +324,33 @@ function protectEmailLinks(html: string): string {
     const copy = content.replace(/<(?:span|font|strong|b|em|i|u|sup|sub)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag => setEmailInk(tag, ink));
     return setEmailInk(opening, ink) + copy + closing;
   });
+}
+
+// An inherited WebKit fill otherwise paints over the editor's nested span color.
+function protectInlineColors(html: string): string {
+  if (!/<span\b/i.test(html)) return html;
+  const fills: (string | null)[] = [];
+  let output = "", offset = 0;
+  const parser = new Parser({
+    onopentag(name, attrs) {
+      const style = attrs.style || "";
+      const ownFill = normalizeHighlightInk(style.match(/(?:^|;)\s*-webkit-text-fill-color\s*:\s*([^;!]+)/i)?.[1] || "");
+      const fill = ownFill ?? fills[fills.length - 1] ?? null;
+      const selected = normalizeHighlightInk(attrs["data-email-selection-color"] || "");
+      const ink = selected ?? textInk(style);
+      if (name === "span" && ink && (selected || fill) && ink !== ownFill) {
+        const tag = html.slice(parser.startIndex, parser.endIndex + 1);
+        output += html.slice(offset, parser.startIndex) + setEmailInk(tag, ink);
+        offset = parser.endIndex + 1;
+        fills.push(ink);
+      } else {
+        fills.push(fill);
+      }
+    },
+    onclosetag() { fills.pop(); },
+  });
+  parser.end(html);
+  return output + html.slice(offset);
 }
 
 function protectBlackIsiBullets(html: string): string {
@@ -348,7 +372,7 @@ function preventPlainPhoneLinks(html: string): string {
 }
 
 export function prepareEmailHtml(html: string): string {
-  let preparedHtml = ensureOrserduColorStyles(ensureEmailDarkModeStyles(protectBlackIsiBullets(protectEmailLinks(html))));
+  let preparedHtml = ensureOrserduColorStyles(ensureEmailDarkModeStyles(protectBlackIsiBullets(protectEmailLinks(protectInlineColors(html)))));
   const formatDetectionMeta =
     '<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">';
   const existingFormatDetectionMeta =

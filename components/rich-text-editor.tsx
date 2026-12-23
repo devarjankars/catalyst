@@ -732,7 +732,12 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
       const applied = scaledScript ? `${Number.parseFloat(value) * scriptScale}px` : value
       const setStyle = (element: HTMLElement) => {
         element.style[property] = applied
-        if (property === "color" && preserveSelectionColor) element.setAttribute("data-email-selection-color", value)
+        if (property === "color") {
+          element.style.setProperty("-webkit-text-fill-color", value, "important")
+          if (preserveSelectionColor || element.hasAttribute("data-email-selection-color")) {
+            element.setAttribute("data-email-selection-color", value)
+          }
+        }
         if (scaledScript) element.setAttribute(scriptBaseSizeAttribute, value)
         else if (property === "fontSize") element.removeAttribute(scriptBaseSizeAttribute)
       }

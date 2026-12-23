@@ -585,3 +585,51 @@ test('ELZONRIS word formatting overlaps, follows edits and survives saved email 
   assert.deepEqual(editCells(edited, pos, pos, '').rows[2].styles[0].runs, []);
   assert.equal(editCells(styled, pos, pos, { bold: false }).rows[2].styles[0].runs[1].italic, true);
 });
+
+test('Results Charts keeps chart order, wrapped bullet alignment and colors across canvas, VSB and email', async t => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-results');
+  const { renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type, ...defaultProps, resultBulletColor: '#dd3311', color: '#123456', resultHeadingColor: '#009877' };
+  c.results[0].bullets.push('Long additional line of editable content that wraps onto multiple lines <example>');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const width of [600, 375, 320]) {
+    const mode = width > 480 ? 'desktop' : 'mobile';
+    await page.setViewportSize({ width, height: 900 });
+    for (const html of [renderResults(c, mode), generateEmailHTML([c], '', mode), cleanHtmlString(generateEmailHTML([c]))]) {
+      await page.setContent(html.replace(/src="\/(elzonris-rate-\d+.png)"/g, (_, file) =>
+        'src="data:image/png;base64,' + fs.readFileSync(path.resolve(__dirname, '../public', file)).toString('base64') + '"'));
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        const images = page.locator('img:visible');
+        assert.deepEqual(await images.evaluateAll(nodes => nodes.map(n => n.alt)), ['54%', '77%', '46%']);
+        const [a, b] = await images.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+        assert.ok(a.width > 45 && a.height > 45);
+        assert.ok(width > 480 ? a.x < b.x && a.y === b.y : a.y < b.y && a.x === b.x);
+        const bullet = page.getByText(/^Long additional/).and(page.locator('td:visible')).last();
+        const checks = await bullet.evaluate(el => {
+          const marker = el.previousElementSibling;
+          return [getComputedStyle(el).webkitTextFillColor, getComputedStyle(marker).webkitTextFillColor,
+            el.offsetHeight > 20, marker.getBoundingClientRect().top === el.getBoundingClientRect().top,
+            document.body.scrollWidth <= innerWidth, el.textContent.endsWith('<example>')];
+        });
+        assert.deepEqual(checks, ['rgb(18, 52, 86)', 'rgb(221, 51, 17)', true, true, true, true]);
+      }
+    }
+  }
+});
+
+test('Explicit black links and nested selections keep their ink in VSB and packaged HTML', () => {
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type: 'text', content: '<a href="/info" style="color:#000">Info</a><span style="-webkit-text-fill-color:#000"><span style="color:#009877">Green</span></span>' };
+  for (const mode of [undefined, 'desktop', 'mobile']) {
+    const html = cleanHtmlString(generateEmailHTML([c], '', mode));
+    assert.match(html, /<a href="\/info" style="color:#000000 !important;/);
+    assert.match(html, /-webkit-text-fill-color:#009877 !important;[^>]*>Green/);
+  }
+});

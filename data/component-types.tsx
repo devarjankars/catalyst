@@ -1,4 +1,5 @@
 import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
+import { DEFAULT_RESULTS, RESULT_COLORS } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
 import { applyElzonrisIsiSpacing } from "@/lib/elzonris-isi-spacing";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, ORSERDU_MEDWATCH_URL, ORSERDU_REPORT_PI_URL } from "@/lib/orserdu-report-links";
@@ -6,6 +7,7 @@ import { DEFAULT_DIVIDER_COLOR } from "@/lib/email-divider";
 import { DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUSTOM_TEXT_FONT_SIZE } from "@/lib/email-text-style";
 import { de } from "date-fns/locale";
 import {
+  ChartPie,
   Table2,
   ImageIcon,
   Square,
@@ -502,6 +504,19 @@ export const componentTypes = [
       boxPadding: "16px 18px",
       padding: ORSERDU_HIGHLIGHT_PADDING,
       spacingAfterBox: "20",
+    },
+  },
+  {
+    type: "elzonris-results",
+    label: "Results Charts",
+    category: "elzonris",
+    icon: ChartPie,
+    defaultProps: {
+      results: DEFAULT_RESULTS,
+      ...RESULT_COLORS,
+      padding: "12px 20px 12px 20px",
+      fontSize: "11px",
+      lineHeight: "15px",
     },
   },
   {

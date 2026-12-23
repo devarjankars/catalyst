@@ -91,7 +91,7 @@ export async function exportToZip(
         if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
         try {
           if (!downloadedImages.has(srcUrl)) {
-            const imageBlob = await fetchImageAsBlob(srcUrl)
+            const imageBlob = await fetchImageAsBlob(srcUrl.replace(/&amp;/g, "&"))
             const imageExt = getImageExtension(srcUrl)
             const imageFileName = `image-${imageCounter++}.${imageExt}`
 
@@ -127,7 +127,7 @@ export async function exportToZip(
         if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
         try {
           if (!downloadedImages.has(srcUrl)) {
-            const imageBlob = await fetchImageAsBlob(srcUrl)
+            const imageBlob = await fetchImageAsBlob(srcUrl.replace(/&amp;/g, "&"))
             const imageExt = getImageExtension(srcUrl)
             const imageFileName = `image-${imageCounter++}.${imageExt}`
 
