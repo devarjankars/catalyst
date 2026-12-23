@@ -758,3 +758,38 @@ test('Results dividers use lighter export borders while retaining canvas ink', (
     assert.match(generateEmailHTML([custom], '', mode), /border-top:0\.4px solid #00b300/);
   }
 });
+
+test('Chart heading removal and marker choices stay local in canvas, VSB and email', () => {
+  const { removeResultHeading, renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const first = { ...savedCharts[0], formats: { 0: [{ start: 0, end: 1, bold: true }], 1: [{ start: 0, end: 3, italic: true }] } };
+  const removed = removeResultHeading(first);
+  assert.equal(removed.formats[0], undefined);
+  assert.deepEqual(removed.formats[1], first.formats[1]);
+  assert.equal(first.title, 'CR/CRc rate*');
+  const c = { type: 'elzonris-results', results: [
+    { ...removed, marker: 'none', bullets: ['Plain text'] },
+    { ...savedCharts[1], marker: 'dash', bullets: ['Dash text'] },
+    { ...savedCharts[2], bullets: ['Dot text'] },
+  ] };
+  for (const mode of ['desktop', 'mobile', undefined]) {
+    for (const html of [renderResults(c, mode), generateEmailHTML([c], '', mode)]) {
+      assert.doesNotMatch(html, /CR\/CRc rate/);
+      assert.match(html, />ORR</);
+      assert.match(html, /<tr><td [^>]*><span [^>]*>Pla<\/span>in text/);
+      assert.match(html, />-<\/td><td [^>]*>Dash text/);
+      assert.match(html, />&bull;<\/td><td [^>]*>Dot text/);
+    }
+  }
+});
+
+test('ORSERDU ISI Select defaults to 6px and retains custom and zero gaps', () => {
+  const { generateComponentHTML } = loadLib('email-generator');
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'orserdu-isi-select');
+  assert.equal(defaultProps.bulletTextGap, '6');
+  for (const [bulletTextGap, expected] of [[undefined, 6], ['', 6], ['0', 0], ['4px', 4], ['12', 12]]) {
+    const html = generateComponentHTML({ type, bulletTextGap, bulletItems: [{ normalText: 'Sample' }] });
+    assert.ok(html.includes(`padding:0px ${expected}px 0px 0;background-color:transparent;white-space:nowrap;`));
+  }
+});

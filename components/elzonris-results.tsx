@@ -54,7 +54,7 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
       input.focus();
     }
   }, [slots]);
-  const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, { editing: !!onUpdate, activeField: active });
+  const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, { editing: !!onUpdate, activeField: draft });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setMobile(entry.contentRect.width <= 480));
     observer.observe(host.current!);
@@ -73,7 +73,7 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
       if (!item || field > item.bullets.length) return null;
       const value = resultCopy(item, field);
       return createPortal(
-        <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => setActive(key)}
+        <div className="rich-text-editor-reset-block-spacing" onFocusCapture={() => { setActive(key); setDraft(key); }}
           onBlur={event => {
             setDraft("");
             if (!hasResultText(event.currentTarget.textContent ?? "")) setActive(current => current === key ? "" : current);

@@ -1,3 +1,4 @@
+import { DEFAULT_ISI_SELECT_GAP } from "@/lib/orserdu-isi-padding";
 import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
 import { DEFAULT_RESULTS, RESULT_COLORS } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE } from "@/lib/elzonris-table";
@@ -1239,6 +1240,7 @@ export const componentTypes = [
       headingFontSize: "16px",
       headingPadding: "0",
       // Bullet items — each has boldText + normalText
+      bulletTextGap: String(DEFAULT_ISI_SELECT_GAP),
       bulletItems: [
         {
           boldText: "The labeling for ORSERDU contains warnings and precautions",

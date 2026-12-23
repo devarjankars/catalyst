@@ -46,7 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, imageTextMarker } from "@/lib/orserdu-image-text";
-import { getOrserduIsiOuterPadding, getOrserduIsiPadding } from "@/lib/orserdu-isi-padding";
+import { DEFAULT_ISI_SELECT_GAP, getIsiSelectGap, getOrserduIsiOuterPadding, getOrserduIsiPadding } from "@/lib/orserdu-isi-padding";
 import {
   GERON_MEDICATION_GUIDE_URL,
   GERON_PRESCRIBING_INFORMATION_URL,
@@ -393,7 +393,7 @@ function OrserduIsiSelectPanel({
   const [fontSize,        setFontSize]        = useState<string>(component.fontSize        ?? "14px");
   const [lineHeight,      setLineHeight]      = useState<string>(component.lineHeight      ?? "16px");
   const [spaceBetweenBullets, setSpaceBetweenBullets] = useState<string>(component.spaceBetweenBullets ?? "5");
-  const [bulletTextGap, setBulletTextGap] = useState<string>(component.bulletTextGap ?? "4");
+  const [bulletTextGap, setBulletTextGap] = useState<string>(String(getIsiSelectGap(component.bulletTextGap)));
   const [backgroundColor, setBackgroundColor] = useState<string>(component.backgroundColor ?? "#ffffff");
   const [footerLine,      setFooterLine]      = useState<string>(component.footerLine      ?? "");
   const [footerPadding,   setFooterPadding]   = useState<string>(getOrserduIsiPadding(component.footerPadding));
@@ -411,7 +411,7 @@ function OrserduIsiSelectPanel({
     setFontSize(component.fontSize        ?? "14px");
     setLineHeight(component.lineHeight      ?? "16px");
     setSpaceBetweenBullets(component.spaceBetweenBullets ?? "5");
-    setBulletTextGap(component.bulletTextGap ?? "4");
+    setBulletTextGap(String(getIsiSelectGap(component.bulletTextGap)));
     setBackgroundColor(component.backgroundColor ?? "#ffffff");
     setFooterLine(component.footerLine      ?? "");
     setFooterPadding(getOrserduIsiPadding(component.footerPadding));
@@ -493,11 +493,15 @@ function OrserduIsiSelectPanel({
             max={40}
             value={bulletTextGap}
             onChange={(e) => setBulletTextGap(e.target.value)}
-            onBlur={() => commit({ bulletTextGap })}
-            onKeyDown={(e) => e.key === "Enter" && commit({ bulletTextGap })}
-            placeholder="6"
+            onBlur={() => {
+              const gap = String(getIsiSelectGap(bulletTextGap));
+              setBulletTextGap(gap);
+              commit({ bulletTextGap: gap });
+            }}
+            onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            placeholder={String(DEFAULT_ISI_SELECT_GAP)}
           />
-          <p className="text-[10px] text-gray-400 mt-1">Adjusts only the space after each bullet; default: 4px.</p>
+          <p className="text-[10px] text-gray-400 mt-1">The default gap after each bullet is {DEFAULT_ISI_SELECT_GAP}px.</p>
         </div>
         <div>
           <Label>Default Bullet Color</Label>

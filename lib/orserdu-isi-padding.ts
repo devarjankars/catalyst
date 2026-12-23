@@ -25,3 +25,10 @@ export function getOrserduIsiBulletSpacing(value: unknown): number {
   const parsed = Number.parseFloat(String(value ?? "0").trim().replace(/px$/i, ""));
   return Number.isFinite(parsed) ? Math.max(0, Math.min(200, parsed)) : 0;
 }
+
+export const DEFAULT_ISI_SELECT_GAP = 6;
+
+export function getIsiSelectGap(value: unknown): number {
+  const gap = Number.parseInt(String(value), 10);
+  return Number.isFinite(gap) ? Math.max(0, Math.min(40, gap)) : DEFAULT_ISI_SELECT_GAP;
+}

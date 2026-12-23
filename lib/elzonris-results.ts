@@ -11,6 +11,7 @@ export type ResultItem = {
   title: string;
   bullets: string[];
   imageWidth?: number;
+  marker?: "dot" | "dash" | "none";
   bulletAlign?: "left" | "center";
   richText?: boolean;
   // Field 0 is the heading. Remaining keys index the bullet list from 1.
@@ -41,6 +42,12 @@ export function editResultCopy(item: ResultItem, field: number, html: string): R
   const { formats, ...rest } = item;
   const copy = (key: number) => key === field ? html : resultCopy(item, key);
   return { ...rest, richText: true, title: copy(0), bullets: item.bullets.map((_, i) => copy(i + 1)) };
+}
+
+export function removeResultHeading(item: ResultItem): ResultItem {
+  const formats = { ...item.formats };
+  delete formats[0];
+  return { ...item, title: "", formats };
 }
 
 export function removeResultBullet(item: ResultItem, index: number): ResultItem {
@@ -99,8 +106,10 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       const align = item.bulletAlign === "center" ? "center" : "left";
       const marker = paint(color("resultBulletColor"), "padding-bottom:2px;");
       const body = paint(color("color"), `padding-bottom:2px;text-align:${align};`);
-      const row = `<tr><td valign="top" width="8" align="left" ${marker}>&bull;</td><td ${field(index, i + 1)} valign="top" align="${align}" ${body}>${editing ? "" : resultCopy(item, i + 1)}</td></tr>`;
-      if (align === "left") return row;
+      const markerCell = item.marker === "none" ? "" :
+        `<td valign="top" width="8" align="left" ${marker}>${item.marker === "dash" ? "-" : "&bull;"}</td>`;
+      const row = `<tr>${markerCell}<td ${field(index, i + 1)} valign="top" align="${align}" ${body}>${editing ? "" : resultCopy(item, i + 1)}</td></tr>`;
+      if (align === "left" || !markerCell) return row;
       // Center the marker together with its copy, keeping wrapped lines in the text cell.
       return `<tr><td align="center"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="width:auto;max-width:100%;margin:0 auto;border-collapse:collapse;">${row}</table></td></tr>`;
     }).join("");
@@ -122,9 +131,11 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
           const edge = i ? `border-left:${line};` : "";
           return `<td valign="${image ? "middle" : "top"}" align="center" style="${edge}padding:${image ? (hasCopy ? "4px 5px 9px" : "0 5px") : "0 5px"};">${content(item, start + i)}</td>`;
         }).join("") + "</tr>";
-      const rows = row(item => picture(item, false), true)
-        + (headings.some(Boolean) ? row((_, i) => headings[i - start]) : "")
-        + (lists.some(Boolean) ? row((_, i) => lists[i - start]) : "");
+      // A chart without a heading should not inherit its neighbour's heading gap.
+      const copy = headings.every(Boolean)
+        ? row((_, i) => headings[i - start]) + (lists.some(Boolean) ? row((_, i) => lists[i - start]) : "")
+        : hasCopy ? row((_, i) => headings[i - start] + lists[i - start]) : "";
+      const rows = row(item => picture(item, false), true) + copy;
       const gap = group ? `border-top:${line};padding-top:8px;` : "";
       groups.push(`<tr><td style="${gap}padding-bottom:${group + 1 < count ? 8 : 0}px;">${table}${rows}</table></td></tr>`);
       start += length;

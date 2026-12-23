@@ -13,7 +13,7 @@ import { DEFAULT_ORSERDU_FOOTER_LOGO, normalizeHtmlImageSrcs, resolveEmailAssetU
 import { applyTextParagraphSpacing } from "./text-paragraph-spacing";
 import { DEFAULT_IMAGE_TEXT_OUTER_PADDING, imageTextMarker, imageTextRows } from "./orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, reportLinkPadding } from "./orserdu-report-links";
-import { getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
+import { getIsiSelectGap, getOrserduIsiBulletSpacing, getOrserduIsiOuterPadding, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "./orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "./job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
 import { getEmailComponentPadding, orserduHighlightSpacing } from "./email-padding";
@@ -2064,7 +2064,7 @@ case "isi": {
       const backgroundColor= c.backgroundColor?? "#ffffff";
       const footerLine     = c.footerLine     ?? "";
       const footerPadding  = getOrserduIsiPadding(c.footerPadding);
-      const bulletTextGap = Math.max(0, Math.min(40, Number.parseInt(String(c.bulletTextGap ?? "4").replace(/px$/i, ""), 10) || 0));
+      const bulletTextGap = getIsiSelectGap(c.bulletTextGap);
 
       // Respect the configurable spaceBetweenBullets value
       const spacingPx = getOrserduIsiBulletSpacing(c.spaceBetweenBullets ?? "5");

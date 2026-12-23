@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { EmailComponent } from "@/types/email-builder";
-import { DEFAULT_RESULTS, hasResultText, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
+import { DEFAULT_RESULTS, hasResultText, removeResultHeading, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
 import { ImageUpload } from "./image-upload";
 import { AlignCenter, AlignLeft, Heading, ListPlus, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 
@@ -48,6 +48,8 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
   const [bullet, setBullet] = useState(-1);
   const index = Math.min(selected, results.length - 1);
   const item = results[index];
+  const hasHeading = item && hasResultText(item.title, item.richText);
+  const headingAction = hasHeading ? "Remove heading" : "Add heading";
   const emptyBullet = item?.bullets.findIndex(text => !hasResultText(text, item.richText));
 
   useEffect(() => {
@@ -107,7 +109,16 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
       </section>
       <section aria-label="Chart text" className="space-y-2 border-t border-slate-200 pt-3">
         <div className="flex items-center justify-between">
-          <span className="font-semibold">Bullet alignment</span>
+          <span className="font-semibold">Marker</span>
+          <div role="group" aria-label="Text marker" className="flex rounded-md bg-slate-100 p-0.5">
+            {(["dot", "dash", "none"] as const).map(marker =>
+              <button key={marker} type="button" aria-pressed={(item.marker ?? "dot") === marker}
+                className="h-7 rounded px-2 capitalize hover:bg-slate-200 aria-pressed:bg-white aria-pressed:shadow-sm"
+                onClick={() => edit({ marker })}>{marker}</button>)}
+          </div>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="font-semibold">Text alignment</span>
           <div className="flex rounded-md bg-slate-100 p-0.5">
             {(["left", "center"] as const).map(align => {
               const Icon = align === "left" ? AlignLeft : AlignCenter;
@@ -119,17 +130,21 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <button type="button" className={addButton} disabled={hasResultText(item.title, item.richText)}
-            title="Add heading" aria-label="Add heading" onClick={() => startField(0)}>
-            <Heading size={14} />Heading<Plus size={12} />
+          <button type="button" className={addButton} title={headingAction} aria-label={headingAction}
+            onClick={() => {
+              if (!hasHeading) return startField(0);
+              edit(removeResultHeading(item));
+              setEditing(false);
+            }}>
+            <Heading size={14} />Heading{hasHeading ? <Minus size={12} /> : <Plus size={12} />}
           </button>
-          <button type="button" className={addButton} title="Add bullet" aria-label="Add bullet"
+          <button type="button" className={addButton} title="Add text line" aria-label={item.marker === "none" ? "Add text line" : "Add bullet"}
             onClick={() => startField(emptyBullet >= 0 ? emptyBullet + 1 : item.bullets.length + 1)}>
-            <ListPlus size={15} />Bullet
+            <ListPlus size={15} />{item.marker === "none" ? "Text" : "Bullet"}
           </button>
           {bullet >= 0 && bullet < item.bullets.length && hasResultText(item.bullets[bullet], item.richText) &&
-            <button type="button" className={iconButton + " hover:text-red-600"} title={`Remove bullet ${bullet + 1}`}
-              aria-label={`Remove bullet ${bullet + 1}`} onClick={() => {
+            <button type="button" className={iconButton + " hover:text-red-600"} title={`Remove ${item.marker === "none" ? "line" : "bullet"} ${bullet + 1}`}
+              aria-label={`Remove ${item.marker === "none" ? "line" : "bullet"} ${bullet + 1}`} onClick={() => {
                 edit(removeResultBullet(item, bullet));
                 setBullet(-1);
               }}><Trash2 size={14} /></button>}

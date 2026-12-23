@@ -28,7 +28,7 @@ import { generateComponentHTML, generateEmailHTML } from "@/lib/email-generator"
 import { ImageTextCopy } from "./image-text-copy";
 import { DEFAULT_IMAGE_TEXT_OUTER_PADDING } from "@/lib/orserdu-image-text";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, normalizeOrserduReportLinkItem, reportLinkPadding } from "@/lib/orserdu-report-links";
-import { getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
+import { getIsiSelectGap, getOrserduIsiBulletSpacing, getOrserduIsiPadding, getOrserduIsiSelectPadding } from "@/lib/orserdu-isi-padding";
 import { preventJobCodeAutoLinking } from "@/lib/job-code";
 import { getEmailShapeStyle } from "@/lib/email-shape";
 import { getEmailComponentPadding, orserduHighlightSpacing } from "@/lib/email-padding";
@@ -1606,7 +1606,7 @@ export function EmailComponentRenderer({
               textColor = "#000000",
               fontSize = "14px",
               lineHeight = "16px",
-              bulletTextGap = "4",
+              bulletTextGap,
               backgroundColor = "#ffffff",
               footerLine = "",
               footerPadding = "0",
@@ -1635,7 +1635,7 @@ export function EmailComponentRenderer({
                             // Respect the spaceBetweenBullets property (strip 'px' for numeric height)
                             const spacingRaw = (component as any).spaceBetweenBullets ?? "5";
                             const spacingPx = getOrserduIsiBulletSpacing(spacingRaw);
-                            const textGapPx = Math.max(0, Math.min(40, parseInt(String(bulletTextGap).replace(/px$/i, ""), 10) || 0));
+                            const textGapPx = getIsiSelectGap(bulletTextGap);
                             const paddingTop = getOrserduIsiBulletSpacing(item.paddingTop);
                             const paddingBottom = getOrserduIsiBulletSpacing(item.paddingBottom);
                             return (
