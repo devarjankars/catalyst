@@ -53,7 +53,7 @@ export function ResultsCanvas({ component, nested, isSelected, onUpdate }: Props
       input.focus();
     }
   }, [slots]);
-  const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, !!onUpdate, active);
+  const html = renderResults({ ...component, results: items, displayType: "all" }, mobile ? "mobile" : "desktop", nested, { editing: !!onUpdate, activeField: active });
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setMobile(entry.contentRect.width <= 480));
     observer.observe(host.current!);
