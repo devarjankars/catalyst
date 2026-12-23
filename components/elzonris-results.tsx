@@ -12,5 +12,5 @@ export function ResultsCanvas({ component, nested }: { component: EmailComponent
     observer.observe(host.current!);
     return () => observer.disconnect();
   }, []);
-  return <div ref={host} dangerouslySetInnerHTML={{ __html: renderResults({ ...component, displayType: "all" }, mobile ? "mobile" : "desktop", nested) }} />;
+  return <div className="select-text" data-results-id={component.id} ref={host} dangerouslySetInnerHTML={{ __html: renderResults({ ...component, displayType: "all" }, mobile ? "mobile" : "desktop", nested, true) }} />;
 }

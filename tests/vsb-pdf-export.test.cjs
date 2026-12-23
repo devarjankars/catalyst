@@ -633,3 +633,47 @@ test('Explicit black links and nested selections keep their ink in VSB and packa
     assert.match(html, /-webkit-text-fill-color:#009877 !important;[^>]*>Green/);
   }
 });
+
+test('Results Charts applies outer gutters once and aligns resized images and formatted copy', async t => {
+  const { DEFAULT_RESULTS, renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { id: 'chart', type: 'elzonris-results', padding: '12px 42px 16px 36px', paddingEdited: true,
+    backgroundColor: '#f4faf8', results: DEFAULT_RESULTS.map((item, i) => ({
+      ...item, imageWidth: [82, 62, 74][i], formats: {
+        0: [{ start: 0, end: 1, script: 'sub' }],
+        1: [{ start: 0, end: 3, ink: '#008466', bold: true, italic: true, size: 13 }],
+        2: [{ start: 0, end: 1, script: 'super' }],
+      },
+    })) };
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const width of [600, 320]) {
+    const mode = width === 600 ? 'desktop' : 'mobile';
+    await page.setViewportSize({ width, height: 900 });
+    for (const html of [renderResults(c, mode, true), generateEmailHTML([c], '', mode), cleanHtmlString(generateEmailHTML([c]))]) {
+      assert.doesNotMatch(html, /data-result-field/);
+      await page.setContent('<style>body{margin:0}</style>' + html.replace(/src="\/(elzonris-rate-\d+.png)"/g, (_, file) =>
+        'src="data:image/png;base64,' + fs.readFileSync(path.resolve(__dirname, '../public', file)).toString('base64') + '"'));
+      const bounds = await page.locator('.elzonris-fill-f4faf8:visible').boundingBox();
+      assert.ok(Math.abs(bounds.x - 36) <= 1 && Math.abs(bounds.width - (width - 78)) <= 1);
+      const spans = page.locator('span:visible');
+      assert.equal(await spans.count(), 9);
+      const props = await spans.filter({ hasText: "88%" }).evaluate(el => {
+        const css = getComputedStyle(el);
+        return [el.textContent, css.webkitTextFillColor, css.fontWeight, css.fontStyle, css.fontSize];
+      });
+      assert.deepEqual(props, ['88%', 'rgb(0, 132, 102)', '700', 'italic', '13px']);
+      assert.equal(await spans.first().evaluate(e => getComputedStyle(e).verticalAlign), 'sub');
+      assert.equal(await spans.nth(width === 600 ? 4 : 2).evaluate(e => getComputedStyle(e).verticalAlign), 'super');
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      if (width === 600) {
+        assert.deepEqual(await page.locator('img:visible').evaluateAll(imgs => imgs.map(img => img.width)), [82, 62, 74]);
+        const positions = await spans.evaluateAll(els => els.map(el => el.getBoundingClientRect().y));
+        assert.equal(positions[0], positions[2]);
+        assert.equal(positions[3], positions[7]);
+      }
+    }
+  }
+});
