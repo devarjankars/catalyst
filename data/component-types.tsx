@@ -509,7 +509,7 @@ export const componentTypes = [
   },
   {
     type: "elzonris-results",
-    label: "Results Charts",
+    label: "Donuts",
     category: "elzonris",
     icon: ChartPie,
     defaultProps: {

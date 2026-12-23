@@ -807,3 +807,31 @@ test('ORSERDU ISI Select spaces the heading and footer independently', () => {
     }
   }
 });
+
+test('Donuts centers a shared left-aligned bullet column under the desktop image', async t => {
+  const { renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type: 'elzonris-results', results: savedCharts.map(chart => ({
+    ...chart, bullets: ['Short', 'A longer line'],
+  })) };
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 600, height: 500 } });
+  for (const html of [renderResults(c, 'desktop'), generateEmailHTML([c], '', 'desktop'), cleanHtmlString(generateEmailHTML([c]))]) {
+    await page.setContent(html);
+    const images = page.locator('img:visible');
+    const cells = page.locator('td.results-copy:visible').filter({ hasText: /^Short$/ });
+    assert.equal(await cells.count(), 3);
+    for (let i = 0; i < 3; i++) {
+      const img = await images.nth(i).boundingBox();
+      const center = await cells.nth(i).evaluate(cell => {
+        const rect = cell.closest('table').getBoundingClientRect();
+        const next = cell.parentElement.nextElementSibling.lastElementChild;
+        if (getComputedStyle(cell).textAlign !== 'left' || cell.offsetLeft !== next.offsetLeft) return null;
+        return rect.x + rect.width / 2;
+      });
+      assert.ok(Math.abs(center - img.x - img.width / 2) < 1);
+    }
+  }
+});

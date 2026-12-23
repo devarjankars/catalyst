@@ -12,7 +12,7 @@ export type ResultItem = {
   bullets: string[];
   imageWidth?: number;
   marker?: "dot" | "dash" | "none";
-  bulletAlign?: "left" | "center";
+  bulletAlign?: "left" | "group" | "center";
   richText?: boolean;
   // Field 0 is the heading. Remaining keys index the bullet list from 1.
   formats?: Record<number, TextRun[]>;
@@ -100,7 +100,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     const css = `font-size:${parseFloat(font) + 1}px;font-weight:bold;padding-bottom:4px;`;
     return `${table}<tr><td ${field(index, 0)} align="${mobile ? "left" : "center"}" ${paint(color("resultHeadingColor"), css)}>${editing ? "" : resultCopy(item, 0)}</td></tr></table>`;
   }
-  function bullets(item: ResultItem, index: number) {
+  function bullets(item: ResultItem, index: number, mobile = false) {
     const rows = item.bullets.map((text, i) => {
       if (!hasResultText(text, item.richText) && !(editing && activeField === `${index}:${i + 1}`)) return "";
       const align = item.bulletAlign === "center" ? "center" : "left";
@@ -113,7 +113,13 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       // Center the marker together with its copy, keeping wrapped lines in the text cell.
       return `<tr><td align="center"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="width:auto;max-width:100%;margin:0 auto;border-collapse:collapse;">${row}</table></td></tr>`;
     }).join("");
-    return rows ? table + rows + "</table>" : "";
+    if (!rows) return "";
+    // One auto-sized table shares the marker column and centers the entire list.
+    // On mobile keep the list flush with the heading beside the image.
+    if (!mobile && (item.bulletAlign ?? "group") === "group") {
+      return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="width:auto;max-width:100%;margin:0 auto;table-layout:auto;border-collapse:collapse;">${rows}</table>`;
+    }
+    return table + rows + "</table>";
   }
   function desktopRows() {
     // Balance rows so a fourth chart creates two pairs instead of a squeezed fourth column.
@@ -146,7 +152,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     return items.map((item, i) => {
       const edge = i ? `border-top:${line};` : "";
       const image = `<td align="center" valign="middle" width="36%" style="padding-right:10px;">${picture(item, true)}</td>`;
-      const body = heading(item, i, true) + bullets(item, i);
+      const body = heading(item, i, true) + bullets(item, i, true);
       if (!body) return `<tr><td align="center" style="${edge}padding:${i ? 12 : 0}px 0 ${i < items.length - 1 ? 12 : 0}px;">${picture(item, true)}</td></tr>`;
       return `<tr><td style="${edge}padding:16px 0;">${table}<tr>${image}<td valign="middle">${body}</td></tr></table></td></tr>`;
     }).join("");

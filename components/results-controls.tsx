@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { EmailComponent } from "@/types/email-builder";
 import { DEFAULT_RESULTS, hasResultText, removeResultHeading, removeResultBullet, type ResultItem } from "@/lib/elzonris-results";
 import { ImageUpload } from "./image-upload";
-import { AlignCenter, AlignLeft, Heading, ListPlus, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Heading, ListPlus, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 const iconButton = "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-30";
 const addButton = "inline-flex h-7 items-center gap-1 rounded-md bg-slate-100 px-2 font-medium hover:bg-slate-200 disabled:opacity-40";
@@ -117,16 +117,16 @@ export function ResultsControls({ component, onUpdate, formattingRef }: {
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-semibold">Text alignment</span>
-          <div className="flex rounded-md bg-slate-100 p-0.5">
-            {(["left", "center"] as const).map(align => {
-              const Icon = align === "left" ? AlignLeft : AlignCenter;
-              return <button type="button" key={align} title={`Align ${align}`} aria-label={`Align ${align}`}
-                aria-pressed={(item.bulletAlign ?? "left") === align}
-                className={iconButton + " aria-pressed:bg-white aria-pressed:text-slate-950 aria-pressed:shadow-sm"}
-                onClick={() => edit({ bulletAlign: align })}><Icon size={15} /></button>;
-            })}
-          </div>
+          <label className="flex w-full items-center justify-between gap-2 font-semibold">
+            List alignment
+            <select className="h-8 min-w-0 rounded-md bg-slate-100 px-2 font-normal"
+              value={item.bulletAlign ?? "group"}
+              onChange={e => edit({ bulletAlign: e.target.value as ResultItem["bulletAlign"] })}>
+              <option value="group">Center whole list</option>
+              <option value="left">Align left</option>
+              <option value="center">Center each line</option>
+            </select>
+          </label>
         </div>
         <div className="space-y-1 border-t border-slate-100 pt-2">
           <span className="font-semibold">Chart {index + 1} content</span>
