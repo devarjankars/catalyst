@@ -960,10 +960,12 @@ test('Donuts + Text applies independent gaps only at divider edges', () => {
   const { renderResults } = loadLib('elzonris-results');
   const { generateEmailHTML } = loadLib('email-generator');
   const { cleanHtmlString } = loadLib('html-cleaner');
-  const c = { type, ...defaultProps, resultDividerSpacing: { left: 9, right: 0, above: 0, below: 17 } };
+  const c = { type, ...defaultProps, resultImageTextGap: 18, resultDividerSpacing: { left: 9, right: 0, above: 0, below: 17 } };
   for (const mode of ['desktop', 'mobile', undefined]) {
     for (const html of [renderResults(c, mode), cleanHtmlString(generateEmailHTML([c], '', mode))]) {
       assert.match(html, /padding:0 25px 0 20px/);
+      assert.match(html, /padding-left:18px/);
+      assert.match(renderResults({ ...c, resultImageTextGap: 0 }, mode), /padding-left:0px/);
       if (mode !== 'mobile') {
         assert.match(html, /padding:0 9px 0 4px/);
         assert.match(html, /border-left:1px solid #c8c8c8;padding:0 4px 0 0px/);

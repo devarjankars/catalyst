@@ -2,7 +2,7 @@
 
 import { markerGap } from "@/lib/bullet-spacing"
 import { ResultsControls } from "./results-controls";
-import { DIVIDER_SPACING, MAX_DIVIDER_SPACING, RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
+import { DEFAULT_IMAGE_TEXT_GAP, DIVIDER_SPACING, MAX_DIVIDER_SPACING, RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
@@ -1001,6 +1001,15 @@ function ResultsProperties({ component, onUpdate, formattingRef }: {
   ] as const;
   return <div className="space-y-3">
     <ResultsControls formattingRef={formattingRef} key={component.id} component={component} onUpdate={onUpdate} />
+    {component.type === "elzonris-comparison" && (
+      <div className="border-t pt-3">
+        <Label htmlFor="result-image-gap">Image-to-text gap (px)</Label>
+        <PropertyNumberInput id="result-image-gap" max={40}
+          value={component.resultImageTextGap ?? DEFAULT_IMAGE_TEXT_GAP}
+          onCommit={resultImageTextGap => onUpdate({ resultImageTextGap })} />
+        <p className="mt-1 text-xs text-slate-500">Applies to all charts. Use Align left to remove extra space from centering.</p>
+      </div>
+    )}
     {component.type === "elzonris-comparison" && (
       <fieldset className="space-y-2 border-t pt-3">
         <legend className="text-xs font-semibold">Divider spacing (px)</legend>
@@ -2332,6 +2341,9 @@ export function PropertiesPanel({
       case "bullet-list":
         return (
           <div className="space-y-4">
+
+            <div ref={formattingRef} data-formatting-placement="text-section" className="empty:hidden" />
+            <p className="text-xs text-slate-500">Select words in a bullet on the canvas to format them.</p>
 
             {/* ── Typography ── */}
             <div>

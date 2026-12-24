@@ -27,6 +27,7 @@ export function hasResultText(value: string, richText = false) {
   return /[^\s\u200b\ufeff]/.test(text);
 }
 
+export const DEFAULT_IMAGE_TEXT_GAP = 10;
 export const DIVIDER_SPACING = { left: 4, right: 4, above: 12, below: 12 };
 export const MAX_DIVIDER_SPACING = 40;
 
@@ -174,6 +175,8 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       return typeof value === "number" && Number.isFinite(value)
         ? Math.min(MAX_DIVIDER_SPACING, Math.max(0, value)) : DIVIDER_SPACING[side];
     };
+    const imageGap = typeof component.resultImageTextGap === "number" && Number.isFinite(component.resultImageTextGap)
+      ? Math.min(40, Math.max(0, component.resultImageTextGap)) : DEFAULT_IMAGE_TEXT_GAP;
     const columns = mobile ? 1 : 2;
     const rows: string[] = [];
     for (let start = 0; start < items.length; start += columns) {
@@ -187,7 +190,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
         const width = pair.length === 1 ? "100%" : "50%";
         const graphicWidth = Math.max(72, Math.min(160, Math.round(item.imageWidth || 58)));
         const content = graphic && copy
-          ? `${table}<tr><td width="${graphicWidth}" align="center" valign="middle">${graphic}</td><td valign="middle" style="padding-left:10px;">${copy}</td></tr></table>`
+          ? `${table}<tr><td width="${graphicWidth}" align="center" valign="middle">${graphic}</td><td valign="middle" style="padding-left:${imageGap}px;">${copy}</td></tr></table>`
           : graphic || copy;
         const left = offset ? gap("right") : 4;
         const right = offset + 1 < pair.length ? gap("left") : 4;

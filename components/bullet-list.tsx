@@ -1,5 +1,5 @@
 import { markerGap } from "@/lib/bullet-spacing"
-import { memo, useState } from "react"
+import { Fragment, memo, useState } from "react"
 import type { EmailComponent } from "@/types/email-builder"
 import { RichTextEditor } from "./rich-text-editor"
 import { Trash, Code } from "lucide-react"
@@ -50,12 +50,14 @@ function BulletList({
   isSelected?: boolean
   previewMode?: boolean
 }) {
+  const [activeItem, setActiveItem] = useState(0)
   const [htmlEditorIndex, setHtmlEditorIndex] = useState<number>(-1)
 
   const handleAddItem = () =>
     onUpdate({ listItems: [...(component.listItems || []), 'New Item'] })
 
   const handleDeleteItem = (index: number) => {
+    setActiveItem(current => current > index ? current - 1 : current)
     const remaining = component.listItems?.filter((_, itemIndex) => itemIndex !== index)
     const colors = Object.entries(component.listMarkerColors ?? {}).flatMap(([key, color]) => {
       const itemIndex = Number(key)
@@ -115,7 +117,7 @@ function BulletList({
       >
         <tbody>
           {(component.listItems || []).map((item: string, index: number) => (
-            <>
+            <Fragment key={index}>
               <tr key={`item-${index}`}>
                 {/* Marker cell */}
                 <td style={{ ...markerStyle, color: component.listMarkerColors?.[index] || markerStyle.color }}>
@@ -123,13 +125,16 @@ function BulletList({
                 </td>
 
                 {/* Text cell */}
-                <td style={itemStyle}>
+                <td style={itemStyle} onFocusCapture={() => setActiveItem(index)}>
                   {canEdit ? (
                     <div style={{ paddingRight: '52px', position: 'relative' }}>
                       <RichTextEditor
                         className="!px-0"
                         value={item}
-                        isSelected={isSelected}
+                        isSelected={index === Math.min(activeItem, (component.listItems?.length ?? 1) - 1)}
+                        useBlockColorPresets
+                        preserveSelectionColor
+                        selectionColorComponentId={component.id}
                         onChange={(content) => handleUpdateItem(index, content)}
                         style={{
                           fontSize:   component.fontSize   || '12px',
@@ -185,7 +190,7 @@ function BulletList({
                   />
                 </tr>
               )}
-            </>
+            </Fragment>
           ))}
         </tbody>
       </table>

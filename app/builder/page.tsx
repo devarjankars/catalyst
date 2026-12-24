@@ -1235,7 +1235,7 @@ if (activeSelectedId) {
 
               <div ref={setActionsHost} className="shrink-0 border-b border-slate-200 bg-white px-3 py-2 empty:hidden" />
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                  {selectedComponentData?.type !== "text" && selectedComponentData?.type !== "elzonris-trademark-info" && (
+                  {!["text", "elzonris-trademark-info", "bullet-list", "elzonris-results", "elzonris-comparison", "elzonris-table"].includes(selectedComponentData?.type ?? "") && (
                     <div ref={setFormattingHost} className="px-3 pt-3 empty:hidden" />
                   )}
                   {selectedComponent ? (
