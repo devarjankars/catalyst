@@ -12,6 +12,7 @@ export interface EmailComponent {
   resultHeadingColor?: string
   resultBulletColor?: string
   resultLineColor?: string
+  resultDividerSpacing?: Partial<Record<"left" | "right" | "above" | "below", number>>
   elzonrisTable?: import("@/lib/elzonris-table").ElzonrisTable
 
   // Custom component properties

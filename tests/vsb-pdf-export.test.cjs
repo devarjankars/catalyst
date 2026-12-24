@@ -953,3 +953,26 @@ test('Prescribing Info preserves both editable destinations, tracking and spacin
   }
   assert.doesNotMatch(renderPrescribingInfo({ type, piHref: 'javascript:void(0)' }), /<a /);
 });
+
+test('Donuts + Text applies independent gaps only at divider edges', () => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-comparison');
+  const { renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type, ...defaultProps, resultDividerSpacing: { left: 9, right: 0, above: 0, below: 17 } };
+  for (const mode of ['desktop', 'mobile', undefined]) {
+    for (const html of [renderResults(c, mode), cleanHtmlString(generateEmailHTML([c], '', mode))]) {
+      assert.match(html, /padding:0 25px 0 20px/);
+      if (mode !== 'mobile') {
+        assert.match(html, /padding:0 9px 0 4px/);
+        assert.match(html, /border-left:1px solid #c8c8c8;padding:0 4px 0 0px/);
+      }
+      if (mode !== 'desktop') {
+        assert.match(html, /padding-bottom:0px;/);
+        assert.match(html, /border-top:1px solid #c8c8c8;padding-top:17px;/);
+      }
+    }
+  }
+  assert.doesNotMatch(renderResults({ ...c, results: c.results.slice(0, 1) }), /padding:0 9px|padding-top:17px/);
+});

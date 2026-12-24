@@ -2,7 +2,7 @@
 
 import { markerGap } from "@/lib/bullet-spacing"
 import { ResultsControls } from "./results-controls";
-import { RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
+import { DIVIDER_SPACING, MAX_DIVIDER_SPACING, RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
 import { resolveBoxInk, resolveImageTextColor } from "@/lib/email-dark-mode";
 import { DEFAULT_ORSERDU_REPORT_LINK_COLOR, resolveOrserduReportLinkHref, REPORT_LINK_PADDING } from "@/lib/orserdu-report-links";
@@ -1001,6 +1001,26 @@ function ResultsProperties({ component, onUpdate, formattingRef }: {
   ] as const;
   return <div className="space-y-3">
     <ResultsControls formattingRef={formattingRef} key={component.id} component={component} onUpdate={onUpdate} />
+    {component.type === "elzonris-comparison" && (
+      <fieldset className="space-y-2 border-t pt-3">
+        <legend className="text-xs font-semibold">Divider spacing (px)</legend>
+        {(["Vertical divider", "Horizontal divider"] as const).map((label, i) => (
+          <div key={label}>
+            <p className="text-xs text-slate-500">{label}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(i === 0 ? ["left", "right"] as const : ["above", "below"] as const).map(side => (
+                <div key={side}>
+                  <Label className="capitalize" htmlFor={`divider-${side}`}>{side}</Label>
+                  <PropertyNumberInput id={`divider-${side}`} max={MAX_DIVIDER_SPACING}
+                    value={component.resultDividerSpacing?.[side] ?? DIVIDER_SPACING[side]}
+                    onCommit={value => onUpdate({ resultDividerSpacing: { ...component.resultDividerSpacing, [side]: value } })} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+    )}
     <div className="border-t pt-3 text-xs font-semibold">Outer padding</div>
     <PaddingInput value={component.padding || "12px 20px"} onChange={padding => onUpdate({ padding, paddingEdited: true })} />
     <details className="space-y-2 border-t pt-3">

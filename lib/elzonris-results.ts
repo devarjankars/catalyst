@@ -27,6 +27,9 @@ export function hasResultText(value: string, richText = false) {
   return /[^\s\u200b\ufeff]/.test(text);
 }
 
+export const DIVIDER_SPACING = { left: 4, right: 4, above: 12, below: 12 };
+export const MAX_DIVIDER_SPACING = 40;
+
 export const RESULT_TYPE = { fontSize: "9px", lineHeight: "10px", resultHeadingSize: "12px", resultHeadingHeight: "15px" };
 
 export const RESULT_COLORS = {
@@ -166,6 +169,11 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     }).join("");
   }
   function comparisonRows(mobile: boolean) {
+    const gap = (side: keyof typeof DIVIDER_SPACING) => {
+      const value = component.resultDividerSpacing?.[side];
+      return typeof value === "number" && Number.isFinite(value)
+        ? Math.min(MAX_DIVIDER_SPACING, Math.max(0, value)) : DIVIDER_SPACING[side];
+    };
     const columns = mobile ? 1 : 2;
     const rows: string[] = [];
     for (let start = 0; start < items.length; start += columns) {
@@ -181,10 +189,12 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
         const content = graphic && copy
           ? `${table}<tr><td width="${graphicWidth}" align="center" valign="middle">${graphic}</td><td valign="middle" style="padding-left:10px;">${copy}</td></tr></table>`
           : graphic || copy;
-        return `<td width="${width}" align="center" valign="middle" style="${edge}padding:0 4px;">${content}</td>`;
+        const left = offset ? gap("right") : 4;
+        const right = offset + 1 < pair.length ? gap("left") : 4;
+        return `<td width="${width}" align="center" valign="middle" style="${edge}padding:0 ${right}px 0 ${left}px;">${content}</td>`;
       });
-      const separator = start ? `border-top:${line};padding-top:12px;` : "";
-      const bottom = start + columns < items.length ? "padding-bottom:12px;" : "";
+      const separator = start ? `border-top:${line};padding-top:${gap("below")}px;` : "";
+      const bottom = start + columns < items.length ? `padding-bottom:${gap("above")}px;` : "";
       rows.push(`<tr><td style="${separator}${bottom}">${table}<tr>${cells.join("")}</tr></table></td></tr>`);
     }
     return rows.join("");
