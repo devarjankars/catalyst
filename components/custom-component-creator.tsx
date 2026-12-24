@@ -45,7 +45,6 @@ export function CustomComponentCreator({ brand }: { brand: BrandId }) {
     if(componentType === "custom"){
       const html = componentProps?.html?.trim();
 
-      console.log(html,"creating html");
       
 
       const isTableHTML =

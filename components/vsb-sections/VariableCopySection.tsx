@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner";
 import type { ItalicRange } from '@/lib/heading-italics';
 import { HeadingInput } from './HeadingInput';
 import { variableOptionLabel } from '@/lib/variable-option-label';
@@ -120,10 +121,10 @@ const NormalSectionRenderer: React.FC<{
         updateOption(optIdx, url);
         addTemplateImage(url);
       } else {
-        alert('Please save the email first, then upload images.');
+        toast.info('Save the email before uploading images.', { id: 'vsb-upload' });
       }
     } catch (err) {
-      alert('Upload failed. Please try again.');
+      toast.error('Image upload failed. Please try again.', { id: 'vsb-upload' });
     } finally {
       setUploading(null);
       uploadTargetRef.current = null;

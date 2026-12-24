@@ -66,6 +66,7 @@ export async function exportToZip(
   const folderName = templateName.replace(/\.zip$/i, "")
   const rootFolder = zip.folder(folderName)!
 
+  const skipped = new Set<string>()
   let imageCounter = 0
 
   if (separateFolders) {
@@ -88,7 +89,7 @@ export async function exportToZip(
 
       for (const match of srcMatches) {
         const srcUrl = match[1]
-        if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
+        if (!isFetchableUrl(srcUrl) || skipped.has(srcUrl)) continue
         try {
           if (!downloadedImages.has(srcUrl)) {
             const imageBlob = await fetchImageAsBlob(srcUrl.replace(/&amp;/g, "&"))
@@ -102,8 +103,8 @@ export async function exportToZip(
           const localPath = downloadedImages.get(srcUrl)!
           html = html.replaceAll(srcUrl, localPath)
           html = cleanHtmlString(html)
-        } catch (err) {
-          console.warn(`Skipping image ${srcUrl}`, err)
+        } catch {
+          skipped.add(srcUrl)
         }
       }
 
@@ -124,7 +125,7 @@ export async function exportToZip(
 
       for (const match of srcMatches) {
         const srcUrl = match[1]
-        if (srcUrl.startsWith("data:") || !isFetchableUrl(srcUrl)) continue
+        if (!isFetchableUrl(srcUrl) || skipped.has(srcUrl)) continue
         try {
           if (!downloadedImages.has(srcUrl)) {
             const imageBlob = await fetchImageAsBlob(srcUrl.replace(/&amp;/g, "&"))
@@ -138,8 +139,8 @@ export async function exportToZip(
           const localPath = downloadedImages.get(srcUrl)!
           html = html.replaceAll(srcUrl, localPath)
           html = cleanHtmlString(html)
-        } catch (err) {
-          console.warn(`Skipping image ${srcUrl}`, err)
+        } catch {
+          skipped.add(srcUrl)
         }
       }
 
@@ -165,4 +166,5 @@ export async function exportToZip(
   document.body.removeChild(link)
 
   URL.revokeObjectURL(url)
+  return skipped.size
 }

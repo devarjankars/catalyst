@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React, { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,7 @@ export default function EmailPreviewModal({ open, onOpenChange, components, sour
 
   const handlePDFExport = async () => {
     if (!iframeRef.current) {
-      alert("Preview not loaded");
+      toast.info("Wait for the preview to load, then try again.", { id: "pdf-export" });
       return;
     }
 
@@ -136,8 +137,7 @@ export default function EmailPreviewModal({ open, onOpenChange, components, sour
       
       await exportToPDF(iframeRef.current, fileName, viewMode);
     } catch (error) {
-      console.error("PDF export failed:", error);
-      alert(`Failed to export PDF: ${error instanceof Error ? error.message : String(error)}`);
+      toast.error("Couldn’t create the PDF. Check the selected pages and try again.", { id: "pdf-export" });
     } finally {
       setIsExportingPDF(false);
     }

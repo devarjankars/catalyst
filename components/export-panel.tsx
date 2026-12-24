@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner";
 import type React from "react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -49,15 +50,18 @@ export function ExportPanel({ components, canvasRef, sourceHtmlByOption }: Expor
 
       if (optionsToExport.length === 0) return
 
-      await exportToZip(
+      const skipped = await exportToZip(
         optionsToExport,
         currentTemplate?.name,
         preheaderText,
         isMultiMode && optionSubMode === "completely-different",
       )
       setIsOpen(false)
-    } catch (error) {
-      console.error("Export failed:", error)
+      if (skipped) {
+        toast.warning(`ZIP downloaded without ${skipped} ${skipped === 1 ? "image" : "images"}. Check the image links before sending.`, { id: "zip-export", duration: 8000 })
+      }
+    } catch {
+      toast.error("Couldn’t create the ZIP. Please try again.", { id: "zip-export" })
     } finally {
       setIsExporting(false)
     }

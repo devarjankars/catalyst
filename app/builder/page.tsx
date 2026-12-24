@@ -201,7 +201,6 @@ export default function EmailBuilder() {
       renameTemplate(trimmed);
       toast.success("Emailer renamed");
     } catch (error) {
-      console.error("Failed to rename emailer:", error);
       toast.error("Failed to rename emailer. Please try again.");
       renameInProgress.current = false;
       return;
@@ -474,7 +473,7 @@ function replaceImagesInComponents(components: any[]): any[] {
         });
       }
     } catch (error) {
-      console.error("Failed to load template:", error);
+      toast.error("Couldn’t load the email. Refresh the page to try again.", { id: "template-load" });
       if (optionOverrides) {
         // Even on failure, apply the chosen configuration so the editor
         // doesn't get stuck in the wrong mode (e.g. tabs never appearing).
@@ -629,7 +628,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       }
 
       if (isLocalDraftId(updatedTemplate.id)) {
-        toast.info("Draft saved on this browser only.");
+        toast.info("Draft saved on this browser only.", { id: "draft-save" });
       } else if (currentTemplate.isUserCreated) {
         try {
           await firebaseService.saveTemplateVersion(currentTemplate.id, "Before draft save", {
@@ -646,8 +645,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       }
       return true;
     } catch (error) {
-      console.error("Failed to save component changes:", error);
-      alert("Failed to save changes. Please try again.");
+      toast.error("Changes weren’t saved. Keep this tab open and try again.", { id: "draft-save" });
       return false;
     } finally {
       setSaving(false);
@@ -715,7 +713,7 @@ function replaceImagesInComponents(components: any[]): any[] {
         setOriginalTemplate(savedTemplate);
         markComponentsSaved();
         setSavedTemplateId(savedTemplate.id);
-        if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.");
+        if (isLocalDraftId(savedTemplate.id)) toast.info("Draft saved on this browser only.", { id: "draft-save" });
 
         // Update URL to reflect saved template
         const newUrl = `/builder?template=${savedTemplate.id}&edit=true&brand=${brand}`;
@@ -736,8 +734,7 @@ function replaceImagesInComponents(components: any[]): any[] {
       }
       // Otherwise just stay in builder — no extra prompt
     } catch (error) {
-      console.error("Failed to save template:", error);
-      alert("Failed to save template. Please try again.");
+      toast.error("Couldn’t save the template. Please try again.", { id: "template-save" });
     } finally {
       setSaving(false);
     }
@@ -827,9 +824,9 @@ if (activeSelectedId) {
           setSaveTemplateDialog(true);
         } else if (editor.hasComponentChanges) {
           const saved = await handleSaveComponentChanges();
-          if (saved && !isLocalDraftId(editor.currentTemplate.id)) toast.success("Draft saved");
+          if (saved && !isLocalDraftId(editor.currentTemplate.id)) toast.success("Draft saved", { id: "draft-save" });
         } else if (!isRenaming) {
-          toast.info("No unsaved changes");
+          toast.info("No unsaved changes", { id: "draft-save" });
         }
       });
     window.addEventListener("keydown", onSave, true);

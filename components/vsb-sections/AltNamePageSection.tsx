@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { PlusCircle, Trash2, Image as ImageIcon, Check, Upload, RefreshCw, MousePointer2, Star } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -77,13 +78,11 @@ const AltNamePageSection: React.FC<Props> = ({ data, onChange }) => {
     setIsUploading(idx);
     try {
       const url = await firebaseService.uploadVSBImage(file, templateId);
-      if (url) {
-        selectImageForEntry(idx, url);
-        // Also add to template images gallery if not already there
-        useEmailBuilderStore.getState().addTemplateImage(url);
-      }
-    } catch (error) {
-      console.error("Image upload failed:", error);
+      if (!url) throw new Error("Missing image URL");
+      selectImageForEntry(idx, url);
+      useEmailBuilderStore.getState().addTemplateImage(url);
+    } catch {
+      toast.error("Image upload failed. Please try again.", { id: "vsb-upload" });
     } finally {
       setIsUploading(null);
     }

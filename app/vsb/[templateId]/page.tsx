@@ -192,17 +192,6 @@ export default function VSBPage() {
 
     const mobileHtmls = optArray.map((opt, optionIndex) => {
       const raw = generateEmailHTML(opt.components, currentTemplate?.preheaderText || '', 'mobile');
-      // Write each option's raw HTML for debugging
-      if (typeof window === 'undefined') {
-        try {
-          const fs = require('fs');
-          const path = process.platform === 'win32'
-            ? `C:\\Users\\Public\\mobile-opt${optionIndex+1}.html`
-            : `/tmp/mobile-opt${optionIndex+1}.html`;
-          fs.writeFileSync(path, raw);
-          console.log(`[PDF] wrote ${path}`);
-        } catch(e) {}
-      }
       const normalized = normalizeEmailHtml(raw, 375);
 
       // ── Force mobile media-query rules unconditionally ──────────────────────
@@ -371,10 +360,10 @@ export default function VSBPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (error) {
+      return true;
+    } catch {
       cancelled = true;
-      console.error('Failed to download PDF:', error);
-      alert(`Failed to download PDF.\n\n${error instanceof Error ? error.message : String(error)}`);
+      toast.error("Couldn’t create the PDF. Check the selected pages and try again.", { id: "pdf-export" });
     } finally {
       setIsGeneratingPdf(false);
       setPdfProgress(0);
@@ -490,7 +479,11 @@ export default function VSBPage() {
   setIsConnectingToMRL(true);
 
   try {
-    await executeDownloadPDF();
+    if (!await executeDownloadPDF()) {
+      setMlrDialogStep('error');
+      setMlrDialogMessage('PDF download failed. Please try again.');
+      return;
+    }
 
     setMlrDialogStep('connecting');
     setMlrDialogMessage('The PDF download is complete. Connecting to MLR...');
@@ -640,7 +633,7 @@ export default function VSBPage() {
                   data={currentVsb.desktopView}
                   onChange={(data) => handleUpdateData('Desktop view', data)}
                   isPreview={false}
-                  onExportPdf={() => executeDownloadPDF()}
+                  onExportPdf={async () => { await executeDownloadPDF(); }}
                 />
               </VSBPageWrapper>
             </div>
@@ -653,7 +646,7 @@ export default function VSBPage() {
                   data={currentVsb.mobileView}
                   onChange={(data) => handleUpdateData('Mobile view', data)}
                   isPreview={false}
-                  onExportPdf={() => executeDownloadPDF()}
+                  onExportPdf={async () => { await executeDownloadPDF(); }}
                 />
               </VSBPageWrapper>
             </div>

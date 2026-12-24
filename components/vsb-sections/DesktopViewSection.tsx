@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner";
 import { generateEmailHTML } from '@/lib/email-generator';
 import { removeEmailDarkModeStyles } from '@/lib/email-dark-mode';
 import { normalizeHtmlImageSrcs } from '@/lib/asset-url';
@@ -88,7 +89,7 @@ const DesktopViewSection: React.FC<Props> = ({ data, onChange, isPreview = false
     try {
       if (onExportPdf) await onExportPdf();
     } catch (error) {
-      alert(`Failed to generate PDF: ${error instanceof Error ? error.message : String(error)}`);
+      toast.error("Couldn’t create the PDF. Check the selected pages and try again.", { id: "pdf-export" });
     } finally {
       setPdfLoading(false);
     }

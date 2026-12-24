@@ -1,6 +1,7 @@
 "use client"
 
 
+import { toast } from "sonner";
 import { ArrowUpDown, Bold, Italic, Link, RotateCcw, Subscript, Superscript, Underline } from "lucide-react"
 import type React from "react"
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
@@ -636,11 +637,11 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
     const link = element?.closest("a")
     const existing = link && editor.contains(link) && link.contains(range.endContainer) ? link : null
     if (!existing && range.collapsed) {
-      alert("Select text to link or place your cursor inside an existing link.")
+      toast.info("Select text to link or place your cursor inside an existing link.", { id: "link-selection" })
       return
     }
     if (!existing && Array.from(editor.querySelectorAll("a")).some(anchor => range.intersectsNode(anchor))) {
-      alert("Select text within one link to edit it.")
+      toast.info("Select text within one link to edit it.", { id: "link-selection" })
       return
     }
 
