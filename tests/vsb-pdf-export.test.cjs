@@ -926,3 +926,30 @@ test('Basic Bullet Point marker gap is independent of item spacing for symbols a
     }
   }
 });
+
+test('Prescribing Info preserves both editable destinations, tracking and spacing', async t => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-prescribing-info');
+  const { renderPrescribingInfo } = loadLib('elzonris-prescribing-info');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  assert.ok(defaultProps.isiHref.endsWith('&utm_term=%%subscriberid%%#isi'));
+  for (const props of [defaultProps, { ...defaultProps, piHref: 'https://example.com/a.pdf?x=1&y=2', isiHref: 'https://example.com/#safety', piTitle: 'Read "PI"' }]) {
+    const c = { type, ...props };
+    for (const mode of ['desktop', 'mobile', undefined]) {
+      await page.setViewportSize({ width: mode === 'desktop' ? 600 : 320, height: 500 });
+      await page.setContent(mode ? generateEmailHTML([c], '', mode) : cleanHtmlString(generateEmailHTML([c])));
+      const links = page.locator('a');
+      assert.deepEqual(await links.evaluateAll(nodes => nodes.map(n => n.getAttribute('href'))), [c.piHref, c.isiHref]);
+      assert.equal(await links.first().getAttribute('title'), c.piTitle ?? null);
+      assert.deepEqual(await links.first().evaluate(a => {
+        const cell = a.closest('td');
+        return [getComputedStyle(a).color, getComputedStyle(cell).lineHeight, cell.parentElement.nextElementSibling.offsetHeight, document.body.scrollWidth <= innerWidth];
+      }), ['rgb(0, 152, 119)', '14px', 2, true]);
+    }
+  }
+  assert.doesNotMatch(renderPrescribingInfo({ type, piHref: 'javascript:void(0)' }), /<a /);
+});

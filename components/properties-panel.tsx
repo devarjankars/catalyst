@@ -2985,6 +2985,7 @@ export function PropertiesPanel({
         );
       }
 
+      case "elzonris-prescribing-info":
       case "elzonris-pi":
         return (
           <div className="space-y-4">
@@ -3003,14 +3004,18 @@ export function PropertiesPanel({
             <div className="border rounded-md p-3 space-y-2">
               <h4 className="font-semibold text-sm">Prescribing Information Link</h4>
               <Label className="text-xs text-gray-500">URL</Label>
-              <Input value={component.piHref || ""} onChange={(e) => onUpdateComponent({ piHref: e.target.value })} placeholder="http://pi.elzonris.com/" />
+              {component.type === "elzonris-prescribing-info" && !isEmailLinkUrl(component.piHref?.trim() || "") &&
+                <p className="text-xs text-red-600">Enter a valid URL to enable this link.</p>}
+              <Input aria-label="Prescribing Information URL" value={component.piHref || ""} onChange={(e) => onUpdateComponent({ piHref: e.target.value })} placeholder="http://pi.elzonris.com/" />
               <Label className="text-xs text-gray-500">Title</Label>
               <Input value={component.piTitle || ""} onChange={(e) => onUpdateComponent({ piTitle: e.target.value })} placeholder='title="…" tooltip on hover' />
             </div>
             <div className="border rounded-md p-3 space-y-2">
               <h4 className="font-semibold text-sm">ISI Link (here)</h4>
               <Label className="text-xs text-gray-500">URL</Label>
-              <Input value={component.isiHref || ""} onChange={(e) => onUpdateComponent({ isiHref: e.target.value })} placeholder="https://www.elzonris.com/hcp/#isi" />
+              {component.type === "elzonris-prescribing-info" && !isEmailLinkUrl(component.isiHref?.trim() || "") &&
+                <p className="text-xs text-red-600">Enter a valid URL to enable this link.</p>}
+              <Input aria-label="Important Safety Information URL" value={component.isiHref || ""} onChange={(e) => onUpdateComponent({ isiHref: e.target.value })} placeholder="https://www.elzonris.com/hcp/#isi" />
               <Label className="text-xs text-gray-500">Title</Label>
               <Input value={component.isiTitle || ""} onChange={(e) => onUpdateComponent({ isiTitle: e.target.value })} placeholder='title="…" tooltip on hover' />
             </div>

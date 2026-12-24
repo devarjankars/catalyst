@@ -687,6 +687,21 @@ export const componentTypes = [
 
 
   {
+    type: "elzonris-prescribing-info",
+    label: "Prescribing Info",
+    category: "elzonris",
+    icon: NotepadText,
+    defaultProps: {
+      piHref: "https://rxmenarinistemline.com/ELZONRIS_US_Full_Prescribing_Information.pdf",
+      isiHref: "https://www.elzonris.com/hcp/?utm_source=emailer&utm_medium=email&utm_campaign=branded_hcp_consideration_general_na_07.30.2026_national&utm_content=Elzonris_HCP_Thank_you_email_MAT-US-TAG-00149_&utm_term=%%subscriberid%%#isi",
+      fontSize: "12px",
+      lineHeight: "14px",
+      padding: "0 30px 0 30px",
+      color: "#000000",
+      linkColor: "#009877",
+    },
+  },
+  {
     type: "elzonris-pi",
     label: "Elzonris PI",
     category: "elzonris",

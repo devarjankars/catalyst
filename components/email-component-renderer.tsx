@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { renderPrescribingInfo } from "@/lib/elzonris-prescribing-info";
 import { ResultsCanvas } from "./elzonris-results";
 import { TableEditor } from "./elzonris-table-editor";
 import { renderElzonrisTable } from "@/lib/elzonris-table";
@@ -620,6 +621,10 @@ export function EmailComponentRenderer({
             </a>
           </div>
         );
+
+      case "elzonris-prescribing-info":
+        return <div onClick={event => { if (!previewMode) event.preventDefault(); }}
+          dangerouslySetInnerHTML={{ __html: renderPrescribingInfo({ ...component, displayType: "all" }) }} />;
 
       case "elzonris-pi":
         return (

@@ -1,3 +1,4 @@
+import { renderPrescribingInfo } from "./elzonris-prescribing-info";
 import { markerGap } from "./bullet-spacing"
 import { escapeHtmlText } from "./escape-html-text";
 import { renderResults } from "./elzonris-results";
@@ -676,6 +677,9 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
     </table>
   `;
     }
+
+    case "elzonris-prescribing-info":
+      return renderPrescribingInfo(component, pdfMode);
 
     case "elzonris-pi": {
       const display = (component.displayType || "all") as EmailComponent["displayType"];
