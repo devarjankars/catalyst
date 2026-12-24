@@ -1,3 +1,4 @@
+import { markerGap } from "@/lib/bullet-spacing"
 import { memo, useState } from "react"
 import type { EmailComponent } from "@/types/email-builder"
 import { RichTextEditor } from "./rich-text-editor"
@@ -71,7 +72,6 @@ function BulletList({
 
   const canEdit    = isSelected && !previewMode
   const markerType = (component as any).markerType || 'bullet'
-  const isCounter  = ['number', 'roman', 'alpha'].includes(markerType)
   const bg         = component.backgroundColor || 'transparent'
   const spacePx    = Math.max(0, Number.parseInt(component.spaceBetweenItems ?? '5', 10) || 0)
   // Mirror the outer padding the email-generator applies so canvas matches the email output
@@ -84,9 +84,9 @@ function BulletList({
     fontFamily:  component.fontFamily  || 'Arial, sans-serif',
     verticalAlign: 'top',
     paddingTop:  '1px',
-    whiteSpace:  isCounter ? 'nowrap' : undefined,
-    width:       isCounter ? '28px' : '14px',
-    minWidth:    isCounter ? '28px' : '14px',
+    whiteSpace: 'nowrap',
+    textAlign: 'right',
+    width: '1px',
   }
 
   const itemStyle: React.CSSProperties = {
@@ -96,7 +96,7 @@ function BulletList({
     textAlign:   (component.textAlign as any) || 'left',
     lineHeight:  component.lineHeight || '18px',
     fontFamily:  component.fontFamily || 'Arial, sans-serif',
-    paddingLeft: '5px',
+    paddingLeft: markerGap(component.bulletTextGap),
     verticalAlign: 'middle',
   }
 
@@ -127,6 +127,7 @@ function BulletList({
                   {canEdit ? (
                     <div style={{ paddingRight: '52px', position: 'relative' }}>
                       <RichTextEditor
+                        className="!px-0"
                         value={item}
                         isSelected={isSelected}
                         onChange={(content) => handleUpdateItem(index, content)}

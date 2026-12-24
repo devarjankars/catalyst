@@ -1,3 +1,4 @@
+import { markerGap } from "./bullet-spacing"
 import { escapeHtmlText } from "./escape-html-text";
 import { renderResults } from "./elzonris-results";
 import { renderElzonrisTable } from "./elzonris-table";
@@ -1222,15 +1223,13 @@ case "isi": {
         }
       };
 
-      // Counter types need a wider marker column so "viii." doesn't clip
-      const isCounter = ["number", "roman", "alpha"].includes(markerType);
-
+      // Fit the widest marker and align its trailing edge to the requested gap.
       const bulletStyle = [
         `font-size:${component.discSize || "16px"}`,
         `line-height:${component.lineHeight || "18px"}`,
         `font-family:${fontFamily}`,
         `background-color:${bg}`,
-        isCounter ? "white-space:nowrap" : "",
+        "white-space:nowrap;text-align:right;width:1px",
         innerStyle || "",
       ].filter(Boolean).join(";");
 
@@ -1241,12 +1240,11 @@ case "isi": {
         `text-align:${component.textAlign || "left"}`,
         `line-height:${component.lineHeight || "18px"}`,
         `font-family:${fontFamily}`,
-        "padding-left:5px",
+        `padding-left:${markerGap(component.bulletTextGap)}px`,
         `background-color:${bg}`,
         innerStyle || "",
       ].filter(Boolean).join(";");
 
-      const markerWidth = isCounter ? "5%" : "2%";
 
       const listItems = component.listItems ?? [];
       const listItemsHTML = listItems
@@ -1255,7 +1253,7 @@ case "isi": {
           const marker = formatEmailInk(getMarker(idx), ink, ink === "#000000").copy;
           return `
         <tr>
-          <td${ink === "#000000" ? ' class="orserdu-highlight-dark-white"' : ""} bgcolor="${bg}" align="left" valign="top" width="${markerWidth}" style="color:${ink};${bulletStyle}">${marker}</td>
+          <td${ink === "#000000" ? ' class="orserdu-highlight-dark-white"' : ""} bgcolor="${bg}" align="right" valign="top" width="1" style="color:${ink};${bulletStyle}">${marker}</td>
           <td bgcolor="${bg}" align="left" valign="middle" style="${itemStyle}">${item}</td>
         </tr>
         ${spacePx > 0 && idx < listItems.length - 1 ? `<tr>

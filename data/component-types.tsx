@@ -1,3 +1,4 @@
+import { DEFAULT_MARKER_GAP } from "@/lib/bullet-spacing"
 import { DEFAULT_ISI_SELECT_GAP, ISI_SELECT_PADDING } from "@/lib/orserdu-isi-padding";
 import { ORSERDU_HIGHLIGHT_PADDING } from "@/lib/email-padding";
 import { DEFAULT_RESULTS, RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
@@ -273,6 +274,7 @@ export const componentTypes = [
     markerType: "bullet",
     markerColor: "#000000",
     discSize: "16px",
+    bulletTextGap: String(DEFAULT_MARKER_GAP),
     spaceBetweenItems: "5px",
     backgroundColor: "#ffffff",
     margin: "0px 0px 0px 0px",

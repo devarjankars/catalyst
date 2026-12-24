@@ -901,3 +901,28 @@ test('Donuts + Text keeps each caption below its image and stacks pairs on phone
     }
   }
 });
+
+test('Basic Bullet Point marker gap is independent of item spacing for symbols and counters', async t => {
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const [markerType, bulletTextGap] of [['bullet', undefined], ['dash', '0'], ['arrow', '2'], ['check', '4'], ['square', '1'], ['number', '0'], ['roman', '3'], ['alpha', '8']]) {
+    const c = { type: 'bullet-list', markerType, bulletTextGap, spaceBetweenItems: '7px',
+      listItems: Array.from({ length: 10 }, (_, i) => 'Sample ' + i) };
+    for (const mode of ['desktop', 'mobile', undefined]) {
+      await page.setViewportSize({ width: mode === 'desktop' ? 600 : 375, height: 600 });
+      await page.setContent(cleanHtmlString(generateEmailHTML([c], '', mode)));
+      const gaps = await page.locator('td').filter({ hasText: /^Sample \d$/ }).evaluateAll(cells => cells.map(cell => {
+        const range = document.createRange();
+        range.selectNodeContents(cell.previousElementSibling);
+        const right = range.getBoundingClientRect().right;
+        range.selectNodeContents(cell);
+        return Math.round(range.getBoundingClientRect().left - right);
+      }));
+      assert.deepEqual(gaps, Array(10).fill(Number(bulletTextGap ?? 5)), markerType);
+      assert.equal(await page.locator('td[colspan="2"][height="7"]').count(), 9);
+    }
+  }
+});

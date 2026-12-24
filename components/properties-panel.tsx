@@ -1,5 +1,6 @@
 "use client";
 
+import { markerGap } from "@/lib/bullet-spacing"
 import { ResultsControls } from "./results-controls";
 import { RESULT_COLORS, RESULT_TYPE } from "@/lib/elzonris-results";
 import { DEFAULT_ELZONRIS_TABLE, editCells, changeTableColumn, type ElzonrisTable, type TableRow } from "@/lib/elzonris-table";
@@ -2393,6 +2394,14 @@ export function PropertiesPanel({
             <div>
               <Label htmlFor="discSize">Marker Size</Label>
               <FontSizeInput value={component.discSize || "16px"} onChange={(v) => onUpdateComponent({ discSize: v })} />
+            </div>
+            <div>
+              <Label htmlFor="markerTextGap">Marker-to-text gap (px)</Label>
+              <PropertyNumberInput
+                id="markerTextGap"
+                value={markerGap(component.bulletTextGap)}
+                onCommit={value => onUpdateComponent({ bulletTextGap: String(value) })}
+              />
             </div>
             <div>
               <Label htmlFor="spaceBetweenItems">Space Between Items (px)</Label>
