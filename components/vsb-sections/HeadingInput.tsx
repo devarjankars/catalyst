@@ -44,7 +44,7 @@ export function HeadingInput({ value, ranges = [], onEdit, label, fallback = '' 
             onEdit(next, editItalics(text, next, ranges, e.target.selectionStart ?? next.length));
           }}
           onKeyDown={e => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+            if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 'i') {
               e.preventDefault();
               toggle();
             }

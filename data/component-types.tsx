@@ -9,6 +9,7 @@ import { DEFAULT_CUSTOM_TEXT_COLOR, DEFAULT_CUSTOM_TEXT_LINE_HEIGHT, DEFAULT_CUS
 import { de } from "date-fns/locale";
 import {
   ChartPie,
+  Columns2,
   Table2,
   ImageIcon,
   Square,
@@ -517,6 +518,30 @@ export const componentTypes = [
       ...RESULT_COLORS,
       padding: "12px 20px 12px 20px",
       ...RESULT_TYPE,
+    },
+  },
+  {
+    type: "elzonris-comparison",
+    label: "Donuts + Text",
+    category: "elzonris",
+    icon: Columns2,
+    defaultProps: {
+      ...RESULT_COLORS,
+      color: "#646464", resultHeadingColor: "#646464", resultBulletColor: "#fb0202", resultLineColor: "#c8c8c8",
+      padding: "0 25px 0 20px",
+      fontSize: "9px", lineHeight: "12px", resultHeadingSize: "10px", resultHeadingHeight: "12px",
+      results: [
+        {
+          src: "/elzonris-rate-16.png", alt: "16 percent", imageWidth: 58, richText: true,
+          title: "CR/CRc&nbsp;rate*",
+          bullets: ["Median duration of CR/CRc:<br>3.6 months (range, 3.0 to 13.9+ months)", "Primary endpoint"],
+        },
+        {
+          src: "/elzonris-rate-58.png", alt: "58 percent", imageWidth: 58, richText: true,
+          title: "ORR",
+          bullets: ["Median time to response: 29 days", "Median duration of response:<br>2.9 months (range, 0.7 to 13.9+ months)", "Secondary endpoint"],
+        },
+      ],
     },
   },
   {

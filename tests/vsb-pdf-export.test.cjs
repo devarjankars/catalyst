@@ -867,3 +867,37 @@ test('Donuts markers follow the first baseline at compact and custom sizes', asy
     }
   }
 });
+
+test('Donuts + Text keeps each caption below its image and stacks pairs on phones', async t => {
+  const { componentTypes } = loadTypeScript(path.resolve(__dirname, '../data/component-types.tsx'));
+  const { type, defaultProps } = componentTypes.find(c => c.type === 'elzonris-comparison');
+  const { renderResults } = loadLib('elzonris-results');
+  const { generateEmailHTML } = loadLib('email-generator');
+  const { cleanHtmlString } = loadLib('html-cleaner');
+  const c = { type, ...defaultProps, resultBulletColor: '#009877' };
+  const browser = await require('playwright-core').chromium.launch({ args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const width of [600, 375, 320]) {
+    const mode = width === 600 ? 'desktop' : 'mobile';
+    await page.setViewportSize({ width, height: 600 });
+    for (const html of [renderResults(c, mode), generateEmailHTML([c], '', mode), cleanHtmlString(generateEmailHTML([c]))]) {
+      await page.setContent(html.replace(/src="\/(elzonris-rate-\d+.png)"/g, (_, file) =>
+        'src="data:image/png;base64,' + fs.readFileSync(path.resolve(__dirname, '../public', file)).toString('base64') + '"'));
+      const imgs = page.locator('img:visible');
+      assert.equal(await imgs.count(), 2);
+      const a = await imgs.first().boundingBox();
+      const b = await imgs.last().boundingBox();
+      assert.ok(width === 600 ? a.x < b.x && a.y === b.y : a.x === b.x && a.y < b.y);
+      assert.ok((await page.locator('td.results-copy:visible').filter({ hasText: /^ORR$/ }).boundingBox()).y >= b.y + b.height);
+      assert.ok((await page.locator('td.results-copy:visible').filter({ hasText: /Primary endpoint/ }).boundingBox()).x > a.x + a.width);
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      for (const colorScheme of ['dark', 'light']) {
+        await page.emulateMedia({ colorScheme });
+        const dots = page.locator('td.results-copy:visible').filter({ hasText: /^•$/ });
+        assert.equal(await dots.count(), 5);
+        assert.equal(await dots.first().evaluate(el => getComputedStyle(el).webkitTextFillColor), 'rgb(0, 152, 119)');
+      }
+    }
+  }
+});

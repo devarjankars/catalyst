@@ -366,7 +366,7 @@ export default function EmailBuilder() {
       ) {
         return;
       }
-      const key = e.key.toLowerCase();
+      const key = e.key?.toLowerCase();
       if (key === "z") {
         e.preventDefault();
         if (e.shiftKey) {

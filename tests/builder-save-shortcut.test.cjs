@@ -27,6 +27,7 @@ test('Ctrl/Cmd+S commits pending input once, retains editing focus and respects 
     }, true);
     document.querySelector('[contenteditable]').addEventListener('keydown', event => event.stopPropagation());
   ` });
+  await page.evaluate(() => exports.handleBuilderSave({ ctrlKey: true }, false, () => { throw Error('unexpected save'); }));
   await page.locator('input').fill('Latest input');
   await page.keyboard.down('Control');
   await page.keyboard.down('s');

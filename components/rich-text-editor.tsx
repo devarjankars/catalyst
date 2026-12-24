@@ -1079,7 +1079,7 @@ export function RichTextEditor({ value, onChange, style, className, isSelected, 
     }
 
     if (e.ctrlKey || e.metaKey) {
-      switch (e.key.toLowerCase()) {
+      switch (e.key?.toLowerCase()) {
         case "z":
           e.preventDefault()
           if (e.shiftKey) redo()

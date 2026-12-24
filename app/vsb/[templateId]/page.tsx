@@ -580,7 +580,7 @@ export default function VSBPage() {
     const onHistoryKey = (event: KeyboardEvent) => {
       if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.defaultPrevented) return;
       if (event.target instanceof HTMLElement && event.target.closest('[role="dialog"], [role="alertdialog"]')) return;
-      const key = event.key.toLowerCase();
+      const key = event.key?.toLowerCase();
       if (key !== 'z' && key !== 'y') return;
       const direction = key === 'y' || event.shiftKey ? 'future' : 'past';
       if (traverseHistory(activeSection, direction)) event.preventDefault();

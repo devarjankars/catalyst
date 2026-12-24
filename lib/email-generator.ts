@@ -730,6 +730,7 @@ function generateComponentHTMLInternal(component: EmailComponent, pdfMode?: 'des
       </table>`.trim();
     }
 
+    case "elzonris-comparison":
     case "elzonris-results":
       return renderResults(component, pdfMode, isNested, { exporting: true });
 

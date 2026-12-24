@@ -1088,7 +1088,7 @@ export const useEmailBuilderStore = create<EmailBuilderState>()(
             if (comp.emeraldLeftIconSrc) push(comp.emeraldLeftIconSrc, "Stat Icon")
 
             // ── image-text-block (orserdu / elzonris) ─────────────────────
-            if (comp.type === "elzonris-results") {
+            if (comp.type === "elzonris-results" || comp.type === "elzonris-comparison") {
               comp.results?.forEach((item: { src: string; alt: string }) => push(item.src, item.alt || "Results chart"))
             }
             if (comp.imageTextImageSrc) push(comp.imageTextImageSrc, "Image Text Block")

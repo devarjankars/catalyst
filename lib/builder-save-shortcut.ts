@@ -1,5 +1,5 @@
 export function handleBuilderSave(event: KeyboardEvent, blocked: boolean, save: () => void) {
-  const saveKey = event.key.toLowerCase() === "s" || (event.metaKey && event.code === "KeyS");
+  const saveKey = event.key === "s" || event.key === "S" || (event.metaKey && event.code === "KeyS");
   if (event.defaultPrevented || !saveKey || !(event.ctrlKey || event.metaKey) ||
       event.altKey || event.shiftKey) return;
 

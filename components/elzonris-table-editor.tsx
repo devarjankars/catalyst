@@ -177,10 +177,10 @@ export function TableEditor({ component, isSelected, onSelect, onUpdate }: {
       }}
       onKeyDown={e => {
         if (e.nativeEvent.isComposing) return;
-        if (selection && (e.ctrlKey || e.metaKey) && ["b", "i"].includes(e.key.toLowerCase())) {
+        if (selection && (e.ctrlKey || e.metaKey) && ["b", "i"].includes(e.key?.toLowerCase())) {
           e.preventDefault();
           e.stopPropagation();
-          apply(e.key.toLowerCase() === "b" ? { bold: !bold } : { italic: !italic });
+          apply(e.key?.toLowerCase() === "b" ? { bold: !bold } : { italic: !italic });
         } else if (e.key === "Escape") {
           e.preventDefault();
           e.currentTarget.value = value;

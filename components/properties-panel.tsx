@@ -1007,6 +1007,10 @@ function ResultsProperties({ component, onUpdate, formattingRef }: {
       {colors.map(([key, label]) => <div key={key}><Label>{label}</Label>
         <ColorInput label={label} value={component[key] || RESULT_COLORS[key]} onChange={value => onUpdate({ [key]: value })} />
       </div>)}
+      {component.type === "elzonris-comparison" && <>
+        <Label>Caption font size</Label><FontSizeInput value={component.resultHeadingSize || "10px"} onChange={resultHeadingSize => onUpdate({ resultHeadingSize })} />
+        <Label>Caption line height</Label><LineHeightInput value={component.resultHeadingHeight || "12px"} onChange={resultHeadingHeight => onUpdate({ resultHeadingHeight })} />
+      </>}
       <Label>Bullet font size</Label><FontSizeInput value={component.fontSize || RESULT_TYPE.fontSize} onChange={fontSize => onUpdate({ fontSize })} />
       <Label>Bullet line height</Label><LineHeightInput value={component.lineHeight || RESULT_TYPE.lineHeight} onChange={lineHeight => onUpdate({ lineHeight })} />
     </details>
@@ -1411,6 +1415,7 @@ export function PropertiesPanel({
 
   const isColumn = component.type === "section" && component.isColumn;
   const hasDedicatedPaddingControl = new Set<EmailComponent["type"]>([
+    "elzonris-comparison",
     "elzonris-results",
     "isi",
     "orserdu-isi-animated",
@@ -2738,6 +2743,7 @@ export function PropertiesPanel({
           />
         );
             
+      case "elzonris-comparison":
       case "elzonris-results":
         return <ResultsProperties key={component.id} formattingRef={formattingRef} component={component} onUpdate={onUpdateComponent} />;
       case "elzonris-table":

@@ -633,6 +633,7 @@ export function EmailComponentRenderer({
           </div>
         );
 
+      case "elzonris-comparison":
       case "elzonris-results":
         return <ResultsCanvas component={component} nested={isNested} isSelected={isSelected}
           onUpdate={previewMode || isLockedMode ? undefined : onUpdate} />;

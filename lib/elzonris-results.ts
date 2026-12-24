@@ -79,7 +79,8 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
   const color = (key: keyof typeof RESULT_COLORS) => normalizeHighlightInk(component[key] || "") ?? RESULT_COLORS[key];
   const fill = color("backgroundColor");
   const divider = color("resultLineColor");
-  const line = exporting ? exportDivider(divider, fill) : "0.5px solid " + divider;
+  const comparison = component.type === "elzonris-comparison";
+  const line = comparison ? "1px solid " + divider : exporting ? exportDivider(divider, fill) : "0.5px solid " + divider;
   const padding = getEmailComponentPadding(component.padding, "12px 20px", nested, component.paddingEdited ?? component.padding !== undefined);
   const inset = /^(?:\d+(?:\.\d+)?(?:px|%)?\s*){1,4}$/.test(padding) ? padding : "12px 20px";
   const px = (raw: string | undefined, fallback: number) => raw && /^\d+(?:\.\d+)?px$/.test(raw) ? raw : fallback + "px";
@@ -93,7 +94,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     return editing ? `data-result-field="${index}:${key}"` : "";
   }
   function picture(item: ResultItem, mobile: boolean) {
-    const size = item.imageWidth ? Math.max(24, Math.min(160, Math.round(item.imageWidth))) : mobile ? 76 : 70;
+    const size = item.imageWidth ? Math.max(24, Math.min(160, Math.round(item.imageWidth))) : comparison ? 58 : mobile ? 76 : 70;
     if (!item.src) return editing ? '<div style="padding:8px;font:12px Arial;color:#475569;background:#f1f5f9;">Add image</div>' : "";
     return `<img src="${esc(item.src)}" alt="${esc(item.alt)}" width="${size}" style="display:block;width:${size}px;max-width:100%;height:auto;border:0;margin:0 auto;">`;
   }
@@ -102,7 +103,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
     // Older charts derived heading size from the saved body typography.
     const size = px(component.resultHeadingSize, component.fontSize ? parseFloat(font) + 1 : 12);
     const height = px(component.resultHeadingHeight, component.lineHeight ? parseFloat(leading) : 15);
-    const css = `font-size:${size};line-height:${height};font-weight:bold;padding-bottom:4px;`;
+    const css = `font-size:${size};line-height:${height};font-weight:bold;${comparison ? "padding-top:7px;" : "padding-bottom:4px;"}`;
     return `${table}<tr><td ${field(index, 0)} align="${mobile ? "left" : "center"}" ${paint(color("resultHeadingColor"), css)}>${editing ? "" : resultCopy(item, 0)}</td></tr></table>`;
   }
   function bullets(item: ResultItem, index: number, mobile = false) {
@@ -114,7 +115,7 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       const marker = paint(color("resultBulletColor"), shared);
       const body = paint(color("color"), `${shared}text-align:${align};`);
       const markerCell = item.marker === "none" ? "" :
-        `<td valign="baseline" width="8" align="left" ${marker}>${item.marker === "dash" ? "-" : "&bull;"}</td>`;
+        `<td valign="baseline" width="${comparison ? 11 : 8}" align="left" ${marker}>${item.marker === "dash" ? "-" : "&bull;"}</td>`;
       const row = `<tr>${markerCell}<td ${field(index, i + 1)} valign="baseline" align="${align}" ${body}>${editing ? "" : resultCopy(item, i + 1)}</td></tr>`;
       if (align === "left" || !markerCell) return row;
       // Center the marker together with its copy, keeping wrapped lines in the text cell.
@@ -164,11 +165,35 @@ export function renderResults(component: EmailComponent, mode?: "desktop" | "mob
       return `<tr><td style="${edge}padding:16px 0;">${table}<tr>${image}<td valign="middle">${body}</td></tr></table></td></tr>`;
     }).join("");
   }
+  function comparisonRows(mobile: boolean) {
+    const columns = mobile ? 1 : 2;
+    const rows: string[] = [];
+    for (let start = 0; start < items.length; start += columns) {
+      const pair = items.slice(start, start + columns);
+      const cells = pair.map((item, offset) => {
+        const index = start + offset;
+        const caption = heading(item, index, false);
+        const copy = bullets(item, index);
+        const graphic = picture(item, mobile) + caption;
+        const edge = offset ? `border-left:${line};` : "";
+        const width = pair.length === 1 ? "100%" : "50%";
+        const graphicWidth = Math.max(72, Math.min(160, Math.round(item.imageWidth || 58)));
+        const content = graphic && copy
+          ? `${table}<tr><td width="${graphicWidth}" align="center" valign="middle">${graphic}</td><td valign="middle" style="padding-left:10px;">${copy}</td></tr></table>`
+          : graphic || copy;
+        return `<td width="${width}" align="center" valign="middle" style="${edge}padding:0 4px;">${content}</td>`;
+      });
+      const separator = start ? `border-top:${line};padding-top:12px;` : "";
+      const bottom = start + columns < items.length ? "padding-bottom:12px;" : "";
+      rows.push(`<tr><td style="${separator}${bottom}">${table}<tr>${cells.join("")}</tr></table></td></tr>`);
+    }
+    return rows.join("");
+  }
   function layout(mobile: boolean) {
     const visibility = mode ? "" : mobile ? 'class="mbl-show-table"' : 'class="desk-show-table"';
     // Keep gutters transparent and outside the painted chart table.
     const background = `background-color:${fill}!important;background-image:linear-gradient(${fill},${fill})!important;`;
-    const block = `${table}<tr><td bgcolor="${fill}" class="elzonris-fill-${fill.slice(1)}" style="${background}">${table}${mobile ? mobileRows() : desktopRows()}</table></td></tr></table>`;
+    const block = `${table}<tr><td bgcolor="${fill}" class="elzonris-fill-${fill.slice(1)}" style="${background}">${table}${comparison ? comparisonRows(mobile) : mobile ? mobileRows() : desktopRows()}</table></td></tr></table>`;
     return `<table ${visibility} role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${!mode && mobile ? "display:none;mso-hide:all;" : ""}table-layout:fixed;width:100%;"><tr><td style="padding:${inset};">${block}</td></tr></table>`;
   }
   if (mode) return component.displayType === (mode === "mobile" ? "desktop-only" : "mobile-only") ? "" : layout(mode === "mobile");
